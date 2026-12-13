@@ -27,7 +27,7 @@ import {
   nextNeedsOwnAnswer,
   validateIntakeScreen,
 } from '@/lib/constants/intake';
-import { fieldMap, resolveOptions, resolveOverrideDefault, summarizeScreen } from '@/lib/fields/runtime';
+import { fieldMap, resolveOptions, resolveOverrideDefault, summarizeScreen, visibleScreenNotes } from '@/lib/fields/runtime';
 import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
 import type { FinancialProfile } from '@/lib/profile/types';
 import { PROFILE_FORM, profileFormSection } from '@/lib/calculators/forms';
@@ -219,13 +219,16 @@ describe('retirement form: screens', () => {
 
   it('summarizes the collapsed core cards with their values; take-home pay is not on them', () => {
     const summary = (id: string, get = fromDefaults()) => summarizeScreen(RETIREMENT_FORM, screen(id), get);
-    // The filing status always shows; it says so when it runs here as single (the form's own FILING summary).
+    // The filing status always shows, as the shared summary piece: the engine runs all four as saved.
     expect(summary('about')).toBe('25, CA, single');
     expect(summary('about', fromDefaults({ 'person.filingStatus': 'marriedJoint' }))).toBe(
       '25, CA, married filing jointly'
     );
     expect(summary('about', fromDefaults({ 'person.filingStatus': 'marriedSeparate' }))).toBe(
-      '25, CA, married filing separately, run here as single'
+      '25, CA, married filing separately'
+    );
+    expect(summary('about', fromDefaults({ 'person.filingStatus': 'headOfHousehold' }))).toBe(
+      '25, CA, head of household'
     );
     expect(summary('pay')).toBe('$4,000 gross every 2 weeks');
     expect(summary('must-pay')).toBe('$3,000 a month');
@@ -265,6 +268,14 @@ describe('retirement form: screens', () => {
     ).toBe('claim at 62 (early)');
   });
 
+  it('puts no filing-status note on the basics screen, whatever status is saved', () => {
+    const about = screen('about');
+    expect(about.notes).toBeUndefined();
+    for (const status of ['single', 'marriedJoint', 'marriedSeparate', 'headOfHousehold']) {
+      expect(visibleScreenNotes(about, fromDefaults({ 'person.filingStatus': status })), status).toEqual([]);
+    }
+  });
+
   it('takes the typical values on Next on the topic screens and the assumptions', () => {
     expect(['accounts', 'target', 'ss-healthcare', 'assumptions'].map((id) => nextNeedsOwnAnswer(screen(id)))).toEqual([
       false,
@@ -276,14 +287,17 @@ describe('retirement form: screens', () => {
 });
 
 describe('retirement form: nullable overrides', () => {
-  it('estimates the effective tax rate from the target income and the filing status the model runs', () => {
+  it('estimates the effective tax rate from the target income and the saved filing status', () => {
     const at80k = (values: Record<string, unknown> = {}) =>
       fromDefaults({ 'spending.targetRetirementIncome': 80000, ...values });
     // 80,000 single: 63,900 taxable after the 16,100 deduction;
     // 1,240 + 4,560 + 2,970 = 8,770 tax, 10.9625%.
     expect(resolveOverrideDefault(EFFECTIVE_TAX_RATE, at80k())).toBeCloseTo(0.109625, 10);
-    // Head of household runs as single (O10).
-    expect(resolveOverrideDefault(EFFECTIVE_TAX_RATE, at80k({ 'person.filingStatus': 'headOfHousehold' }))).toBeCloseTo(0.109625, 10);
+    // Head of household: 55,850 taxable after the 24,150 deduction;
+    // 10% x 17,700 = 1,770 + 12% x (55,850 - 17,700 = 38,150) = 4,578; 6,348 tax, 7.935%.
+    expect(resolveOverrideDefault(EFFECTIVE_TAX_RATE, at80k({ 'person.filingStatus': 'headOfHousehold' }))).toBeCloseTo(0.07935, 10);
+    // Married filing separately: the same deduction and brackets as single at this income, so 10.9625%.
+    expect(resolveOverrideDefault(EFFECTIVE_TAX_RATE, at80k({ 'person.filingStatus': 'marriedSeparate' }))).toBeCloseTo(0.109625, 10);
     // Joint: 47,800 taxable after 32,200; 2,480 + 2,760 = 5,240 tax, 6.55%.
     expect(resolveOverrideDefault(EFFECTIVE_TAX_RATE, at80k({ 'person.filingStatus': 'marriedJoint' }))).toBeCloseTo(0.0655, 10);
     // The PR 3 default target, 41,000 single: 24,900 taxable; 1,240 + 1,500 = 2,740 tax, 2,740 / 41,000.

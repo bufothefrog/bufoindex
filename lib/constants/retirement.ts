@@ -3,11 +3,6 @@
  * Centralized constants for retirement planning calculations
  */
 
-import {
-  FEDERAL_TAX_BRACKETS_2026,
-  STANDARD_DEDUCTIONS_2026,
-} from './irs-2026';
-
 export class RetirementConstants {
   // Core Financial Rules
   static readonly WITHDRAWAL_RATE = 0.04;                  // 4% withdrawal rule
@@ -64,18 +59,8 @@ export class RetirementConstants {
   static readonly MIN_MONTE_CARLO_RUNS = 100;              // Minimum simulation runs
   static readonly MAX_MONTE_CARLO_RUNS = 10000;            // Maximum simulation runs
   
-  // Tax Related - imported from single source of truth (lib/constants/irs-2026.ts)
-  static readonly FEDERAL_TAX_BRACKETS = {
-    2026: {
-      single: FEDERAL_TAX_BRACKETS_2026.single,
-      marriedJoint: FEDERAL_TAX_BRACKETS_2026.marriedFilingJointly,
-    }
-  };
-
-  // Tax Defaults
+  // Tax Defaults (federal brackets and standard deductions: lib/constants/irs-2026.ts)
   static readonly DEFAULT_EFFECTIVE_TAX_RATE = 0.15;
-  static readonly STANDARD_DEDUCTION_SINGLE_2026 = STANDARD_DEDUCTIONS_2026.single;
-  static readonly STANDARD_DEDUCTION_MFJ_2026 = STANDARD_DEDUCTIONS_2026.marriedFilingJointly;
 
   // Form Validation
   static readonly MAX_INCOME = 10000000;                   // $10M max income

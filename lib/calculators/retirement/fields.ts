@@ -22,7 +22,6 @@ import { AGE, FILING_STATUS, RETIREMENT_AGE } from '@/lib/fields/shared';
 import { isFiniteNumber } from '@/lib/fields/runtime';
 import type { CrossFieldRule, FieldOption, FieldSpec, Get, Write } from '@/lib/fields/types';
 import type { FilingStatus } from '@/lib/profile/types';
-import { retirementFilingStatus } from './bindings';
 import { SOCIAL_SECURITY_AGE_PATH, claimingAgeLabel } from './claiming';
 import { SOCIAL_SECURITY_BENEFIT_PATH, estimatedSocialSecurityBenefit } from './socialSecurity';
 
@@ -306,13 +305,13 @@ export const INFLATION_RATE: FieldSpec = {
 
 /**
  * The rate the model estimates when the tax rate is left on auto: the
- * effective federal rate on the target income for the filing status the
- * model runs (the base plan's withdrawal; other scenarios estimate their own).
+ * effective federal rate on the target income for the saved filing status
+ * (the base plan's withdrawal; other scenarios estimate their own).
  */
 function estimatedEffectiveTaxRate(get: Get): number {
   return calculateEffectiveTaxRate(
     num(get, TARGET_RETIREMENT_INCOME.path),
-    retirementFilingStatus(get(FILING_STATUS.path) as FilingStatus)
+    get(FILING_STATUS.path) as FilingStatus
   );
 }
 

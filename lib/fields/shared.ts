@@ -40,8 +40,8 @@ function sentenceCase(text: string): string {
 }
 
 /**
- * All four statuses (O10): the paycheck allocator models each of them, and
- * retirement runs the two it lacks as single, with a note on its page.
+ * All four statuses (O10): the paycheck allocator and the retirement
+ * withdrawal tax each use that status's own brackets and deduction.
  */
 const FILING_OPTIONS: readonly FieldOption[] = FILING_STATUS_OPTIONS.map(({ value }) => ({
   value,
