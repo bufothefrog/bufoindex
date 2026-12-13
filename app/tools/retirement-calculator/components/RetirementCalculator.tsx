@@ -9,8 +9,6 @@ import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { useRetirementStore } from '@/lib/store/retirementStore';
 import { ResultsSection } from './ResultsSection';
 
-// The O10 filing-status note is a note on the form's 'about' screen
-// (lib/calculators/retirement/form.ts), so it shows with or without results.
 function renderResults({ results, inputs, stale }: CalculatorResultsArgs<RetirementInputs, RetirementResults>) {
   return <ResultsSection results={results} inputs={inputs} stale={stale} />;
 }

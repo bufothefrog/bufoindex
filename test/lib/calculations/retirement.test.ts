@@ -565,6 +565,68 @@ describe('calculateEffectiveTaxRate', () => {
     // Effective rate < 37% even at $1M.
     expect(calculateEffectiveTaxRate(1_000_000, 'single')).toBeLessThan(0.37)
   })
+  // Head of household, 2026 (lib/constants/irs-2026.ts): standard deduction
+  // 24,150; brackets 10% to 17,700, 12% to 67,450, 22% to 105,700, 24% to
+  // 201,750, 32% to 256,200, 35% to 640,600, 37% above.
+  describe('head of household', () => {
+    it('inside the 12% bracket: $60k', () => {
+      // taxable = 60,000 - 24,150 = 35,850
+      // 10% x 17,700 = 1,770; 12% x (35,850 - 17,700 = 18,150) = 2,178
+      // tax = 3,948; rate = 3,948 / 60,000 = 0.0658
+      expect(calculateEffectiveTaxRate(60000, 'headOfHousehold')).toBeCloseTo(0.0658, 10)
+    })
+
+    it('mid-range: $150k', () => {
+      // taxable = 150,000 - 24,150 = 125,850
+      // 1,770 + 12% x 49,750 = 5,970 + 22% x 38,250 = 8,415
+      //   + 24% x (125,850 - 105,700 = 20,150) = 4,836
+      // tax = 20,991; rate = 20,991 / 150,000 = 0.13994
+      expect(calculateEffectiveTaxRate(150000, 'headOfHousehold')).toBeCloseTo(0.13994, 10)
+    })
+
+    it('high: $400k', () => {
+      // taxable = 400,000 - 24,150 = 375,850
+      // to 201,750: 1,770 + 5,970 + 8,415 + 24% x 96,050 = 23,052 -> 39,207
+      //   (the IRS table's "$39,207 plus 32% of the excess over $201,750")
+      // 32% x (256,200 - 201,750 = 54,450) = 17,424 -> 56,631
+      // 35% x (375,850 - 256,200 = 119,650) = 41,877.50 -> 98,508.50
+      // rate = 98,508.50 / 400,000 = 0.24627125
+      expect(calculateEffectiveTaxRate(400000, 'headOfHousehold')).toBeCloseTo(0.24627125, 10)
+    })
+  })
+
+  // Married filing separately, 2026: standard deduction 16,100; brackets the
+  // same as single up to 256,225, then 35% to 384,350 and 37% above (half
+  // the joint 37% threshold of 768,700).
+  describe('married filing separately', () => {
+    it('inside the 12% bracket: $50k', () => {
+      // taxable = 50,000 - 16,100 = 33,900
+      // 10% x 12,400 = 1,240; 12% x (33,900 - 12,400 = 21,500) = 2,580
+      // tax = 3,820; rate = 3,820 / 50,000 = 0.0764
+      expect(calculateEffectiveTaxRate(50000, 'marriedSeparate')).toBeCloseTo(0.0764, 10)
+    })
+
+    it('mid-range: $150k, the same as single here', () => {
+      // taxable = 150,000 - 16,100 = 133,900
+      // 1,240 + 12% x 38,000 = 4,560 + 22% x 55,300 = 12,166
+      //   + 24% x (133,900 - 105,700 = 28,200) = 6,768
+      // tax = 24,734; rate = 24,734 / 150,000 = 0.164893333...
+      expect(calculateEffectiveTaxRate(150000, 'marriedSeparate')).toBeCloseTo(24734 / 150000, 10)
+      expect(calculateEffectiveTaxRate(150000, 'marriedSeparate')).toBe(calculateEffectiveTaxRate(150000, 'single'))
+    })
+
+    it('high: $600k, above the 37% threshold of 384,350, so above single', () => {
+      // taxable = 600,000 - 16,100 = 583,900
+      // to 256,225: 1,240 + 4,560 + 12,166 + 24% x 96,075 = 23,058 + 32% x 54,450 = 17,424 -> 58,448
+      // 35% x (384,350 - 256,225 = 128,125) = 44,843.75 -> 103,291.75
+      // 37% x (583,900 - 384,350 = 199,550) = 73,833.50 -> 177,125.25
+      // rate = 177,125.25 / 600,000 = 0.29520875
+      expect(calculateEffectiveTaxRate(600000, 'marriedSeparate')).toBeCloseTo(0.29520875, 10)
+      // Single stays at 35% to 640,600: 58,448 + 35% x 327,675 = 114,686.25 -> 173,134.25,
+      // rate 0.288557083...
+      expect(calculateEffectiveTaxRate(600000, 'single')).toBeCloseTo(173134.25 / 600000, 10)
+    })
+  })
 })
 
 describe('runMonteCarloSimulation', () => {
@@ -1041,6 +1103,21 @@ describe('scenario dollar bases (what the results cards convert)', () => {
     const result = calculateRetirementAnalysis(inputs)
     const baseline = result.scenarios.find((s) => s.id.startsWith('current-plan'))!
     expect(baseline.monthlyWithdrawal).toBeCloseToCurrency((60000 / 12) * 0.8, 2)
+  })
+
+  it('taxes the withdrawal by the filing status: head of household keeps more than single', () => {
+    // Auto tax rate (effectiveTaxRate null) on the 80,000 target withdrawal.
+    // Single: taxable 63,900; 1,240 + 4,560 + 22% x 13,500 = 2,970 -> 8,770, rate 0.109625.
+    // Head of household: taxable 55,850; 1,770 + 12% x 38,150 = 4,578 -> 6,348, rate 0.07935.
+    // A larger deduction and wider low brackets mean a lower rate, so more after tax.
+    const run = (filingStatus: RetirementInputs['filingStatus']) =>
+      calculateRetirementAnalysis(makeInputs({ targetIncome: 80000, effectiveTaxRate: null, filingStatus }))
+        .scenarios.find((s) => s.id.startsWith('current-plan'))!
+    const single = run('single')
+    const hoh = run('headOfHousehold')
+    expect(single.monthlyWithdrawal).toBeCloseToCurrency((80000 / 12) * (1 - 0.109625), 2) // 5,935.83
+    expect(hoh.monthlyWithdrawal).toBeCloseToCurrency((80000 / 12) * (1 - 0.07935), 2) // 6,137.67
+    expect(hoh.monthlyWithdrawal).toBeGreaterThan(single.monthlyWithdrawal)
   })
 
   it('moves the displayed monthly withdrawal only in future-dollar mode', () => {

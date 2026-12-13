@@ -1,7 +1,8 @@
 /**
  * The retirement bindings and definition: the golden test against the old
  * mapper's output for v1-shaped profiles, every RetirementInputs
- * leaf bound or engine-only, the derived income and filing-status leaves,
+ * leaf bound or engine-only, the derived income leaves, the filing status
+ * passed straight through,
  * and engine errors mapped back to profile paths.
  *
  * Golden fixture. The expected inputs were captured on 2026-11-12 from the
@@ -13,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateProjectedBalance, type RetirementInputs } from '@/lib/calculations/retirement';
 import { yearStartInvesting } from '@/lib/profile/accounts';
-import { RETIREMENT_BINDINGS, RETIREMENT_ENGINE_ONLY, filingStatusNote, retirementFilingStatus } from '@/lib/calculators/retirement/bindings';
+import { RETIREMENT_BINDINGS, RETIREMENT_ENGINE_ONLY } from '@/lib/calculators/retirement/bindings';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { RETIREMENT_FORM } from '@/lib/calculators/retirement/form';
 import { engineInputsFor, prepareRun } from '@/lib/calculators/runtime';
@@ -264,17 +265,17 @@ describe('golden: engineInputsFor equals the old mapper output for v1-shaped pro
     });
   });
 
-  it.each<[FilingStatus, RetirementInputs['filingStatus']]>([
-    ['single', 'single'],
-    ['marriedJoint', 'marriedJoint'],
-    ['marriedSeparate', 'single'],
-    ['headOfHousehold', 'single'],
-  ])('maps filing status %s to %s in one binding (O10)', (status, expected) => {
-    const profile = withWrites([{ path: 'person.filingStatus', value: status }]);
-    expect(engineInputsFor(RETIREMENT_CALCULATOR, profile).filingStatus).toBe(expected);
-    expect(retirementFilingStatus(status)).toBe(expected);
-    expect(RETIREMENT_BINDINGS.filter((binding) => binding.engine === 'filingStatus')).toHaveLength(1);
-  });
+  it.each<FilingStatus>(['single', 'marriedJoint', 'marriedSeparate', 'headOfHousehold'])(
+    'passes filing status %s to the engine as saved, through one plain binding',
+    (status) => {
+      const profile = withWrites([{ path: 'person.filingStatus', value: status }]);
+      expect(engineInputsFor(RETIREMENT_CALCULATOR, profile).filingStatus).toBe(status);
+      const read = RETIREMENT_BINDINGS.filter((binding) => binding.engine === 'filingStatus');
+      expect(read).toHaveLength(1);
+      expect(isDerivedBinding(read[0])).toBe(false);
+      expect(read[0]).toEqual({ profile: 'person.filingStatus', engine: 'filingStatus' });
+    }
+  );
 
   it.each<[PayFrequency, number, RetirementInputs['incomePeriod'], number, number]>([
     ['weekly', 1000, 'yearly', 52000, 52000],
@@ -357,22 +358,6 @@ describe('the definition', () => {
     expect(prepareRun(RETIREMENT_CALCULATOR, negative).errors).toEqual({
       'retirementIncome.annualHealthcareCost': 'Annual healthcare cost must be at least $0.',
     });
-  });
-});
-
-describe('filingStatusNote', () => {
-  it('names the saved status when the model runs it as single', () => {
-    expect(filingStatusNote('headOfHousehold')).toBe(
-      'Retirement estimates model only single and married filing jointly, so head of household runs here as single.'
-    );
-    expect(filingStatusNote('marriedSeparate')).toBe(
-      'Retirement estimates model only single and married filing jointly, so married filing separately runs here as single.'
-    );
-  });
-
-  it('is null for the two statuses the model has', () => {
-    expect(filingStatusNote('single')).toBeNull();
-    expect(filingStatusNote('marriedJoint')).toBeNull();
   });
 });
 

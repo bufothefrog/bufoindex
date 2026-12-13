@@ -3,6 +3,7 @@
  * Core mathematical functions for retirement planning
  */
 
+import { getBracketsForStatus, getStandardDeductionForStatus } from '@/lib/constants/irs-2026';
 import { RetirementConstants } from '@/lib/constants/retirement';
 import { formatCurrency } from '@/lib/format';
 import { boxMullerRandom, createSeededRng } from '@/lib/utils/random';
@@ -78,6 +79,9 @@ export function calculateTDFVolatilityForAge(age: number): number {
 
 export type IncomePeriod = 'hourly' | 'biweekly' | 'semimonthly' | 'monthly' | 'yearly';
 
+/** The four federal filing statuses, spelled as the profile stores them. */
+export type RetirementFilingStatus = 'single' | 'marriedJoint' | 'marriedSeparate' | 'headOfHousehold';
+
 export const INCOME_PERIOD_MULTIPLIERS: Record<IncomePeriod, number> = {
   hourly: 2080,       // 40 hrs/week × 52 weeks
   biweekly: 26,       // 26 pay periods/year
@@ -109,7 +113,7 @@ export interface RetirementInputs {
   socialSecurityBenefit: number;
   healthcareCostMultiplier: number;
   volatility: number;
-  filingStatus: 'single' | 'marriedJoint';
+  filingStatus: RetirementFilingStatus;
   state: string; // Two-letter state code, used for state income tax
   riskProfile: 'tdf' | 'custom'; // Risk profile: Target Date Fund or Custom
   effectiveTaxRate: number | null;           // null = auto-calculate from income/filing
@@ -356,16 +360,16 @@ export function calculateHealthcareCosts(
 }
 
 /**
- * Calculate effective tax rate based on income and filing status
+ * Effective federal rate on a year's income for a filing status: the tax from
+ * that status's own 2026 brackets after its standard deduction
+ * (lib/constants/irs-2026.ts), divided by the income.
  */
 export function calculateEffectiveTaxRate(
   annualIncome: number,
-  filingStatus: 'single' | 'marriedJoint' = 'single'
+  filingStatus: RetirementFilingStatus = 'single'
 ): number {
-  const brackets = RetirementConstants.FEDERAL_TAX_BRACKETS[2026][filingStatus === 'marriedJoint' ? 'marriedJoint' : 'single'];
-  const standardDeduction = filingStatus === 'marriedJoint'
-    ? RetirementConstants.STANDARD_DEDUCTION_MFJ_2026
-    : RetirementConstants.STANDARD_DEDUCTION_SINGLE_2026;
+  const brackets = getBracketsForStatus(filingStatus);
+  const standardDeduction = getStandardDeductionForStatus(filingStatus);
   const taxableIncome = Math.max(0, annualIncome - standardDeduction);
   let totalTax = 0;
   for (const bracket of brackets) {
