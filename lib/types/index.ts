@@ -15,7 +15,8 @@ export interface IncomeData {
   monthlyGross: number;
   monthlyNet: number;
   
-  // Legacy fields for backward compatibility (computed from paycheck values)
+  // Short names for monthlyGross and monthlyNet, plus the monthly bonus
+  // (computed from paycheck values)
   gross: number;
   net: number;
   bonusExpected: number; // Converted to monthly equivalent
@@ -103,6 +104,8 @@ export interface UserPreferences {
   age: number; // 18-100
   hasTaxableAccount: boolean; // Has brokerage/investment account
   taxableAccountContribution: number; // Monthly contribution to taxable accounts
+  /** Invested total of the account list, emergency-fund accounts excluded (investedBalance(get)). Absent: IRA balances (ec300fd). */
+  investedBalance?: number;
   isPeakEarnings: boolean; // Are they in/approaching peak earning years?
   expectedRetirementBracket?: number; // Optional expected retirement tax bracket
   riskTolerance: 'conservative' | 'moderate' | 'optimizer';
@@ -172,23 +175,10 @@ export interface ProjectionData {
   };
 }
 
-export interface OptimizationScore {
-  overall: number; // 0-100
-  breakdown: {
-    taxEfficiency: number;
-    employerBenefits: number;
-    debtStrategy: number;
-    emergencyFundSize: number;
-    accountPrioritization: number;
-  };
-  comparison: number; // Score with current strategy
-}
-
 export interface AllocationResult {
   allocations: AllocationItem[];
   skippedItems: SkippedItem[];
   projections: ProjectionData;
-  optimizationScore: OptimizationScore;
   funMoneyAllocated: number; // Monthly amount for compatibility
   funMoneyRange: {
     min: number;
@@ -210,50 +200,3 @@ export interface AllocationResult {
     availablePerPaycheck: number;
   };
 }
-
-// UI State interfaces
-
-export interface CalculatorState {
-  profile: PaycheckProfile;
-  result: AllocationResult | null;
-  isCalculating: boolean;
-  activeSection: string;
-  showAdvanced: boolean;
-}
-
-export interface FormErrors {
-  [key: string]: string | undefined;
-}
-
-// Export data structure for future cross-calculator integration
-export interface ExportableData {
-  version: string;
-  timestamp: number;
-  profile: PaycheckProfile;
-  result?: AllocationResult;
-  metadata: {
-    source: string;
-    calculatorVersion: string;
-  };
-}
-
-// Constants - imported from single source of truth
-import {
-  FEDERAL_TAX_BRACKETS_2026,
-  CONTRIBUTION_LIMITS_2026,
-} from '../constants/irs-2026';
-
-// Re-export with legacy keyed structure for backward compatibility
-export const TAX_BRACKETS = {
-  2026: {
-    single: FEDERAL_TAX_BRACKETS_2026.single,
-    marriedJoint: FEDERAL_TAX_BRACKETS_2026.marriedFilingJointly,
-  }
-} as const;
-
-export const CONTRIBUTION_LIMITS = {
-  2026: CONTRIBUTION_LIMITS_2026,
-} as const;
-
-// State income tax rates moved to lib/constants/states-2026.ts
-// (single source of truth). Import STATE_TAX_RATES from there.

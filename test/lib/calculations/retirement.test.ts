@@ -17,6 +17,7 @@ import {
   calculateEffectiveTaxRate,
   calculateHealthcareCosts,
   calculateInitialWithdrawalRate,
+  calculateMinimumSavingsNeeded,
   calculateProjectedBalance,
   calculateRequiredBalance,
   calculateRetirementAnalysis,
@@ -24,6 +25,7 @@ import {
   calculateTDFAllocation,
   calculateTDFReturnForAge,
   calculateTDFVolatilityForAge,
+  determineRetirementStatus,
   futureValue,
   futureValueOfAnnuity,
   INCOME_PERIOD_MULTIPLIERS,
@@ -40,8 +42,6 @@ import {
   STANDARD_DEDUCTIONS_2026,
   FEDERAL_TAX_BRACKETS_2026,
 } from '@/lib/constants/irs-2026'
-// Side-effect import: registers the toBeCloseToCurrency custom matcher.
-import '@/test/utils/financial-test-helpers'
 
 /**
  * Helper: produce a deterministic, typical-case set of retirement inputs
@@ -565,6 +565,68 @@ describe('calculateEffectiveTaxRate', () => {
     // Effective rate < 37% even at $1M.
     expect(calculateEffectiveTaxRate(1_000_000, 'single')).toBeLessThan(0.37)
   })
+  // Head of household, 2026 (lib/constants/irs-2026.ts): standard deduction
+  // 24,150; brackets 10% to 17,700, 12% to 67,450, 22% to 105,700, 24% to
+  // 201,750, 32% to 256,200, 35% to 640,600, 37% above.
+  describe('head of household', () => {
+    it('inside the 12% bracket: $60k', () => {
+      // taxable = 60,000 - 24,150 = 35,850
+      // 10% x 17,700 = 1,770; 12% x (35,850 - 17,700 = 18,150) = 2,178
+      // tax = 3,948; rate = 3,948 / 60,000 = 0.0658
+      expect(calculateEffectiveTaxRate(60000, 'headOfHousehold')).toBeCloseTo(0.0658, 10)
+    })
+
+    it('mid-range: $150k', () => {
+      // taxable = 150,000 - 24,150 = 125,850
+      // 1,770 + 12% x 49,750 = 5,970 + 22% x 38,250 = 8,415
+      //   + 24% x (125,850 - 105,700 = 20,150) = 4,836
+      // tax = 20,991; rate = 20,991 / 150,000 = 0.13994
+      expect(calculateEffectiveTaxRate(150000, 'headOfHousehold')).toBeCloseTo(0.13994, 10)
+    })
+
+    it('high: $400k', () => {
+      // taxable = 400,000 - 24,150 = 375,850
+      // to 201,750: 1,770 + 5,970 + 8,415 + 24% x 96,050 = 23,052 -> 39,207
+      //   (the IRS table's "$39,207 plus 32% of the excess over $201,750")
+      // 32% x (256,200 - 201,750 = 54,450) = 17,424 -> 56,631
+      // 35% x (375,850 - 256,200 = 119,650) = 41,877.50 -> 98,508.50
+      // rate = 98,508.50 / 400,000 = 0.24627125
+      expect(calculateEffectiveTaxRate(400000, 'headOfHousehold')).toBeCloseTo(0.24627125, 10)
+    })
+  })
+
+  // Married filing separately, 2026: standard deduction 16,100; brackets the
+  // same as single up to 256,225, then 35% to 384,350 and 37% above (half
+  // the joint 37% threshold of 768,700).
+  describe('married filing separately', () => {
+    it('inside the 12% bracket: $50k', () => {
+      // taxable = 50,000 - 16,100 = 33,900
+      // 10% x 12,400 = 1,240; 12% x (33,900 - 12,400 = 21,500) = 2,580
+      // tax = 3,820; rate = 3,820 / 50,000 = 0.0764
+      expect(calculateEffectiveTaxRate(50000, 'marriedSeparate')).toBeCloseTo(0.0764, 10)
+    })
+
+    it('mid-range: $150k, the same as single here', () => {
+      // taxable = 150,000 - 16,100 = 133,900
+      // 1,240 + 12% x 38,000 = 4,560 + 22% x 55,300 = 12,166
+      //   + 24% x (133,900 - 105,700 = 28,200) = 6,768
+      // tax = 24,734; rate = 24,734 / 150,000 = 0.164893333...
+      expect(calculateEffectiveTaxRate(150000, 'marriedSeparate')).toBeCloseTo(24734 / 150000, 10)
+      expect(calculateEffectiveTaxRate(150000, 'marriedSeparate')).toBe(calculateEffectiveTaxRate(150000, 'single'))
+    })
+
+    it('high: $600k, above the 37% threshold of 384,350, so above single', () => {
+      // taxable = 600,000 - 16,100 = 583,900
+      // to 256,225: 1,240 + 4,560 + 12,166 + 24% x 96,075 = 23,058 + 32% x 54,450 = 17,424 -> 58,448
+      // 35% x (384,350 - 256,225 = 128,125) = 44,843.75 -> 103,291.75
+      // 37% x (583,900 - 384,350 = 199,550) = 73,833.50 -> 177,125.25
+      // rate = 177,125.25 / 600,000 = 0.29520875
+      expect(calculateEffectiveTaxRate(600000, 'marriedSeparate')).toBeCloseTo(0.29520875, 10)
+      // Single stays at 35% to 640,600: 58,448 + 35% x 327,675 = 114,686.25 -> 173,134.25,
+      // rate 0.288557083...
+      expect(calculateEffectiveTaxRate(600000, 'single')).toBeCloseTo(173134.25 / 600000, 10)
+    })
+  })
 })
 
 describe('runMonteCarloSimulation', () => {
@@ -702,11 +764,7 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
     expect(result.scenarios.length).toBeGreaterThan(0)
     expect(typeof result.netWorthByAge).toBe('object')
     expect(typeof result.withdrawalsByAge).toBe('object')
-    expect(Array.isArray(result.insights)).toBe(true)
     expect(typeof result.initialWithdrawalRate).toBe('number')
-    expect(result.scenarioAnalysis).toBeDefined()
-    expect(result.coastFireAnalysis).toBeDefined()
-    expect(result.inflationAnalysis).toBeDefined()
   })
 
   it('is deterministic across repeated runs (seeded Monte Carlo)', () => {
@@ -715,12 +773,6 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
     expect(a.scenarios.map((s) => s.successProbability)).toEqual(
       b.scenarios.map((s) => s.successProbability),
     )
-  })
-
-  it('limits insights to a maximum of 3 entries', () => {
-    // The prioritizeInsights cap is 3 by design; verify the contract.
-    const result = calculateRetirementAnalysis(makeInputs())
-    expect(result.insights.length).toBeLessThanOrEqual(3)
   })
 
   it('emits a netWorthByAge entry for every age from start to lifeExpectancy', () => {
@@ -939,7 +991,7 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
       targetIncome: 200000, // wildly out of reach
     })
     const result = calculateRetirementAnalysis(inputs)
-    expect(result.scenarioAnalysis?.status).toBe('falling')
+    expect(result.scenarios.some((s) => s.id === 'current-plan-falling-short')).toBe(true)
     // Falling-short branch always emits the reality scenarios.
     expect(result.scenarios.some((s) => s.id === 'reality-age')).toBe(true)
     expect(result.scenarios.some((s) => s.id === 'reality-income')).toBe(true)
@@ -952,7 +1004,12 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
       targetIncome: 30000,
     })
     const result = calculateRetirementAnalysis(inputs)
-    expect(result.scenarioAnalysis?.status).toBe('exceeding')
+    expect(result.scenarios.some((s) => s.id === 'current-plan-exceeding')).toBe(true)
+  })
+
+  it('drives an "on track" status when the plan roughly meets its target', () => {
+    const result = calculateRetirementAnalysis(makeInputs({ riskProfile: 'tdf' }))
+    expect(result.scenarios.some((s) => s.id === 'current-plan-baseline')).toBe(true)
   })
 
   it('gives the "live on affordable income" scenario a high success probability (4% rule, no double inflation)', () => {
@@ -975,7 +1032,7 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
       riskProfile: 'custom',
     })
     const result = calculateRetirementAnalysis(inputs)
-    expect(result.scenarioAnalysis?.status).toBe('falling')
+    expect(result.scenarios.some((s) => s.id === 'current-plan-falling-short')).toBe(true)
 
     const reality = result.scenarios.find((s) => s.id === 'reality-income')
     expect(reality).toBeDefined()
@@ -1011,6 +1068,33 @@ describe('calculateRetirementAnalysis (orchestrator)', () => {
   })
 })
 
+describe('determineRetirementStatus (which scenarios a plan gets)', () => {
+  it('returns "exceeding" at ratio >= 1.2 with success > 0.85', () => {
+    expect(determineRetirementStatus(1.2, 0.86)).toBe('exceeding')
+    expect(determineRetirementStatus(2.0, 0.99)).toBe('exceeding')
+  })
+
+  it('demotes a high ratio to "onTrack" when success <= 0.85', () => {
+    // Ratio qualifies for exceeding, but the success-rate guard fails; the
+    // onTrack tier (ratio >= 0.9, success >= 0.70) still accepts it.
+    expect(determineRetirementStatus(1.5, 0.80)).toBe('onTrack')
+    expect(determineRetirementStatus(1.2, 0.85)).toBe('onTrack')
+  })
+
+  it('returns "onTrack" between 0.9 and 1.2 with adequate success', () => {
+    expect(determineRetirementStatus(0.9, 0.70)).toBe('onTrack')
+    expect(determineRetirementStatus(1.1, 0.75)).toBe('onTrack')
+  })
+
+  it('returns "falling" below a 0.9 ratio regardless of success rate', () => {
+    expect(determineRetirementStatus(0.89, 0.99)).toBe('falling')
+  })
+
+  it('returns "falling" when the success rate is below 0.70', () => {
+    expect(determineRetirementStatus(1.0, 0.69)).toBe('falling')
+  })
+})
+
 describe('scenario dollar bases (what the results cards convert)', () => {
   it("reports monthlyWithdrawal in today's dollars, after tax", () => {
     // The scenario cards inflate this figure to the retirement year when the
@@ -1019,6 +1103,21 @@ describe('scenario dollar bases (what the results cards convert)', () => {
     const result = calculateRetirementAnalysis(inputs)
     const baseline = result.scenarios.find((s) => s.id.startsWith('current-plan'))!
     expect(baseline.monthlyWithdrawal).toBeCloseToCurrency((60000 / 12) * 0.8, 2)
+  })
+
+  it('taxes the withdrawal by the filing status: head of household keeps more than single', () => {
+    // Auto tax rate (effectiveTaxRate null) on the 80,000 target withdrawal.
+    // Single: taxable 63,900; 1,240 + 4,560 + 22% x 13,500 = 2,970 -> 8,770, rate 0.109625.
+    // Head of household: taxable 55,850; 1,770 + 12% x 38,150 = 4,578 -> 6,348, rate 0.07935.
+    // A larger deduction and wider low brackets mean a lower rate, so more after tax.
+    const run = (filingStatus: RetirementInputs['filingStatus']) =>
+      calculateRetirementAnalysis(makeInputs({ targetIncome: 80000, effectiveTaxRate: null, filingStatus }))
+        .scenarios.find((s) => s.id.startsWith('current-plan'))!
+    const single = run('single')
+    const hoh = run('headOfHousehold')
+    expect(single.monthlyWithdrawal).toBeCloseToCurrency((80000 / 12) * (1 - 0.109625), 2) // 5,935.83
+    expect(hoh.monthlyWithdrawal).toBeCloseToCurrency((80000 / 12) * (1 - 0.07935), 2) // 6,137.67
+    expect(hoh.monthlyWithdrawal).toBeGreaterThan(single.monthlyWithdrawal)
   })
 
   it('moves the displayed monthly withdrawal only in future-dollar mode', () => {
@@ -1187,5 +1286,153 @@ describe('Edge cases and boundary conditions', () => {
       100000 * Math.pow(1.07, 30),
       2,
     )
+  })
+})
+
+describe('contribution timing: the yearly part (yearStartSavings)', () => {
+  it('E2, custom: 1,200 a year at the start of each year against the same 1,200 paid monthly', () => {
+    const base = makeInputs({ startingAge: 30, retirementAge: 33, startingBalance: 0, accumulationReturn: 0.1, riskProfile: 'custom' })
+    // Monthly: 100 x (1.331 - 1) / (1.1^(1/12) - 1) = 4,150.917618659306.
+    expect(calculateProjectedBalance({ ...base, monthlySavings: 100 })).toBeCloseTo(4150.917618659306, 8)
+    // Yearly: 1,200 x (1.331 + 1.21 + 1.1) = 4,369.20.
+    expect(calculateProjectedBalance({ ...base, monthlySavings: 100, yearStartSavings: 1200 })).toBeCloseTo(4369.2, 8)
+  })
+
+  it('mixed custom: 100 a month total with 480 a year at the start, 8%, 3 years = 4,104.855904', () => {
+    // Split {60 monthly, 480 yearly}: 60 x (1.259712 - 1) / i8 + 480 x (1.259712 + 1.1664 + 1.08).
+    const inputs = makeInputs({
+      startingAge: 30,
+      retirementAge: 33,
+      startingBalance: 0,
+      monthlySavings: 100,
+      yearStartSavings: 480,
+      accumulationReturn: 0.08,
+      riskProfile: 'custom',
+    })
+    expect(calculateProjectedBalance(inputs)).toBeCloseTo(4104.855904, 5)
+  })
+
+  it('E6, TDF ages 25 to 27: 1,200 a year at the start against 100 a month', () => {
+    expect(calculateTDFReturnForAge(25)).toBeCloseTo(0.094, 12)
+    expect(calculateTDFReturnForAge(26)).toBeCloseTo(0.094, 12)
+    const base = makeInputs({ startingAge: 25, retirementAge: 27, startingBalance: 0, monthlySavings: 100, riskProfile: 'tdf' })
+    // 1200 x 1.094 = 1312.8; (1312.8 + 1200) x 1.094 = 2,749.0032.
+    expect(calculateProjectedBalance({ ...base, yearStartSavings: 1200 })).toBeCloseTo(2749.0032, 6)
+    // 100 x (1.094^2 - 1) / (1.094^(1/12) - 1) = 2,619.3039.
+    expect(calculateProjectedBalance(base)).toBeCloseTo(2619.3039, 4)
+  })
+
+  it('netWorthByAge follows the yearly part for both profiles, and equals the projection at retirement', () => {
+    for (const riskProfile of ['tdf', 'custom'] as const) {
+      const inputs = makeInputs({ riskProfile, monthlySavings: 2000, yearStartSavings: 6000 })
+      const result = calculateRetirementAnalysis(inputs)
+      expect(result.netWorthByAge[inputs.retirementAge]).toBeCloseTo(calculateProjectedBalance(inputs), 6)
+      const monthly = calculateRetirementAnalysis({ ...inputs, yearStartSavings: 0 })
+      expect(result.netWorthByAge[inputs.startingAge + 1]).toBeGreaterThan(monthly.netWorthByAge[inputs.startingAge + 1])
+    }
+  })
+
+  it('with yearStartSavings 0 (or NaN) the analysis deep-equals the one without the field, tdf and custom', () => {
+    for (const riskProfile of ['tdf', 'custom'] as const) {
+      const without = makeInputs({ riskProfile })
+      const expected = calculateRetirementAnalysis(without)
+      expect(calculateRetirementAnalysis({ ...without, yearStartSavings: 0 })).toEqual(expected)
+      expect(calculateRetirementAnalysis({ ...without, yearStartSavings: NaN })).toEqual(expected)
+    }
+  })
+
+  it('a falling-short plan: the scenarios with yearStartSavings 0 deep-equal those without', () => {
+    const without = makeInputs({ startingBalance: 0, monthlySavings: 100, targetIncome: 200000 })
+    expect(calculateRetirementAnalysis({ ...without, yearStartSavings: 0 }).scenarios).toEqual(
+      calculateRetirementAnalysis(without).scenarios,
+    )
+  })
+
+  it('caps the yearly part at 12 x the total', () => {
+    const base = makeInputs({ startingAge: 30, retirementAge: 33, startingBalance: 0, accumulationReturn: 0.1, riskProfile: 'custom' })
+    expect(calculateProjectedBalance({ ...base, monthlySavings: 100, yearStartSavings: 5000 })).toBeCloseTo(4369.2, 8)
+  })
+
+  it('a "work until" age below the current age keeps the ec300fd balance (custom, all monthly)', () => {
+    // maxAge = min(49 - 5, 75) = 44 < startingAge 47, so the scenario runs over -3 years.
+    // At a 0% return: 364,246 + 5,513.37 x (-36) = 364,246 - 198,481.32 = 165,764.68, as at ec300fd.
+    const inputs = makeInputs({
+      startingAge: 47,
+      retirementAge: 49,
+      lifeExpectancy: 49,
+      riskProfile: 'custom',
+      accumulationReturn: 0,
+      monthlySavings: 5513.37,
+      startingBalance: 364246,
+    })
+    expect(calculateProjectedBalance({ ...inputs, retirementAge: 44 })).toBeCloseTo(165764.68, 6)
+    const reality = calculateRetirementAnalysis(inputs).scenarios.find((s) => s.id === 'reality-age')
+    expect(reality?.name).toBe('Work until age 44')
+    expect(reality?.projectedBalance).toBeCloseTo(165764.68, 6)
+  })
+})
+
+describe('calculateMinimumSavingsNeeded (E16)', () => {
+  const inputs = makeInputs({
+    startingAge: 30,
+    retirementAge: 33,
+    startingBalance: 0,
+    accumulationReturn: 0.1,
+    monthlySavings: 100,
+    currentIncome: 100000,
+    riskProfile: 'custom',
+  })
+
+  it('keeps the yearly part and solves the monthly stream for the rest: 238.28126 in total', () => {
+    // Split {50, 600}. Yearly FV = 600 x 1.1 x 0.331 / 0.1 = 2,184.60; rest = 7,815.40;
+    // factor = 0.331 / i10 = 41.50917618659306; 7,815.40 / 41.509176 = 188.28126; + 600 / 12 = 238.28126.
+    expect(calculateMinimumSavingsNeeded({ ...inputs, yearStartSavings: 600 }, 10000)).toBeCloseTo(238.28126, 4)
+  })
+
+  it('with no yearly part is 10,000 / 41.50917618659306 = 240.91059', () => {
+    expect(calculateMinimumSavingsNeeded(inputs, 10000)).toBeCloseTo(240.91059, 4)
+    expect(calculateMinimumSavingsNeeded({ ...inputs, yearStartSavings: 0 }, 10000)).toBe(
+      calculateMinimumSavingsNeeded(inputs, 10000),
+    )
+  })
+
+  it('is the yearly part alone when it covers the gap, 0 when the balance does, and capped at half of income', () => {
+    // 6,000 a year: 6,000 x 1.1 x 3.31 = 21,846 > 10,000, so the monthly stream needs 0; result 6,000 / 12 = 500.
+    expect(calculateMinimumSavingsNeeded({ ...inputs, monthlySavings: 500, yearStartSavings: 6000 }, 10000)).toBe(500)
+    expect(calculateMinimumSavingsNeeded({ ...inputs, startingBalance: 1e6 }, 10000)).toBe(0)
+    // Cap: 100,000 x 0.5 / 12 = 4,166.67.
+    expect(calculateMinimumSavingsNeeded(inputs, 1e7)).toBeCloseTo((100000 * 0.5) / 12, 9)
+  })
+})
+
+describe('scenario titles carry their figures as data', () => {
+  it('splits the Conservative name into parts with each figure dated and based', () => {
+    const inputs = makeInputs({ startingBalance: 2_000_000, monthlySavings: 3000, targetIncome: 40000 })
+    const conservative = calculateRetirementAnalysis(inputs).scenarios.find((s) => s.id === 'conservative-wealth-building')!
+    expect(conservative.title).toHaveLength(5)
+    const [lead, income, middle, legacy, tail] = conservative.title!
+    expect([lead, middle, tail]).toEqual(['Conservative: ', '/month, leave ', ' legacy'])
+    // 40,000 x 0.8 / 12 = 2,666.67 in today's dollars, retirement 35 years away.
+    expect(income).toEqual({ amount: (40000 * 0.8) / 12, basis: 'today', yearsFromNow: 35, roundTo: 100 })
+    expect(legacy).toMatchObject({ basis: 'nominal', yearsFromNow: 60, roundTo: 1000 })
+    const legacyAmount = (legacy as { amount: number }).amount
+    expect(conservative.name).toBe(
+      `Conservative: $2,700/month, leave $${(Math.round(legacyAmount / 1000) * 1000).toLocaleString('en-US')} legacy`,
+    )
+  })
+
+  it('titles the falling-short income scenario without the dollar-basis literal, which the name keeps', () => {
+    const inputs = makeInputs({ startingBalance: 0, monthlySavings: 100, targetIncome: 200000 })
+    const scenarios = calculateRetirementAnalysis(inputs).scenarios
+    const income = scenarios.find((s) => s.id === 'reality-income')!
+    expect(income.name).toContain("(today's dollars)")
+    expect(income.title).toHaveLength(3)
+    expect(income.title![0]).toBe('Live on ')
+    expect(income.title![1]).toMatchObject({ basis: 'today', yearsFromNow: 35, roundTo: 100 })
+    expect(income.title![2]).toBe('/month at 65')
+    // Money paid in, or no figure: plain names.
+    for (const id of ['modest-fix', 'reality-age', 'current-plan-falling-short']) {
+      expect(scenarios.find((s) => s.id === id)!.title).toBeUndefined()
+    }
   })
 })

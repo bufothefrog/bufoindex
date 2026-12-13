@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, next ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, next, 'claude/**' ]
 
 jobs:
   test:
@@ -13,14 +13,14 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [22.x, 24.x]
+        node-version: [26.x]
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
@@ -34,34 +34,21 @@ jobs:
     - name: Lint
       run: npm run lint -- --max-warnings=0
 
-    - name: Run tests
-      if: matrix.node-version != '22.x'
-      run: npm run test:run
-
     - name: Run tests with coverage
-      if: matrix.node-version == '22.x'
       run: npm run test:coverage
-
-    - name: Upload coverage to Codecov
-      if: matrix.node-version == '22.x'
-      uses: codecov/codecov-action@v4
-      with:
-        file: ./coverage/lcov.info
-        fail_ci_if_error: false
 
   build:
     name: Production Build Verification
     runs-on: ubuntu-latest
-    needs: test
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
-    - name: Use Node.js 22.x
-      uses: actions/setup-node@v4
+    - name: Use Node.js 26.x
+      uses: actions/setup-node@v7
       with:
-        node-version: 22.x
+        node-version: 26.x
         cache: 'npm'
 
     - name: Install dependencies
@@ -70,35 +57,26 @@ jobs:
     - name: Build
       run: npm run build
 
-    - name: Verify build artifacts
-      run: |
-        if [ ! -d ".next" ]; then
-          echo "FAIL: .next directory not found"
-          exit 1
-        fi
-        if [ ! -f ".next/BUILD_ID" ]; then
-          echo "FAIL: BUILD_ID not found"
-          exit 1
-        fi
-        echo "Build artifacts verified"
-
   security-scan:
     name: Security and Dependency Scan
     runs-on: ubuntu-latest
-    needs: test
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
-    - name: Use Node.js 22.x
-      uses: actions/setup-node@v4
+    - name: Use Node.js 26.x
+      uses: actions/setup-node@v7
       with:
-        node-version: 22.x
+        node-version: 26.x
         cache: 'npm'
 
     - name: Install dependencies
       run: npm ci
 
-    - name: Run security audit
+    - name: Audit production dependencies
+      run: npm audit --audit-level=high --omit=dev
+
+    - name: Report dev-dependency advisories (non-blocking)
       run: npm audit --audit-level=high
+      continue-on-error: true

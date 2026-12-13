@@ -3,14 +3,16 @@
  * Core mathematical functions for retirement planning
  */
 
+import { getBracketsForStatus, getStandardDeductionForStatus } from '@/lib/constants/irs-2026';
 import { RetirementConstants } from '@/lib/constants/retirement';
-import { ScenarioAnalysis, analyzeRetirementScenarios, determineRetirementStatus } from './scenarioAnalysis';
-import { CoastFireAnalysis, calculateCoastFireAnalysis } from './coastFire';
-import { InflationAnalysis, analyzeInflationImpact } from './inflationAdjustment';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/format';
 import { boxMullerRandom, createSeededRng } from '@/lib/utils/random';
-// Import to register retirement formulas
-import '@/lib/formulas/retirement-formulas';
+import {
+  growOneYear,
+  scheduleFactor,
+  scheduleFutureValue,
+  splitSchedule,
+} from './contributionSchedule';
 
 // TDF building-block assumptions (long-run capital market estimates):
 // stocks ~10% return / 18% volatility, bonds ~4% return / 6% volatility.
@@ -77,6 +79,9 @@ export function calculateTDFVolatilityForAge(age: number): number {
 
 export type IncomePeriod = 'hourly' | 'biweekly' | 'semimonthly' | 'monthly' | 'yearly';
 
+/** The four federal filing statuses, spelled as the profile stores them. */
+export type RetirementFilingStatus = 'single' | 'marriedJoint' | 'marriedSeparate' | 'headOfHousehold';
+
 export const INCOME_PERIOD_MULTIPLIERS: Record<IncomePeriod, number> = {
   hourly: 2080,       // 40 hrs/week × 52 weeks
   biweekly: 26,       // 26 pay periods/year
@@ -98,6 +103,7 @@ export interface RetirementInputs {
   currentIncome: number; // Always annual — derived from incomeAmount × period multiplier
   incomeAmount: number;  // Raw user-entered income value
   incomePeriod: IncomePeriod; // Pay period for the entered amount
+  /** The TOTAL monthly-equivalent contribution (monthly and yearly parts together). */
   monthlySavings: number;
   necessaryMonthlyExpenses: number;
   accumulationReturn: number;
@@ -107,15 +113,32 @@ export interface RetirementInputs {
   socialSecurityBenefit: number;
   healthcareCostMultiplier: number;
   volatility: number;
-  filingStatus: 'single' | 'marriedJoint';
+  filingStatus: RetirementFilingStatus;
   state: string; // Two-letter state code, used for state income tax
   riskProfile: 'tdf' | 'custom'; // Risk profile: Target Date Fund or Custom
   effectiveTaxRate: number | null;           // null = auto-calculate from income/filing
   estimatedAnnualHealthcareCost: number | null; // null = use default model
+  /**
+   * Of monthlySavings x 12, the dollars per year that land at the start of
+   * each simulated year (lib/calculations/contributionSchedule.ts). Absent,
+   * NaN or <= 0 = all monthly. Clamped to [0, 12 x max(0, monthlySavings)]
+   * by splitSchedule.
+   */
+  yearStartSavings?: number;
 }
+
+/**
+ * One piece of a scenario title: literal text, or a dollar figure with the
+ * basis it is computed in and how far from today it is dated, so the display
+ * layer can convert it to the active dollar mode before formatting.
+ */
+export type ScenarioTitlePart =
+  | string
+  | { amount: number; basis: 'today' | 'nominal'; yearsFromNow: number; roundTo?: 100 | 1000 };
 
 export interface RetirementScenario {
   id: string;
+  /** The title with every figure formatted as computed (kept byte-identical for the same inputs). */
   name: string;
   retirementAge: number;
   requiredBalance: number;
@@ -123,23 +146,20 @@ export interface RetirementScenario {
   monthlyWithdrawal: number;
   successProbability: number;
   yearsOfIncome: number;
+  /** The title as parts, present when the name embeds an output figure. */
+  title?: readonly ScenarioTitlePart[];
 }
 
 export interface RetirementResults {
   scenarios: RetirementScenario[];
   netWorthByAge: { [age: number]: number };
   withdrawalsByAge: { [age: number]: number };
-  insights: string[];
   /**
    * The plan's implied first-year withdrawal rate: inflation-adjusted target
    * income at retirement divided by the projected balance. This is a property
    * of the plan, not a recommendation — compare it against the 4% guideline.
    */
   initialWithdrawalRate: number;
-  // Enhanced scenario analysis
-  scenarioAnalysis?: ScenarioAnalysis;
-  coastFireAnalysis?: CoastFireAnalysis;
-  inflationAnalysis?: InflationAnalysis;
 }
 
 /**
@@ -232,15 +252,11 @@ export function calculateRequiredBalance(
  * Calculate projected balance at retirement with TDF glide path
  */
 function calculateProjectedBalanceTDF(inputs: RetirementInputs): number {
+  const schedule = splitSchedule(inputs.monthlySavings, inputs.yearStartSavings);
   let currentBalance = inputs.startingBalance;
   for (let year = 0; year < (inputs.retirementAge - inputs.startingAge); year++) {
     const currentAge = inputs.startingAge + year;
-    const annualReturn = calculateTDFReturnForAge(currentAge);
-    const monthlyRate = Math.pow(1 + annualReturn, 1/12) - 1;
-    for (let month = 0; month < 12; month++) {
-      currentBalance = currentBalance * (1 + monthlyRate);
-      currentBalance += inputs.monthlySavings;
-    }
+    currentBalance = growOneYear(currentBalance, calculateTDFReturnForAge(currentAge), schedule);
   }
   return currentBalance;
 }
@@ -257,7 +273,6 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
   // Standard calculation for custom risk profile
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;
   const monthsToRetirement = yearsToRetirement * 12;
-  const monthlyRate = Math.pow(1 + inputs.accumulationReturn, 1/12) - 1;
 
   // Growth of starting balance
   const growthOfStartingBalance = futureValue(
@@ -266,10 +281,11 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
     yearsToRetirement
   );
 
-  // Growth of monthly contributions
-  const growthOfContributions = futureValueOfAnnuity(
-    inputs.monthlySavings,
-    monthlyRate,
+  // Growth of the contributions: the monthly part at the end of each month,
+  // the yearly part at the start of each year
+  const growthOfContributions = scheduleFutureValue(
+    splitSchedule(inputs.monthlySavings, inputs.yearStartSavings),
+    inputs.accumulationReturn,
     monthsToRetirement
   );
 
@@ -344,16 +360,16 @@ export function calculateHealthcareCosts(
 }
 
 /**
- * Calculate effective tax rate based on income and filing status
+ * Effective federal rate on a year's income for a filing status: the tax from
+ * that status's own 2026 brackets after its standard deduction
+ * (lib/constants/irs-2026.ts), divided by the income.
  */
 export function calculateEffectiveTaxRate(
   annualIncome: number,
-  filingStatus: 'single' | 'marriedJoint' = 'single'
+  filingStatus: RetirementFilingStatus = 'single'
 ): number {
-  const brackets = RetirementConstants.FEDERAL_TAX_BRACKETS[2026][filingStatus === 'marriedJoint' ? 'marriedJoint' : 'single'];
-  const standardDeduction = filingStatus === 'marriedJoint'
-    ? RetirementConstants.STANDARD_DEDUCTION_MFJ_2026
-    : RetirementConstants.STANDARD_DEDUCTION_SINGLE_2026;
+  const brackets = getBracketsForStatus(filingStatus);
+  const standardDeduction = getStandardDeductionForStatus(filingStatus);
   const taxableIncome = Math.max(0, annualIncome - standardDeduction);
   let totalTax = 0;
   for (const bracket of brackets) {
@@ -468,7 +484,8 @@ function simulateSingleRetirementPath(
 }
 
 /**
- * Calculate complete retirement analysis with advanced scenario analysis
+ * Calculate the complete retirement analysis: scenarios, net worth and
+ * withdrawals by age, and the initial withdrawal rate
  */
 export function calculateRetirementAnalysis(inputs: RetirementInputs): RetirementResults {
   const validationErrors = validateRetirementInputs(inputs);
@@ -500,6 +517,7 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
   // retirementAge + 1 onward, carrying the balance forward year over year.
   // withdrawalsByAge[age] is the net portfolio withdrawal during the year that
   // ends at `age` (income need + healthcare − Social Security, floored at 0).
+  const schedule = splitSchedule(inputs.monthlySavings, inputs.yearStartSavings);
   if (inputs.riskProfile === 'tdf') {
     // TDF calculation with year-by-year glide path
     let currentBalance = inputs.startingBalance;
@@ -510,11 +528,7 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
       const annualReturn = calculateTDFReturnForAge(age - 1);
       if (age <= inputs.retirementAge) {
         // Accumulation phase with monthly compounding (matches calculateProjectedBalanceTDF)
-        const monthlyRate = Math.pow(1 + annualReturn, 1/12) - 1;
-        for (let month = 0; month < 12; month++) {
-          currentBalance = currentBalance * (1 + monthlyRate);
-          currentBalance += inputs.monthlySavings;
-        }
+        currentBalance = growOneYear(currentBalance, annualReturn, schedule);
         netWorthByAge[age] = currentBalance;
       } else {
         const yearWithdrawal = calculateNetAnnualWithdrawal(inputs, age - inputs.retirementAge - 1);
@@ -529,7 +543,6 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
     }
   } else {
     // Standard calculation for custom risk profile
-    const monthlyRate = Math.pow(1 + inputs.accumulationReturn, 1/12) - 1;
     let currentBalance = inputs.startingBalance;
     netWorthByAge[inputs.startingAge] = currentBalance;
 
@@ -539,7 +552,7 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
         const yearsFromStart = age - inputs.startingAge;
         currentBalance =
           futureValue(inputs.startingBalance, inputs.accumulationReturn, yearsFromStart) +
-          futureValueOfAnnuity(inputs.monthlySavings, monthlyRate, yearsFromStart * 12);
+          scheduleFutureValue(schedule, inputs.accumulationReturn, yearsFromStart * 12);
         netWorthByAge[age] = currentBalance;
       } else {
         const yearWithdrawal = calculateNetAnnualWithdrawal(inputs, age - inputs.retirementAge - 1);
@@ -554,122 +567,32 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
     }
   }
 
-  // Generate basic insights
-  const basicInsights = generateRetirementInsights(inputs, scenarios);
   const initialWithdrawalRate = calculateInitialWithdrawalRate(inputs);
-
-  // Enhanced scenario analysis
-  const scenarioAnalysis = analyzeRetirementScenarios(inputs);
-  const coastFireAnalysis = calculateCoastFireAnalysis(inputs);
-  const inflationAnalysis = analyzeInflationImpact(inputs);
-
-  // Combine all insights with prioritization
-  const allInsights = [
-    ...basicInsights,
-    ...scenarioAnalysis.recommendations,
-    ...coastFireAnalysis.insights,
-    ...inflationAnalysis.insights
-  ];
-
-  // Prioritize and limit insights to maximum of 3
-  const insights = prioritizeInsights(allInsights);
 
   return {
     scenarios,
     netWorthByAge,
     withdrawalsByAge,
-    insights,
     initialWithdrawalRate,
-    scenarioAnalysis,
-    coastFireAnalysis,
-    inflationAnalysis
   };
 }
 
 /**
- * Generate insights based on retirement analysis
+ * Classify the plan by its projected-to-required balance ratio and its Monte
+ * Carlo success rate. The status picks which scenarios are generated.
+ * Exported so its threshold edges can be tested directly.
  */
-function generateRetirementInsights(inputs: RetirementInputs, scenarios: RetirementScenario[]): string[] {
-  const insights: string[] = [];
-
-  const primaryScenario = scenarios.find(s => s.retirementAge === inputs.retirementAge);
-  if (!primaryScenario) return insights;
-
-  const savingsRate = (inputs.monthlySavings * 12) / inputs.currentIncome;
-  const balanceRatio = primaryScenario.projectedBalance / primaryScenario.requiredBalance;
-
-  // Only return the MOST critical insight
-  // Priority 1: Critical failures (low success probability or insufficient balance)
-  if (primaryScenario.successProbability < 0.7) {
-    insights.push(`⚠️ ${Math.round((1 - primaryScenario.successProbability) * 100)}% chance of running out of money. Increase savings by $${Math.round(((primaryScenario.requiredBalance - primaryScenario.projectedBalance) / ((inputs.retirementAge - inputs.startingAge) * 12)))}/month or work ${Math.ceil((primaryScenario.requiredBalance - primaryScenario.projectedBalance) / (inputs.monthlySavings * 12 * Math.pow(1 + inputs.accumulationReturn, 1)))} years longer.`);
-    return insights; // Only return critical warning
+export function determineRetirementStatus(
+  balanceRatio: number,
+  successRate: number
+): 'exceeding' | 'onTrack' | 'falling' {
+  if (balanceRatio >= 1.2 && successRate > 0.85) {
+    return 'exceeding';
   }
-
-  // Priority 2: Major opportunities (significant oversaving)
-  if (balanceRatio > 1.5) {
-    const extraYears = Math.floor((primaryScenario.projectedBalance - primaryScenario.requiredBalance) / (inputs.targetIncome * 1.5));
-    insights.push(`✅ You could retire ${extraYears} years earlier or increase spending by $${Math.round((primaryScenario.projectedBalance - primaryScenario.requiredBalance) / (inputs.lifeExpectancy - inputs.retirementAge))}/year.`);
-    return insights;
+  if (balanceRatio >= 0.9 && successRate >= 0.70) {
+    return 'onTrack';
   }
-
-  // Priority 3: Very low savings rate warning (actionable)
-  if (savingsRate < 0.10) {
-    const targetSavings = Math.max(inputs.currentIncome * 0.15 / 12, inputs.monthlySavings * 1.5);
-    insights.push(`💰 Savings rate of ${Math.round(savingsRate * 100)}% may be insufficient. Target $${Math.round(targetSavings)}/month (${Math.round(targetSavings * 12 / inputs.currentIncome * 100)}% of income).`);
-    return insights;
-  }
-
-  // If none of the above, return empty (let other modules provide insights)
-  return insights;
-}
-
-/**
- * Prioritize insights and limit to most important ones
- */
-function prioritizeInsights(allInsights: string[]): string[] {
-  if (allInsights.length <= 3) {
-    return allInsights; // If already 3 or fewer, return all
-  }
-
-  const prioritizedInsights: { insight: string; priority: number }[] = [];
-
-  allInsights.forEach(insight => {
-    let priority = 0;
-
-    // Highest priority: Critical warnings (⚠️, 🔥)
-    if (insight.includes('⚠️') || insight.includes('🔥')) {
-      priority = 10;
-    }
-    // High priority: Major opportunities (🎯, ✅, 🎉)
-    else if (insight.includes('🎯') || insight.includes('✅') || insight.includes('🎉')) {
-      priority = 8;
-    }
-    // Medium priority: Actionable insights (💰, ⚡, 🏖️)
-    else if (insight.includes('💰') || insight.includes('⚡') || insight.includes('🏖️')) {
-      priority = 6;
-    }
-    // Lower priority: General analysis (⚖️, 📊)
-    else if (insight.includes('⚖️') || insight.includes('📊')) {
-      priority = 4;
-    }
-    // Lowest priority: Everything else
-    else {
-      priority = 2;
-    }
-
-    // Boost priority for certain keywords
-    if (insight.includes('running out of money') || insight.includes('years earlier')) {
-      priority += 2;
-    }
-
-    prioritizedInsights.push({ insight, priority });
-  });
-
-  // Sort by priority (highest first) and take top 3
-  return prioritizedInsights
-    .sort((a, b) => b.priority - a.priority)
-    .slice(0, 3)
-    .map(item => item.insight);
+  return 'falling';
 }
 
 /**
@@ -740,6 +663,11 @@ function generateSophisticatedScenarios(
       scenarios.push({
         id: 'enhanced-lifestyle',
         name: `Enhanced lifestyle: ${formatCurrency(Math.round(enhancedIncome / 12 / 100) * 100)}/month`,
+        title: [
+          'Enhanced lifestyle: ',
+          { amount: enhancedIncome / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+          '/month',
+        ],
         retirementAge: inputs.retirementAge,
         requiredBalance: calculateRequiredBalance(enhancedInflated),
         projectedBalance: baseProjectedBalance,
@@ -764,6 +692,18 @@ function generateSophisticatedScenarios(
     scenarios.push({
       id: 'conservative-wealth-building',
       name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month, leave ${formatCurrency(Math.round(Math.max(0, totalExtraWealth) / 1000) * 1000)} legacy`,
+      title: [
+        'Conservative: ',
+        { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+        '/month, leave ',
+        {
+          amount: Math.max(0, totalExtraWealth),
+          basis: 'nominal',
+          yearsFromNow: inputs.lifeExpectancy - inputs.startingAge,
+          roundTo: 1000,
+        },
+        ' legacy',
+      ],
       retirementAge: inputs.retirementAge,
       requiredBalance: calculateRequiredBalance(conservativeInflated),
       projectedBalance: baseProjectedBalance,
@@ -774,7 +714,14 @@ function generateSophisticatedScenarios(
 
     // SCENARIO 4: Coast option - reduce current savings
     const reducedSavings = Math.max(500, inputs.monthlySavings * 0.5); // Cut savings in half, minimum $500
-    const coastInputs = { ...inputs, monthlySavings: reducedSavings };
+    // The yearly share is kept: the yearly part shrinks in proportion
+    // (splitSchedule clamps it to the reduced total).
+    const yearStartSavings = inputs.yearStartSavings ?? 0;
+    const coastInputs: RetirementInputs = {
+      ...inputs,
+      monthlySavings: reducedSavings,
+      yearStartSavings: inputs.monthlySavings > 0 ? (yearStartSavings * reducedSavings) / inputs.monthlySavings : 0,
+    };
     const coastBalance = calculateProjectedBalance(coastInputs);
     const monthlySavingsReduction = inputs.monthlySavings - reducedSavings;
 
@@ -828,6 +775,13 @@ function generateSophisticatedScenarios(
     scenarios.push({
       id: 'conservative-buffer',
       name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month with ${formatCurrency(bufferAmount)} annual buffer`,
+      title: [
+        'Conservative: ',
+        { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+        '/month with ',
+        { amount: bufferAmount, basis: 'today', yearsFromNow: yearsToRetirement },
+        ' annual buffer',
+      ],
       retirementAge: inputs.retirementAge,
       requiredBalance: calculateRequiredBalance(conservativeInflated),
       projectedBalance: baseProjectedBalance,
@@ -876,6 +830,11 @@ function generateSophisticatedScenarios(
     scenarios.push({
       id: 'reality-income',
       name: `Live on ${formatCurrency(Math.round(affordableIncomeToday / 12 / 100) * 100)}/month (today's dollars) at ${inputs.retirementAge}`,
+      title: [
+        'Live on ',
+        { amount: affordableIncomeToday / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+        `/month at ${inputs.retirementAge}`,
+      ],
       retirementAge: inputs.retirementAge,
       requiredBalance: calculateRequiredBalance(affordableIncomeAtRetirement),
       projectedBalance: baseProjectedBalance, // This stays the same - it's what we can afford with current balance
@@ -979,12 +938,17 @@ function findActualRetirementAge(inputs: RetirementInputs, targetIncome: number)
 }
 
 /**
- * Calculate minimum monthly savings needed to hit target
+ * The TOTAL monthly-equivalent savings needed for the projected balance to
+ * reach `requiredBalance` (custom-return closed form), capped at half of the
+ * monthly income. The yearly part (yearStartSavings) is kept as it is: its
+ * future value comes off the gap first, the monthly stream covers the rest,
+ * and the result adds the yearly part back as its monthly equivalent. With no
+ * yearly part this is the plain annuity solve. 0 when the starting balance
+ * alone reaches the target.
  */
-function calculateMinimumSavingsNeeded(inputs: RetirementInputs, requiredBalance: number): number {
+export function calculateMinimumSavingsNeeded(inputs: RetirementInputs, requiredBalance: number): number {
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;
   const monthsToRetirement = yearsToRetirement * 12;
-  const monthlyRate = Math.pow(1 + inputs.accumulationReturn, 1/12) - 1;
 
   // Account for growth of existing balance
   const growthOfStartingBalance = futureValue(inputs.startingBalance, inputs.accumulationReturn, yearsToRetirement);
@@ -992,14 +956,12 @@ function calculateMinimumSavingsNeeded(inputs: RetirementInputs, requiredBalance
 
   if (additionalNeeded <= 0) return 0;
 
-  // Calculate required monthly savings using future value of annuity
-  let requiredMonthlySavings = 0;
-  if (monthlyRate === 0) {
-    requiredMonthlySavings = additionalNeeded / monthsToRetirement;
-  } else {
-    const denominator = (Math.pow(1 + monthlyRate, monthsToRetirement) - 1) / monthlyRate;
-    requiredMonthlySavings = additionalNeeded / denominator;
-  }
+  const schedule = splitSchedule(inputs.monthlySavings, inputs.yearStartSavings);
+  const rest =
+    additionalNeeded -
+    scheduleFutureValue({ monthly: 0, yearStart: schedule.yearStart }, inputs.accumulationReturn, monthsToRetirement);
+  const monthlyNeeded = rest > 0 ? rest / scheduleFactor(inputs.accumulationReturn, monthsToRetirement, 0) : 0;
+  const requiredMonthlySavings = schedule.yearStart > 0 ? monthlyNeeded + schedule.yearStart / 12 : monthlyNeeded;
 
   // Cap at reasonable maximum (50% of income)
   const maxReasonableSavings = (inputs.currentIncome * 0.5) / 12;

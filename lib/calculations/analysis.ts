@@ -1,15 +1,25 @@
-import { PaycheckProfile, SkippedItem } from '../types';
-import { formatCurrency, formatPercent, calculateOpportunityCost } from './core';
+import { AllocationItem, PaycheckProfile, SkippedItem } from '../types';
+import { floorMonthsToTenth, formatCurrency, formatPercent } from '@/lib/format';
+import { calculateOpportunityCost } from './core';
 import { calculateIncomeTaxRate } from '../utils';
+import { monthlyRateOf } from './contributionSchedule';
 
 /**
- * Identify optimization opportunities and surface deprioritized items
+ * Identify optimization opportunities and surface deprioritized items.
+ * `allocations` is the allocator's own list: an emergency-fund step funded
+ * there is not reported as deprioritized.
  */
-export function identifySkippedOptimizations(profile: PaycheckProfile): SkippedItem[] {
+export function identifySkippedOptimizations(
+  profile: PaycheckProfile,
+  allocations: readonly AllocationItem[] = []
+): SkippedItem[] {
   const skippedItems: SkippedItem[] = [];
   
   // Check emergency fund optimization
-  const emergencyFundOptimization = analyzeEmergencyFund(profile);
+  const emergencyFundOptimization = analyzeEmergencyFund(
+    profile,
+    allocations.some((allocation) => allocation.category === 'emergency_fund')
+  );
   if (emergencyFundOptimization) {
     skippedItems.push(emergencyFundOptimization);
   }
@@ -82,22 +92,23 @@ function cashHoldingCost(amount: number, apy: number): CashHoldingCost {
 }
 
 /**
- * Education copy for a cash-holding comparison. The dollar framing appears only
- * when a dollar cost was actually computed, so no card ever claims a "$0
- * opportunity cost".
+ * Education copy for a cash-holding comparison. It carries no dollar figure:
+ * the card headline shows the cost, converted to the active dollar mode.
  */
 function cashHoldingEducation(subject: string, apy: number, cost: CashHoldingCost): string {
   if (cost.meetsMarket) {
     return `${subject} earns ${apyLabel(apy)} APY, at or above the ${MARKET_LABEL} this model assumes for invested dollars, so no opportunity cost is modeled here`;
   }
 
-  return `${subject} earns ${apyLabel(apy)} APY against the ${MARKET_LABEL} assumed for invested dollars: ${formatCurrency(cost.tenYear)} over 10 years`;
+  // The 10-year figure is left out on purpose: the card headline already shows
+  // it, converted to the active dollar mode.
+  return `${subject} earns ${apyLabel(apy)} APY against the ${MARKET_LABEL} assumed for invested dollars; the 10-year cost is shown above.`;
 }
 
 /**
  * Analyze emergency fund with enhanced opportunity cost calculations
  */
-function analyzeEmergencyFund(profile: PaycheckProfile): SkippedItem | null {
+function analyzeEmergencyFund(profile: PaycheckProfile, emergencyStepFunded = false): SkippedItem | null {
   const monthlyExpenses = profile.preferences.necessaryExpenses;
   const targetMonths = profile.preferences.emergencyFundMonths;
   const currentEmergencyFund = profile.preferences.currentEmergencyFund;
@@ -119,7 +130,7 @@ function analyzeEmergencyFund(profile: PaycheckProfile): SkippedItem | null {
       reason:
         monthsCovered === null
           ? `You have ${formatCurrency(currentEmergencyFund)} saved and $0 of monthly necessary expenses recorded, so months of coverage cannot be computed`
-          : `You have ${formatCurrency(currentEmergencyFund)} (${monthsCovered.toFixed(1)} months) but target ${targetMonths} months`,
+          : `You have ${formatCurrency(currentEmergencyFund)} (${floorMonthsToTenth(monthsCovered).toFixed(1)} months) but target ${targetMonths} months`,
       opportunityCost: {
         monthly: cost.monthly,
         annual: cost.annual,
@@ -180,23 +191,32 @@ function analyzeEmergencyFund(profile: PaycheckProfile): SkippedItem | null {
       },
       alternative: `Move to high-yield savings account (Marcus, Ally, etc.) for extra ${formatCurrency(additionalEarnings)}/year`,
       riskLevel: 'low',
-      education: 'Moving to HYSA is risk-free arbitrage - same safety, better returns',
+      education: `Cash at ${apyLabel(emergencyFundAPY)} APY; this model assumes high-yield savings pay ${apyLabel(betterAPY)} with the same deposit insurance.`,
     };
   }
   
   // Case 4: Zero emergency fund with conservative/moderate risk tolerance.
   // A risk note, not a priced trade-off: the costs stay at zero and the copy
-  // carries no dollar framing for the card to render.
-  if (monthsCovered !== null && monthsCovered < 1 && profile.preferences.riskTolerance !== 'optimizer') {
+  // carries no dollar framing for the card to render. Not reported when the
+  // allocation already funds the emergency step: it is not deprioritized then.
+  if (
+    !emergencyStepFunded &&
+    monthsCovered !== null &&
+    monthsCovered < 1 &&
+    profile.preferences.riskTolerance !== 'optimizer'
+  ) {
     return {
       id: 'no-emergency-fund',
       item: 'Insufficient Emergency Fund',
-      reason: `${formatCurrency(currentEmergencyFund)} saved covers ${monthsCovered.toFixed(1)} months of a ${formatCurrency(monthlyExpenses)}/month expense base`,
+      reason: `${formatCurrency(currentEmergencyFund)} saved covers ${floorMonthsToTenth(monthsCovered).toFixed(1)} months of a ${formatCurrency(monthlyExpenses)}/month expense base`,
       opportunityCost: {
         monthly: 0,
         annual: 0,
       },
-      alternative: `Build 1 month of expenses first, then up to the ${CASH_MONTHS_CAP}-month cash maximum`,
+      alternative:
+        targetMonths > 0
+          ? `Build cash toward your ${targetMonths}-month target (${formatCurrency(targetAmount)})`
+          : 'Build a cash buffer of 3 to 6 months of necessary expenses',
       riskLevel: 'high',
       education: 'This is a risk note rather than a priced trade-off: a cash buffer is what keeps an unplanned expense from becoming high-rate debt',
     };
@@ -252,9 +272,9 @@ function analyzeDebtStrategy(profile: PaycheckProfile): SkippedItem[] {
           },
           alternative: `Pay minimum on ${debt.name}, invest extra ${formatCurrency(debt.extraPayment)}/month`,
           riskLevel: effectiveRate < 0.04 ? 'low' : 'medium',
-          education: debt.taxDeductible 
-            ? 'Tax-deductible debt is often better kept than paid off early, especially at low rates'
-            : 'Low-rate debt allows you to leverage cheap money for potentially higher investment returns',
+          education: debt.taxDeductible
+            ? `The interest is tax-deductible, so its after-tax rate is lower than the stated rate; investing is modeled at ${MARKET_LABEL} with market risk.`
+            : `The debt costs ${(debt.interestRate * 100).toFixed(1)}%; investing is modeled at ${MARKET_LABEL} with market risk.`,
         });
       }
     }
@@ -305,8 +325,9 @@ function calculateTwentyYearDebtOpportunityCost(
   monthlyExtra: number, 
   returnDifferential: number
 ): number {
-  // Future value of investing the extra payments instead
-  const monthlyRate = returnDifferential / 12;
+  // Future value of investing the extra payments instead, at the effective
+  // monthly rate (twelve months compound to exactly 1 + returnDifferential).
+  const monthlyRate = monthlyRateOf(returnDifferential);
   const months = 20 * 12;
   
   if (monthlyRate === 0) {
@@ -320,38 +341,6 @@ function calculateTwentyYearDebtOpportunityCost(
   const debtSavings = monthlyExtra * months; // Simplified - actual calculation would need debt balance and rate
   
   return Math.max(0, futureValue - debtSavings);
-}
-
-/**
- * Analyze investment fee impact
- */
-export function analyzeInvestmentFees(
-  portfolioValue: number, 
-  currentFeeRatio: number
-): SkippedItem | null {
-  const optimalFeeRatio = 0.0003; // Target ultra-low-cost index funds
-  const excessFees = currentFeeRatio - optimalFeeRatio;
-  
-  if (excessFees > 0.002) { // Only flag if fees >0.2% excessive
-    const annualExcessFees = portfolioValue * excessFees;
-    const twentyYearCost = calculateOpportunityCost(annualExcessFees, 20);
-    
-    return {
-      id: 'high-investment-fees',
-      item: 'High Investment Fees',
-      reason: `Paying ${formatPercent(currentFeeRatio)} vs optimal ${formatPercent(optimalFeeRatio)} fees`,
-      opportunityCost: {
-        monthly: annualExcessFees / 12,
-        annual: annualExcessFees,
-        twentyYear: twentyYearCost,
-      },
-      alternative: 'Switch to low-cost index funds (VTI, VTSAX) with <0.05% expense ratios',
-      riskLevel: 'low',
-      education: 'High fees compound against you - a 1% fee can cost 25% of your returns over 30 years',
-    };
-  }
-  
-  return null;
 }
 
 /**
@@ -382,7 +371,7 @@ function analyzeRothVsTraditionalStrategy(profile: PaycheckProfile): SkippedItem
         },
         alternative: `Traditional IRA/401k saves ${formatCurrency(currentTaxSavings)}/year in taxes to invest now`,
         riskLevel: 'low',
-        education: `Peak earners often benefit from tax deferral: save ${(currentBracket * 100).toFixed(0)}% now, pay ${(expectedRetirementBracket * 100).toFixed(0)}% later`,
+        education: `Traditional defers tax at ${(currentBracket * 100).toFixed(0)}% now; withdrawals are taxed at the bracket then (${(expectedRetirementBracket * 100).toFixed(0)}% assumed).`,
       };
     }
   }
@@ -453,7 +442,7 @@ function analyzeLowInterestDebtStrategy(profile: PaycheckProfile): SkippedItem |
     riskLevel: 'medium',
     education:
       arbitrageReturn > 0
-        ? `Prepaying returns the debt's ${(debt.interestRate * 100).toFixed(1)}% with certainty; investing is modeled at ${MARKET_LABEL}, a ${formatCurrency(tenYearOpportunityCost)} difference over 10 years on this payment stream.`
-        : `Prepaying returns the debt's ${(debt.interestRate * 100).toFixed(1)}%, the same rate this model assumes for invested dollars, so no dollar difference is modeled — and the debt payoff is the certain side of that comparison.`,
+        ? `Prepaying returns the debt's ${(debt.interestRate * 100).toFixed(1)}% with certainty; investing is modeled at ${MARKET_LABEL}; the 10-year difference on this payment stream is shown above.`
+        : `Prepaying returns the debt's ${(debt.interestRate * 100).toFixed(1)}%, the same rate this model assumes for invested dollars, so no dollar difference is modeled; and the debt payoff is the certain side of that comparison.`,
   };
 }

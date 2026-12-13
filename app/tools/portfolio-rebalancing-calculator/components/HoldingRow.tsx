@@ -9,14 +9,22 @@ import { SelectInput } from '@/components/shared/inputs/SelectInput';
 import {
   AssetClass,
   BUILTIN_ASSET_CLASSES,
+  ClassTarget,
+  CustomAssetClass,
   Holding,
   Security,
   getAssetClassLabel,
 } from '@/lib/calculations/portfolioRebalancing';
-import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
-import { cn, formatCurrency } from '@/lib/utils';
+import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
+import { formatCurrency, formatShares } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
-interface HoldingRowProps {
+// Stable fallbacks, so the asset-class options memo holds when a caller passes
+// neither list. Without targets the row offers the default profile's classes.
+const DEFAULT_CLASS_TARGETS: ClassTarget[] = getDefaultFinancialProfile().portfolio.classTargets;
+const NO_CUSTOM_ASSET_CLASSES: CustomAssetClass[] = [];
+
+export interface HoldingRowProps {
   holding: Holding;
   security: Security | null;
   securities: Security[];
@@ -28,6 +36,15 @@ interface HoldingRowProps {
   onSelectSecurity: (securityId: string) => void;
   onCommitTicker: (ticker: string) => void;
   onRemove: () => void;
+  /** Targets whose portfolio-wide classes the Asset class dropdown offers (default: the default profile's). */
+  classTargets?: ClassTarget[];
+  /** Registered custom classes, offered and labelled in the Asset class dropdown. */
+  customAssetClasses?: CustomAssetClass[];
+  /**
+   * Which row this is ("Roth IRA holding 1"). It follows each input's label
+   * in the accessible name, so rows in different accounts stay distinct.
+   */
+  context?: string;
   className?: string;
 }
 
@@ -42,12 +59,13 @@ export function HoldingRow({
   onSelectSecurity,
   onCommitTicker,
   onRemove,
+  classTargets = DEFAULT_CLASS_TARGETS,
+  customAssetClasses = NO_CUSTOM_ASSET_CLASSES,
+  context,
   className,
 }: HoldingRowProps) {
-  const classTargets = usePortfolioRebalancingStore(s => s.inputs.classTargets);
-  const customAssetClasses = usePortfolioRebalancingStore(
-    s => s.inputs.customAssetClasses ?? [],
-  );
+  /** An input's accessible name: its label, then the row's context. */
+  const nameFor = (label: string) => (context ? `${label}, ${context}` : undefined);
 
   const ticker = security?.ticker ?? '';
   const price = security?.price ?? 0;
@@ -55,8 +73,8 @@ export function HoldingRow({
   const totalValue = price * holding.shares;
 
   /**
-   * The Asset class dropdown mirrors the active set from the Target Allocation
-   * card: every class with a portfolio-wide target row, plus every registered
+   * The Asset class dropdown mirrors the active set from the class targets:
+   * every class with a portfolio-wide target row, plus every registered
    * custom class. The current security's class is included even when it has
    * no target row, so the user never sees an empty selection.
    */
@@ -101,6 +119,7 @@ export function HoldingRow({
       <div className="space-y-2">
         <label className="text-sm font-medium" htmlFor={`holding-ticker-${holding.id}`}>
           Ticker
+          {context && <span className="sr-only">, {context}</span>}
         </label>
         <TickerCombobox
           id={`holding-ticker-${holding.id}`}
@@ -116,6 +135,7 @@ export function HoldingRow({
       <NumberInput
         name={`holding-price-${holding.id}`}
         label="Price / share"
+        ariaLabel={nameFor('Price / share')}
         value={price}
         onChange={value => onChangeSecurity({ price: value })}
         min={0}
@@ -130,6 +150,7 @@ export function HoldingRow({
         <SelectInput
           name={`holding-class-select-${holding.id}`}
           label="Asset class"
+          ariaLabel={nameFor('Asset class')}
           value={assetClass}
           onChange={value => onChangeSecurity({ assetClass: value as AssetClass })}
           options={assetClassOptions}
@@ -139,6 +160,7 @@ export function HoldingRow({
       <NumberInput
         name={`holding-shares-${holding.id}`}
         label="Shares"
+        ariaLabel={nameFor('Shares')}
         value={holding.shares}
         onChange={value => onChangeHolding({ shares: value })}
         min={0}
@@ -150,13 +172,14 @@ export function HoldingRow({
 
       <div className="flex items-end md:pb-0.5">
         <Button
+          type="button"
           variant="ghost"
           size="icon"
           onClick={onRemove}
           disabled={!canRemove}
           aria-label={`Remove holding ${index + 1}`}
           data-testid={`holding-remove-${index}`}
-          className="text-muted-foreground hover:text-destructive"
+          className="text-muted-foreground hover:text-negative"
         >
           <Trash2 className="w-4 h-4" />
         </Button>
@@ -168,7 +191,7 @@ export function HoldingRow({
           data-testid={`holding-preview-${index}`}
         >
           {ticker || '—'} @ {formatCurrency(price)} ×{' '}
-          {holding.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })} ={' '}
+          {formatShares(holding.shares)} ={' '}
           <span className="text-foreground">{formatCurrency(totalValue)}</span>
         </div>
       )}

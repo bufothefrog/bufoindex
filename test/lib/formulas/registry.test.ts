@@ -9,14 +9,10 @@
  * registry's published example output. If either side drifts — the engine
  * changes, the registry copy changes, or a new formula is registered without
  * an engine counterpart — this suite fails.
- *
- * Also covers the registry container itself (category/calculator indexes,
- * search, validation bookkeeping) via a fresh instance so the global
- * registry's auto-registered state is never mutated.
  */
 
 import { describe, expect, it } from 'vitest'
-import { createFormulaRegistry, formulaRegistry } from '@/lib/formulas/registry'
+import { formulaRegistry } from '@/lib/formulas/registry'
 // Side-effect import: registers the retirement formulas with the global registry.
 import '@/lib/formulas/retirement-formulas'
 import {
@@ -31,11 +27,11 @@ import {
   runMonteCarloSimulation,
   type RetirementInputs,
 } from '@/lib/calculations/retirement'
+import { scheduleFutureValue } from '@/lib/calculations/contributionSchedule'
+import { renderLatex } from '@/components/methodology/renderLatex'
+import { estimateSocialSecurityBenefit } from '@/lib/calculations/socialSecurityEstimate'
 import { boxMullerRandom, createSeededRng } from '@/lib/utils/random'
 import { RetirementConstants } from '@/lib/constants/retirement'
-import type { FormulaMetadata } from '@/lib/formulas/types'
-// Side-effect import: registers the toBeCloseToCurrency custom matcher.
-import '@/test/utils/financial-test-helpers'
 
 /**
  * Feed boxMullerRandom a fixed pair of uniform draws instead of the seeded
@@ -95,6 +91,7 @@ const ENGINE_BY_FUNCTION_NAME: Record<
   futureValue: (i) => futureValue(i.PV, i.r, i.t),
   presentValue: (i) => presentValue(i.FV, i.r, i.t),
   futureValueOfAnnuity: (i) => futureValueOfAnnuity(i.PMT, i.r, i.t),
+  scheduleFutureValue: (i) => scheduleFutureValue({ monthly: i.m, yearStart: i.Y }, i.r, 12 * i.n),
   calculateRequiredBalance: (i) =>
     calculateRequiredBalance(i.targetIncome, i.withdrawalRate),
   calculateSocialSecurityBenefit: (i) =>
@@ -105,6 +102,7 @@ const ENGINE_BY_FUNCTION_NAME: Record<
   runMonteCarloSimulation: (i) =>
     runMonteCarloSimulation(monteCarloPlanFromExample(i), i.N),
   calculateTDFReturnForAge: (i) => calculateTDFReturnForAge(i.age),
+  estimateSocialSecurityBenefit: (i) => estimateSocialSecurityBenefit(i.P),
 }
 
 /**
@@ -125,6 +123,7 @@ describe('formula registry <-> calculation engine consistency', () => {
     const ids = retirementEntries.map((f) => f.id).sort()
     expect(ids).toEqual([
       'retirement-annual-healthcare-cost-in-retirement',
+      'retirement-contribution-timing',
       'retirement-future-value-of-investment',
       'retirement-future-value-of-ordinary-annuity',
       'retirement-monte-carlo-success-probability',
@@ -132,10 +131,16 @@ describe('formula registry <-> calculation engine consistency', () => {
       'retirement-required-retirement-balance',
       'retirement-simulated-annual-return-draw',
       'retirement-social-security-benefit-at-claiming-age',
+      'retirement-social-security-benefit-estimate',
       'retirement-target-date-glide-path-return',
     ])
     // The calculator index and the global map agree.
-    expect(formulaRegistry.getAllFormulas()).toHaveLength(ids.length)
+    expect(formulaRegistry.formulas.size).toBe(ids.length)
+  })
+
+  it('names no WEP/GPO limitation: the Social Security Fairness Act (2025) repealed both', () => {
+    const text = JSON.stringify(retirementEntries)
+    expect(text).not.toMatch(/WEP|GPO/)
   })
 
   it('documents the engine paths that produce the headline success probability', () => {
@@ -216,6 +221,43 @@ describe('engine functions match the published LaTeX on hand-computed fixtures',
     // The closed form divides by r, so r = 0 takes the linear branch:
     // 24 payments of $500 with no growth = $12,000 exactly.
     expect(futureValueOfAnnuity(500, 0, 24)).toBe(12000)
+  })
+
+  it('scheduleFutureValue implements the contribution timing formula (E2: the same 1,200 a year, two timings)', () => {
+    // Once a year at the start, 10%, 3 years: 1,200 x (1.1^3 + 1.1^2 + 1.1)
+    // = 1,200 x (1.331 + 1.21 + 1.1) = 4,369.20.
+    expect(scheduleFutureValue({ monthly: 0, yearStart: 1200 }, 0.1, 36)).toBeCloseTo(4369.2, 6)
+    // The same dollars monthly: i = 1.1^(1/12) - 1 = 0.007974140428903764,
+    // 100 x (1.331 - 1) / i = 4,150.917618659306.
+    expect(scheduleFutureValue({ monthly: 100, yearStart: 0 }, 0.1, 36)).toBeCloseTo(4150.917618659306, 6)
+    // Mixed (E3): 60 a month plus 480 a year at 8% over 3 years:
+    // 2,421.922144 + 480 x (1.259712 + 1.1664 + 1.08) = 4,104.855904.
+    expect(scheduleFutureValue({ monthly: 60, yearStart: 480 }, 0.08, 36)).toBeCloseTo(4104.855904, 5)
+    const entry = retirementEntries.find((f) => f.id === 'retirement-contribution-timing')!
+    // The page's comparison figure is text only (ExampleData holds one output).
+    expect(entry.example.explanation).toContain('$4,150.92')
+    expect(entry.example.explanation).toContain('$4,369.20')
+  })
+
+  it('the contribution timing formula renders as four short rows (FV, the yearly term, A, i) for phone width', () => {
+    const entry = retirementEntries.find((f) => f.id === 'retirement-contribution-timing')!
+    const rows = entry.latex.replace(/\\begin\{aligned\}|\\end\{aligned\}/g, '').split('\\\\')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toContain('FV')
+    expect(rows[1]).toContain('Y(1+r)A')
+    // The annuity factor has its own row, so the yearly term stays narrow.
+    expect(rows[1]).not.toContain('\\frac')
+    expect(rows[2]).toContain('A &= \\frac{(1+r)^n-1}{r}')
+    expect(rows[3]).toContain('i &= (1+r)^{1/12}-1')
+    expect(Object.keys(entry.variables)).toContain('A')
+    const html = renderLatex(entry.latex, false)
+    expect(html).not.toBeNull()
+    expect(html).not.toContain('katex-error')
+  })
+
+  it('the annuity entry states the monthly-rate convention', () => {
+    const entry = retirementEntries.find((f) => f.id === 'retirement-future-value-of-ordinary-annuity')!
+    expect(entry.assumptions.join(' ')).toContain('i = (1 + r)^(1/12) - 1')
   })
 
   it('calculateRequiredBalance implements Income / SWR', () => {
@@ -311,114 +353,5 @@ describe('engine functions match the published LaTeX on hand-computed fixtures',
       N: 100,
     })
     expect(runMonteCarloSimulation(draining, 100)).toBe(0)
-  })
-})
-
-describe('FormulaRegistryImpl bookkeeping (fresh instance)', () => {
-  function makeMetadata(overrides: Partial<FormulaMetadata> = {}): FormulaMetadata {
-    return {
-      name: 'Test Formula',
-      category: 'core',
-      latex: 'y = x',
-      variables: { x: { symbol: 'x', description: 'input value' } },
-      description: 'Identity formula used for registry tests',
-      purpose: 'Exercise registry indexing',
-      example: { inputs: { x: 1 }, output: 1, explanation: 'identity' },
-      sources: [],
-      assumptions: [],
-      limitations: [],
-      ...overrides,
-    }
-  }
-
-  it('indexes registered formulas by id, category, and calculator', () => {
-    const registry = createFormulaRegistry()
-    registry.registerFormula('f1', 'fnOne', makeMetadata(), 'retirement')
-    registry.registerFormula(
-      'f2',
-      'fnTwo',
-      makeMetadata({ name: 'Second Formula', category: 'intermediate' }),
-      'paycheck',
-    )
-
-    expect(registry.getFormula('f1')?.functionName).toBe('fnOne')
-    expect(registry.getFormula('missing')).toBeUndefined()
-    expect(registry.getFormulasByCategory('core').map((f) => f.id)).toEqual([
-      'f1',
-    ])
-    expect(
-      registry.getFormulasByCategory('intermediate').map((f) => f.id),
-    ).toEqual(['f2'])
-    expect(registry.getFormulasByCalculator('retirement').map((f) => f.id)).toEqual(
-      ['f1'],
-    )
-    expect(registry.getFormulasByCalculator('nope')).toEqual([])
-  })
-
-  it('re-registering the same id does not duplicate index entries', () => {
-    const registry = createFormulaRegistry()
-    registry.registerFormula('f1', 'fnOne', makeMetadata(), 'retirement')
-    registry.registerFormula('f1', 'fnOneUpdated', makeMetadata(), 'retirement')
-
-    expect(registry.getAllFormulas()).toHaveLength(1)
-    expect(registry.categories.core).toEqual(['f1'])
-    expect(registry.byCalculator['retirement']).toEqual(['f1'])
-    // The later registration wins in the map.
-    expect(registry.getFormula('f1')?.functionName).toBe('fnOneUpdated')
-  })
-
-  it('searchFormulas matches name, description, and purpose case-insensitively', () => {
-    const registry = createFormulaRegistry()
-    registry.registerFormula(
-      'f1',
-      'fnOne',
-      makeMetadata({ name: 'Compound Growth', description: 'grows money' }),
-    )
-    registry.registerFormula(
-      'f2',
-      'fnTwo',
-      makeMetadata({ name: 'Drawdown', purpose: 'Model spending in retirement' }),
-    )
-
-    expect(registry.searchFormulas('COMPOUND').map((f) => f.id)).toEqual(['f1'])
-    expect(registry.searchFormulas('spending').map((f) => f.id)).toEqual(['f2'])
-    expect(registry.searchFormulas('nonexistent')).toEqual([])
-  })
-
-  it('markValidated updates getValidationSummary counts', () => {
-    const registry = createFormulaRegistry()
-    registry.registerFormula('f1', 'fnOne', makeMetadata())
-    registry.registerFormula(
-      'f2',
-      'fnTwo',
-      makeMetadata({ name: 'Second', category: 'advanced' }),
-    )
-
-    expect(registry.getValidationSummary()).toMatchObject({
-      total: 2,
-      validated: 0,
-      pending: 2,
-    })
-
-    registry.markValidated('f1', true)
-    const summary = registry.getValidationSummary()
-    expect(summary.validated).toBe(1)
-    expect(summary.pending).toBe(1)
-    expect(summary.byCategory.core).toEqual({ total: 1, validated: 1 })
-    expect(summary.byCategory.advanced).toEqual({ total: 1, validated: 0 })
-
-    // Revoking validation is symmetric.
-    registry.markValidated('f1', false)
-    expect(registry.getValidationSummary().validated).toBe(0)
-  })
-
-  it('clear() empties formulas and all indexes', () => {
-    const registry = createFormulaRegistry()
-    registry.registerFormula('f1', 'fnOne', makeMetadata(), 'retirement')
-    registry.clear()
-
-    expect(registry.getAllFormulas()).toEqual([])
-    expect(registry.categories.core).toEqual([])
-    expect(registry.getFormulasByCalculator('retirement')).toEqual([])
   })
 })

@@ -30,9 +30,8 @@ import {
   updateLegacyIncomeFields,
   paycheckToMonthly,
   calculateCompoundGrowth,
-  formatCurrency,
-  formatPercent,
 } from '@/lib/calculations/core'
+import { formatCurrency, formatPercent } from '@/lib/format'
 import { ALLOCATION_PRIORITY } from '@/lib/calculations/optimization'
 import { calculateStepStatus } from '@/lib/utils/stepStatusUtils'
 import { FINANCIAL_STEPS, StepStatus } from '@/lib/constants/financialSteps'
@@ -147,7 +146,6 @@ const total415cFor = (age: number): number => {
  * reproduce the order core.ts applied the steps in.
  */
 const EXPECTED_PRIORITY: Record<string, number> = {
-  '1-month-emergency': ALLOCATION_PRIORITY.oneMonthEmergency,
   'employer-match': ALLOCATION_PRIORITY.employerMatch,
   'high-interest-debt': ALLOCATION_PRIORITY.highInterestDebt,
   'emergency-fund-completion': ALLOCATION_PRIORITY.emergencyFundCompletion,
@@ -161,7 +159,6 @@ const EXPECTED_PRIORITY: Record<string, number> = {
 /** Step catalogue id -> the allocation id that step is meant to pick up. */
 const STEP_ALLOCATION_PAIRS: Array<[string, string]> = [
   ['employer-match', 'employer-match'],
-  ['emergency-1month', '1-month-emergency'],
   ['emergency-full', 'emergency-fund-completion'],
   ['high-interest-debt', 'high-interest-debt'],
   ['hsa-max', 'hsa-contribution'],
@@ -1343,48 +1340,6 @@ describe('projections', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Optimization score
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('optimization score', () => {
-  it('keeps the overall score and every breakdown component within [0, 100]', () => {
-    const bad = collect((c, report) => {
-      const s = c.result.optimizationScore
-      if (!(s.overall >= 0 && s.overall <= 100)) report(`overall = ${s.overall}`)
-      for (const [k, v] of Object.entries(s.breakdown)) {
-        if (!(v >= 0 && v <= 100)) report(`breakdown.${k} = ${v}`)
-      }
-      if (!(s.comparison >= 0 && s.comparison <= 100)) report(`comparison = ${s.comparison}`)
-    })
-    expect(bad).toEqual([])
-  })
-
-  /**
-   * Regression guard for: the recommendation is an increment on what the profile
-   * already does, so grading both on one rubric can never put the plan below the
-   * status quo it contains.
-   *
-   * Trigger profiles: `weekly | zero-paycheck | 401k-zero-percent-match |
-   * hsa-family | debt-low-interest | ef-zero | age-50 |
-   * prefs-necessary-above-net-income` scored overall 44 against comparison 50,
-   * and `bi-weekly | typical-paycheck | 401k-contribution-above-100pct` scored
-   * 61 against 75, because `comparison` came from a separate formula that graded
-   * the profile on a 40-point base capped at 75 while `overall` graded only the
-   * allocations.
-   */
-  it('never scores the recommended plan below the typical-advice comparison', () => {
-    const bad = collect((c, report) => {
-      const s = c.result.optimizationScore
-      if (s.overall < s.comparison) report(`overall ${s.overall} < comparison ${s.comparison}`)
-    })
-    expect(bad).toEqual([])
-    // Both numbers move across the grid, so the comparison is a real one.
-    expect(new Set(GRID.map((c) => c.result.optimizationScore.comparison)).size).toBeGreaterThan(1)
-    expect(GRID.some((c) => c.result.optimizationScore.overall > c.result.optimizationScore.comparison)).toBe(true)
-  })
-})
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Step statuses
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1556,8 +1511,9 @@ describe('step statuses', () => {
     const allocation = twoCards.result.allocations.find((a) => a.id === 'high-interest-debt')
     expect(allocation?.account).toBe('High Card (29%)')
     // $6,000 net - $3,000 necessary - $200 fun-money floor = $2,800 available,
-    // capped at the $3,000 balance, less the $90 monthly minimum.
-    expect(allocation?.amount).toBeCloseTo(2710, 6)
+    // already net of the $90 minimum (it is part of must-pay costs); the extra
+    // is min(2,800, 3,000 balance - 90 minimum = 2,910) = 2,800.
+    expect(allocation?.amount).toBeCloseTo(2800, 6)
 
     const step = twoCards.steps.find((s) => s.id === 'high-interest-debt')!
     expect(step.recommendation).toContain('29%')
@@ -1720,8 +1676,9 @@ describe('step statuses', () => {
    *
    * Trigger profile: `weekly | zero-paycheck | ... | ef-partial |
    * prefs-zero-necessary-expenses` (necessaryExpenses 0, currentEmergencyFund
-   * 1500), where `emergency-1month` reported `isComplete = true` and "Emergency
-   * fund complete ($1,500)" — and reported the same for a $0 fund.
+   * 1500), where the former one-month step reported `isComplete = true` and
+   * "Emergency fund complete ($1,500)" (that step no longer exists; the one
+   * emergency step 'emergency-full' keeps the guard).
    */
   it('does not declare the emergency fund complete when necessary expenses are 0', () => {
     const zeroExpense = GRID.filter((c) => c.profile.preferences.necessaryExpenses === 0)
@@ -1730,7 +1687,7 @@ describe('step statuses', () => {
 
     const bad: string[] = []
     for (const c of zeroExpense) {
-      for (const stepId of ['emergency-1month', 'emergency-full']) {
+      for (const stepId of ['emergency-full']) {
         const step = c.steps.find((s) => s.id === stepId)!
         if (step.isComplete && bad.length < 6) {
           bad.push(`${c.label} :: step ${stepId} complete against a $0 target: "${step.recommendation}"`)
@@ -1792,7 +1749,6 @@ describe('tax impact', () => {
       'roth-ira',
       'mega-backdoor-roth',
       'taxable-investment',
-      '1-month-emergency',
       'emergency-fund-completion',
       'high-interest-debt',
     ])
@@ -2026,7 +1982,7 @@ describe('inputs collected by the UI', () => {
    * `bonusAmount`, `bonusFrequency`) are collected by the UI and converted to
    * `income.bonusExpected` by core.ts `updateLegacyIncomeFields`, but no
    * downstream calculation reads `bonusExpected`, so a bonus never changes a
-   * single allocation, skipped item, projection or score.
+   * single allocation, skipped item or projection.
    */
   it('produces identical results with and without a bonus (bonus inputs are inert)', () => {
     const withoutBonus = runCase(baseSelection({ bonus: BONUSES[0] }))
@@ -2035,7 +1991,6 @@ describe('inputs collected by the UI', () => {
       expect(withBonus.result.allocations).toEqual(withoutBonus.result.allocations)
       expect(withBonus.result.skippedItems).toEqual(withoutBonus.result.skippedItems)
       expect(withBonus.result.projections).toEqual(withoutBonus.result.projections)
-      expect(withBonus.result.optimizationScore).toEqual(withoutBonus.result.optimizationScore)
     }
   })
 
@@ -2059,8 +2014,7 @@ describe('inputs collected by the UI', () => {
    *
    * Trigger profile: `prefs-funmoney-min-above-max` (min 800, max 200) —
    * reachable because the max input is not constrained to the min, and
-   * `validateProfile` only reports the error, it never blocks
-   * `calculateOptimalAllocation`. It reported
+   * nothing in `calculateOptimalAllocation` rejects that input. It reported
    * `{ min: 800, max: 200, difference: -600 }`.
    *
    * A second, quieter case: `Number(max) || minFunMoneyMonthly || 0` treated a

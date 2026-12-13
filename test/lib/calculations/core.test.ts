@@ -1,27 +1,28 @@
 /**
  * Core Paycheck Optimization Test Suite
- * Covers allocation ordering, validation, formatting, and frequency conversion.
+ * Covers allocation ordering, formatting, and frequency conversion.
  */
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   calculateOptimalAllocation,
   getDefaultProfile,
-  validateProfile,
-  estimateMonthlyExpenses,
-  formatCurrency,
-  formatPercent,
   calculateCompoundGrowth,
   calculateOpportunityCost,
   paycheckToMonthly,
   monthlyToPaycheck,
   updateLegacyIncomeFields,
-  FREQUENCY_MULTIPLIERS
 } from '@/lib/calculations/core'
+import { FREQUENCY_MULTIPLIERS } from '@/lib/constants/frequency'
+import { formatCurrency, formatPercent } from '@/lib/format'
 import type { PaycheckProfile } from '@/lib/types'
-// Side-effect import: registers the toBeCloseToCurrency custom matcher.
-import '@/test/utils/financial-test-helpers'
 import { createPaycheckProfile, createDebtData } from '@/test/factories/test-data-factory'
+import { PAYCHECK_CALCULATOR } from '@/lib/calculators/paycheck/definition'
+import { engineInputsFor } from '@/lib/calculators/runtime'
+import { FINANCIAL_STEPS } from '@/lib/constants/financialSteps'
+import type { Write } from '@/lib/fields/types'
+import { applyProfileWrites, getDefaultFinancialProfile } from '@/lib/profile/defaults'
+import { calculateStepStatus } from '@/lib/utils/stepStatusUtils'
 
 describe('Core Paycheck Optimization', () => {
   describe('FREQUENCY_MULTIPLIERS', () => {
@@ -195,139 +196,6 @@ describe('Core Paycheck Optimization', () => {
       expect(profile.preferences.funMoney.min).toBe(300)
       expect(profile.preferences.funMoney.max).toBe(600)
     })
-
-    it('should validate against its own validation rules', () => {
-      const profile = getDefaultProfile()
-      const errors = validateProfile(profile)
-      expect(Object.keys(errors)).toHaveLength(0)
-    })
-  })
-
-  describe('validateProfile', () => {
-    let validProfile: PaycheckProfile
-
-    beforeEach(() => {
-      validProfile = getDefaultProfile()
-    })
-
-    it('should pass validation for default profile', () => {
-      const errors = validateProfile(validProfile)
-      expect(errors).toEqual({})
-    })
-
-    it('should validate income fields', () => {
-      // Test gross income validation
-      const invalidGross = { ...validProfile, income: { ...validProfile.income, gross: 0 } }
-      expect(validateProfile(invalidGross).grossIncome).toBeDefined()
-
-      const invalidNet = { ...validProfile, income: { ...validProfile.income, net: 0 } }
-      expect(validateProfile(invalidNet).netIncome).toBeDefined()
-
-      // Test net > gross scenario
-      const netTooHigh = {
-        ...validProfile,
-        income: { ...validProfile.income, gross: 3000, net: 4000 }
-      }
-      expect(validateProfile(netTooHigh).netIncome).toBeDefined()
-    })
-
-    it('should validate tax bracket', () => {
-      const invalidBracket = {
-        ...validProfile,
-        taxes: { ...validProfile.taxes, federalBracket: 0.15 }
-      }
-      expect(validateProfile(invalidBracket).federalBracket).toBeDefined()
-
-      // Test valid brackets
-      const validBrackets = [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37]
-      validBrackets.forEach(bracket => {
-        const profile = {
-          ...validProfile,
-          taxes: { ...validProfile.taxes, federalBracket: bracket }
-        }
-        expect(validateProfile(profile).federalBracket).toBeUndefined()
-      })
-    })
-
-    it('should validate employer 401k settings', () => {
-      // Invalid match percentage
-      const invalidMatch = {
-        ...validProfile,
-        benefits: {
-          ...validProfile.benefits,
-          employer401k: { ...validProfile.benefits.employer401k, matchPercent: 1.5 }
-        }
-      }
-      expect(validateProfile(invalidMatch).employerMatch).toBeDefined()
-
-      // Invalid contribution percentage
-      const invalidContrib = {
-        ...validProfile,
-        benefits: {
-          ...validProfile.benefits,
-          employer401k: { ...validProfile.benefits.employer401k, currentContribution: -0.1 }
-        }
-      }
-      expect(validateProfile(invalidContrib).currentContribution).toBeDefined()
-    })
-
-    it('should validate debt fields', () => {
-      const profileWithDebts = createPaycheckProfile({
-        debts: [
-          createDebtData({
-            name: 'Credit Card',
-            balance: 0,           // Invalid: zero balance
-            interestRate: 0.15,
-            minimumPayment: 100
-          }),
-          createDebtData({
-            name: 'Student Loan',
-            balance: 10000,
-            interestRate: 0.60,   // Invalid: 60% interest rate
-            minimumPayment: 150
-          }),
-          createDebtData({
-            name: 'Car Loan',
-            balance: 15000,
-            interestRate: 0.05,
-            minimumPayment: 0     // Invalid: zero payment
-          })
-        ]
-      })
-
-      const errors = validateProfile(profileWithDebts)
-      expect(errors.debt_0_balance).toBeDefined()
-      expect(errors.debt_1_rate).toBeDefined()
-      expect(errors.debt_2_payment).toBeDefined()
-    })
-
-    it('should validate preference ranges', () => {
-      // Emergency fund months
-      const invalidEmergency = {
-        ...validProfile,
-        preferences: { ...validProfile.preferences, emergencyFundMonths: 15 }
-      }
-      expect(validateProfile(invalidEmergency).emergencyFundMonths).toBeDefined()
-
-      // Fun money validation
-      const invalidFunMoney = {
-        ...validProfile,
-        preferences: {
-          ...validProfile.preferences,
-          funMoney: { min: -100, max: 200, current: 150 }
-        }
-      }
-      expect(validateProfile(invalidFunMoney).funMoneyMin).toBeDefined()
-
-      const funMoneyMaxTooLow = {
-        ...validProfile,
-        preferences: {
-          ...validProfile.preferences,
-          funMoney: { min: 500, max: 300, current: 400 }
-        }
-      }
-      expect(validateProfile(funMoneyMaxTooLow).funMoneyMax).toBeDefined()
-    })
   })
 
   describe('calculateOptimalAllocation', () => {
@@ -371,7 +239,6 @@ describe('Core Paycheck Optimization', () => {
       expect(Array.isArray(allocation.allocations)).toBe(true)
       expect(allocation.skippedItems).toBeDefined()
       expect(allocation.projections).toBeDefined()
-      expect(allocation.optimizationScore).toBeDefined()
       expect(allocation.funMoneyAllocated).toBe(mockProfile.preferences.funMoney.min)
       expect(allocation.remainingAmount).toBeGreaterThanOrEqual(0)
     })
@@ -449,9 +316,8 @@ describe('Core Paycheck Optimization', () => {
     })
 
     it('should handle debt payoff scenarios', () => {
-      // Give the profile a fully-funded 1-month emergency cushion so the
-      // Financial Order of Operations advances past Step 1 and debt_payoff
-      // (Step 3) becomes the binding priority.
+      // One month of expenses in cash. High-interest debt runs before the
+      // emergency step, so debt_payoff is the binding priority either way.
       const profileWithDebt = createPaycheckProfile({
         ...mockProfile,
         preferences: {
@@ -529,8 +395,8 @@ describe('Core Paycheck Optimization', () => {
     })
 
     it('should never report a negative fun-money range', () => {
-      // The max input is not constrained to the min, and validateProfile only
-      // reports the error — it never blocks the calculation. A max below the
+      // The engine does not constrain the max to the min, and nothing in it
+      // blocks the calculation on that input. A max below the
       // min must not surface as a negative flexible-spending band.
       const inverted = createPaycheckProfile({
         ...mockProfile,
@@ -708,8 +574,11 @@ describe('Core Paycheck Optimization', () => {
     })
 
     it('should emit allocations in non-decreasing priority order', () => {
-      // A profile that lights up most of the order: no emergency fund, a live
-      // employer match, 22% debt, HSA room, Roth room and 401k room.
+      // A profile that lights up most of the order: an emergency fund below
+      // target, a live employer match, a small 22% debt, HSA room, Roth room
+      // and 401k room. (With the one-month step gone, a 9,000 card and a 500
+      // fund left nothing past the emergency step, so the debt and the fund
+      // gap are smaller here.)
       const richProfile = createPaycheckProfile({
         ...mockProfile,
         income: {
@@ -721,16 +590,17 @@ describe('Core Paycheck Optimization', () => {
         preferences: {
           ...mockProfile.preferences,
           necessaryExpenses: 2000,
-          currentEmergencyFund: 500,
+          currentEmergencyFund: 5500,
           funMoney: { min: 100, max: 300, current: 200 },
         },
         debts: [
-          createDebtData({ name: 'Credit Card', balance: 9000, interestRate: 0.22, minimumPayment: 200 }),
+          createDebtData({ name: 'Credit Card', balance: 1000, interestRate: 0.22, minimumPayment: 200 }),
         ],
       })
 
       const result = calculateOptimalAllocation(richProfile)
-      expect(result.allocations.length).toBeGreaterThan(2)
+      expect(result.allocations.length).toBeGreaterThan(3)
+      expect(result.allocations.map(a => a.id)).toContain('emergency-fund-completion')
 
       const priorities = result.allocations.map(a => a.priority)
       const sorted = [...priorities].sort((a, b) => a - b)
@@ -776,33 +646,6 @@ describe('Core Paycheck Optimization', () => {
   })
 
   describe('utility functions', () => {
-    describe('estimateMonthlyExpenses', () => {
-      it('should estimate expenses based on income and debts', () => {
-        const profile = createPaycheckProfile({
-          ...getDefaultProfile(),
-          income: { ...getDefaultProfile().income, net: 5000 },
-          debts: [
-            createDebtData({ name: 'Credit Card', balance: 3000, interestRate: 0.15, minimumPayment: 100 }),
-            createDebtData({ name: 'Car Loan', balance: 15000, interestRate: 0.05, minimumPayment: 300 })
-          ]
-        })
-
-        const estimate = estimateMonthlyExpenses(profile)
-
-        // Should be 70% of net income + debt payments
-        const expectedBase = 5000 * 0.7
-        const expectedDebts = 100 + 300
-        expect(estimate).toBe(expectedBase + expectedDebts)
-      })
-
-      it('should handle profiles with no debt', () => {
-        const profile = { ...getDefaultProfile(), debts: [] }
-        const estimate = estimateMonthlyExpenses(profile)
-
-        expect(estimate).toBe(profile.income.net * 0.7)
-      })
-    })
-
     describe('formatCurrency', () => {
       it('should format currency with proper locale', () => {
         expect(formatCurrency(1234.56)).toBe('$1,235')
@@ -860,5 +703,203 @@ describe('Core Paycheck Optimization', () => {
         expect(calculateOpportunityCost(10000, 0)).toBe(0)
       })
     })
+  })
+})
+
+/**
+ * PR 5: one emergency step to the target months, run after the employer match
+ * and high-interest debt, on the site default profile through the paycheck
+ * binding (2,550 net per bi-weekly paycheck, 3,000 necessary, 300 fun money,
+ * a 3-month target). Traces from the build contract, section 8.
+ */
+describe('the single emergency step on the site default profile', () => {
+  /** The default profile with the writes applied and marked answered (a typed value replaces a derived one). */
+  const profileWith = (writes: Write[]) => {
+    const { profile, accepted } = applyProfileWrites(getDefaultFinancialProfile(), writes)
+    expect(accepted).toEqual(writes.map((write) => write.path))
+    return { ...profile, provided: [...profile.provided, ...accepted] }
+  }
+  const defaultWith = (writes: Write[]) =>
+    calculateOptimalAllocation(engineInputsFor(PAYCHECK_CALCULATOR, profileWith(writes)))
+  const STARTER = /1-month|one month of expenses provides|starter/i
+  const statusesOf = (result: ReturnType<typeof calculateOptimalAllocation>, writes: Write[]) =>
+    calculateStepStatus(FINANCIAL_STEPS, result.allocations, engineInputsFor(PAYCHECK_CALCULATOR, profileWith(writes)))
+
+  it('default: amounts unchanged, no emergency step (the 9,000 fund meets 3 x 3,000)', () => {
+    const result = defaultWith([])
+    expect(result.allocations.map((a) => [a.account, Math.round(a.amount * 100) / 100])).toEqual([
+      ['Roth IRA', 288.46],
+      ['Roth 401k', 622.31],
+      ['Taxable Investment', 116.15],
+    ])
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+  })
+
+  it('E12, zero cash: Emergency Fund 1,026.92 toward the 3-month fund, 7,973 more needed', () => {
+    // available = 2550 - 3000 / (26/12) - 300 / (26/12) = 1026.92; 9000 - 1026.92 = 7973.08
+    const writes: Write[] = [{ path: 'cash.emergencyFundBalance', value: 0 }]
+    const result = defaultWith(writes)
+    expect(result.allocations).toHaveLength(1)
+    const [emergency] = result.allocations
+    expect(emergency.id).toBe('emergency-fund-completion')
+    expect(emergency.account).toBe('Emergency Fund')
+    expect(emergency.category).toBe('emergency_fund')
+    expect(emergency.amount).toBeCloseTo(1026.923077, 5)
+    expect(emergency.implementation).toBe(
+      'Save $1,027 per paycheck toward the 3-month emergency fund ($7,973 more needed)'
+    )
+    expect(emergency.reasoning).toBe('Builds cash from 0.0 to 3 months of necessary expenses, held at 4.0% APY.')
+    const card = statusesOf(result, writes).find((step) => step.id === 'emergency-full')!
+    expect(card.name).toBe('Emergency Fund')
+    expect(card.allocation).toBe(emergency)
+    expect(card.urgencyLevel).toBe('important')
+    expect(card.recommendation).toBe('Building emergency fund')
+    // The funded emergency step is not also listed as deprioritized.
+    expect(result.skippedItems.map((item) => item.id)).not.toContain('no-emergency-fund')
+  })
+
+  it('fund 1,000: 6,973 more needed', () => {
+    const result = defaultWith([{ path: 'cash.emergencyFundBalance', value: 1000 }])
+    expect(result.allocations[0].amount).toBeCloseTo(1026.923077, 5)
+    // 9000 - 1000 - 1026.92 = 6973.08
+    expect(result.allocations[0].implementation).toContain('($6,973 more needed)')
+  })
+
+  it('E17, zero cash plus a 24% card (8,000, minimum 200): the card takes all the money left', () => {
+    // The 200 minimum is inside the 3,000 must-pay costs (the field's help text), so
+    // available = 2550 - 3000 / (26/12) - 300 / (26/12) = 2550 - 1384.6154 - 138.4615 = 1026.9231
+    // is already net of it. Minimum per paycheck = 200 x 12 / 26 = 92.3077.
+    // debt extra = min(1026.9231, 8000 - 92.3077 = 7907.69) = 1026.92: the whole amount.
+    // Nothing is left for the emergency step (before this change the debt step took
+    // 1026.92 - 92.31 = 934.62 and the emergency step received the other 92.31).
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 0 },
+      {
+        path: 'debts',
+        value: [{ id: 'card', name: 'Card', balance: 8000, interestRate: 0.24, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    // formatPercent prints a whole rate without decimals: 'Card (24%)'.
+    expect(result.allocations.map((a) => a.account)).toEqual(['Card (24%)'])
+    expect(result.allocations[0].amount).toBeCloseTo(2550 - (3300 * 12) / 26, 9)
+    expect(result.allocations[0].amount).toBeCloseTo(1026.92, 2)
+    expect(result.allocations.some((a) => a.category === 'emergency_fund')).toBe(false)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+    // The unfunded emergency fund is reported as deprioritized instead.
+    expect(result.skippedItems.map((item) => item.id)).toContain('no-emergency-fund')
+  })
+
+  it('bi-weekly, a 600 card at 22.9% with a 200 minimum: the balance cap sends the rest to the emergency fund', () => {
+    // available = 1026.9231 (as above); minimum per paycheck = 200 x 12 / 26 = 92.3077.
+    // debt extra = min(1026.9231, 600 - 92.3077 = 507.6923) = 507.69
+    // (the minimum inside must-pay costs plus the extra is 92.31 + 507.69 = 600, the balance).
+    // emergency = min(9000 - 2000 = 7000 needed, 1026.9231 - 507.6923 = 519.2308) = 519.23.
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 2000 },
+      {
+        path: 'debts',
+        value: [{ id: 'card', name: 'Card', balance: 600, interestRate: 0.229, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['high-interest-debt', 'emergency-fund-completion'])
+    const [debt, emergency] = result.allocations
+    expect(debt.amount).toBeCloseTo(600 - (200 * 12) / 26, 9)
+    expect(debt.amount).toBeCloseTo(507.69, 2)
+    // monthly = 507.6923 x 26 / 12 = 1100; annual 13,200
+    expect(debt.monthlyEquivalent).toBeCloseTo(1100, 9)
+    expect(debt.annualEquivalent).toBeCloseTo(13200, 9)
+    // interest avoided = min(1100 x 12 x 0.229 x 0.5 = 1511.40, 600 x 0.229 = 137.40) = 137.40
+    expect(debt.implementation).toBe('Pay extra $508 per paycheck toward Card (saves $137/year in interest)')
+    expect(emergency.amount).toBeCloseTo(2550 - (3300 * 12) / 26 - (600 - (200 * 12) / 26), 9)
+    expect(emergency.amount).toBeCloseTo(519.23, 2)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+  })
+
+  it('bi-weekly, a 6,500 card at 22.9% with a 200 minimum and 2,000 of cash: the debt step takes all 1,026.92', () => {
+    // available = 1026.9231; debt extra = min(1026.9231, 6500 - 92.3077 = 6407.69) = 1026.92.
+    // The emergency step gets nothing (before this change: debt 934.62, emergency 92.31).
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 2000 },
+      {
+        path: 'debts',
+        value: [{ id: 'card', name: 'Card', balance: 6500, interestRate: 0.229, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['high-interest-debt'])
+    expect(result.allocations[0].amount).toBeCloseTo(1026.923077, 5)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+  })
+
+  it('a debt at or under the 7% line leaves the order as it was: no debt step, the emergency fund takes it all', () => {
+    // A 7% loan with a 200 minimum is not high-interest, so the money left, 1026.92, goes to
+    // the emergency step: min(9000 - 0, 1026.92) = 1026.92.
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 0 },
+      {
+        path: 'debts',
+        value: [{ id: 'loan', name: 'Loan', balance: 8000, interestRate: 0.07, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['emergency-fund-completion'])
+    expect(result.allocations[0].amount).toBeCloseTo(1026.923077, 5)
+  })
+
+  it('below one month with a 6-month target: the one step can take everything the later steps used to get', () => {
+    // Monthly pay 10,000 net, 2,000 necessary, no fun money, no match, no HSA, no debt:
+    // available = 10,000 - 2,000 = 8,000. Target 6 x 2,000 = 12,000, cash 0, so the step
+    // takes min(12,000, 8,000) = 8,000 and nothing flows to the IRA or taxable steps
+    // (at ec300fd the one-month step took 2,000 and the rest flowed down).
+    const profile = createPaycheckProfile({
+      income: { ...createPaycheckProfile().income, frequency: 'monthly', netPaycheck: 10000, grossPaycheck: 12000 },
+      debts: [],
+      benefits: {
+        ...createPaycheckProfile().benefits,
+        employer401k: { ...createPaycheckProfile().benefits.employer401k, available: false },
+        hsa: { ...createPaycheckProfile().benefits.hsa, eligible: false },
+      },
+      preferences: {
+        ...createPaycheckProfile().preferences,
+        necessaryExpenses: 2000,
+        currentEmergencyFund: 0,
+        emergencyFundMonths: 6,
+        funMoney: { min: 0, max: 0, current: 0 },
+      },
+    })
+    const result = calculateOptimalAllocation(profile)
+    expect(result.allocations.map((a) => [a.account, a.amount])).toEqual([['Emergency Fund', 8000]])
+    expect(result.allocations[0].implementation).toBe(
+      'Save $8,000 per paycheck toward the 6-month emergency fund ($4,000 more needed)'
+    )
+    expect(result.remainingAmount).toBe(0)
+  })
+
+  it('a fund above target (20,000): unchanged amounts', () => {
+    const result = defaultWith([{ path: 'cash.emergencyFundBalance', value: 20000 }])
+    expect(result.allocations.map((a) => Math.round(a.amount * 100) / 100)).toEqual([288.46, 622.31, 116.15])
+  })
+
+  it('no allocation, step name or status text names a one-month or starter step', () => {
+    expect(FINANCIAL_STEPS).toHaveLength(8)
+    expect(FINANCIAL_STEPS.map((step) => step.id)).not.toContain('emergency-1month')
+    for (const writes of [
+      [],
+      [{ path: 'cash.emergencyFundBalance', value: 0 }],
+      [{ path: 'cash.emergencyFundBalance', value: 1000 }],
+    ] as Write[][]) {
+      const result = defaultWith(writes)
+      for (const a of result.allocations) {
+        expect(a.id).not.toBe('1-month-emergency')
+        expect(`${a.account} ${a.reasoning} ${a.implementation}`).not.toMatch(STARTER)
+      }
+      for (const step of statusesOf(result, writes)) {
+        expect(
+          [step.name, step.recommendation, step.whyItMatters, ...step.implementationSteps].join(' ')
+        ).not.toMatch(STARTER)
+      }
+    }
   })
 })

@@ -47,6 +47,39 @@ describe('HoldingRow', () => {
     Object.values(noops).forEach(fn => fn.mockClear());
   });
 
+  it('names each input with its label and the row context, and only the label without one', () => {
+    const { rerender } = render(
+      <HoldingRow
+        holding={makeHolding()}
+        security={security}
+        securities={[security, other]}
+        index={0}
+        canRemove
+        context="Roth IRA holding 1"
+        {...noops}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Ticker, Roth IRA holding 1' })).toBe(screen.getByTestId('holding-ticker-0'));
+    expect(screen.getByRole('textbox', { name: 'Price / share, Roth IRA holding 1' })).toBe(inputIn('holding-price-0'));
+    expect(screen.getByRole('combobox', { name: 'Asset class, Roth IRA holding 1' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Shares, Roth IRA holding 1' })).toBe(inputIn('holding-shares-0'));
+    // The visible labels stay as they were.
+    expect(screen.getByText('Price / share')).toBeInTheDocument();
+
+    rerender(
+      <HoldingRow
+        holding={makeHolding()}
+        security={security}
+        securities={[security, other]}
+        index={0}
+        canRemove
+        {...noops}
+      />,
+    );
+    expect(screen.getByRole('textbox', { name: 'Price / share' })).toBe(inputIn('holding-price-0'));
+    expect(screen.getByRole('combobox', { name: 'Ticker' })).toBe(screen.getByTestId('holding-ticker-0'));
+  });
+
   it('renders ticker, price, asset class, and shares inline', () => {
     render(
       <HoldingRow
@@ -134,6 +167,8 @@ describe('HoldingRow', () => {
     fireEvent.focus(ticker);
     fireEvent.mouseDown(screen.getByTestId('ticker-option-bnd'));
     expect(onSelectSecurity).toHaveBeenCalledWith('sec2');
+    // The picked ticker shows at once, before the parent re-renders.
+    expect(ticker).toHaveValue('BND');
   });
 
   it('emits price and asset-class updates to the paired security', () => {
@@ -222,6 +257,54 @@ describe('HoldingRow', () => {
     const preview = screen.getByTestId('holding-preview-0');
     expect(preview.textContent).toContain('VTI');
     expect(preview.textContent).toContain('1,000'); // 250 * 4
+  });
+
+  it('offers the default classes without targets or custom classes', () => {
+    render(
+      <HoldingRow
+        holding={makeHolding()}
+        security={security}
+        securities={[security]}
+        index={0}
+        canRemove
+        {...noops}
+      />,
+    );
+    const classSelect = within(screen.getByTestId('holding-class-0')).getByRole('combobox');
+    expect(within(classSelect).getAllByRole('option').map(o => o.textContent)).toEqual([
+      'US Stock',
+      'Intl Stock',
+      'Bonds',
+      'Cash',
+    ]);
+  });
+
+  it('offers the classes of the portfolio-wide targets and the custom classes, built-ins first', () => {
+    render(
+      <HoldingRow
+        holding={makeHolding()}
+        security={{ ...security, assetClass: 'cac-1' }}
+        securities={[security]}
+        index={0}
+        canRemove
+        {...noops}
+        classTargets={[
+          { accountId: null, assetClass: 'bonds', target: 0.4 },
+          { accountId: null, assetClass: 'us-stock', target: 0.6 },
+          { accountId: 'acc1', assetClass: 'reits', target: 1 },
+        ]}
+        customAssetClasses={[{ id: 'cac-1', label: 'Crypto' }]}
+      />,
+    );
+    const classSelect = within(screen.getByTestId('holding-class-0')).getByRole(
+      'combobox',
+    ) as HTMLSelectElement;
+    expect(within(classSelect).getAllByRole('option').map(o => o.textContent)).toEqual([
+      'US Stock',
+      'Bonds',
+      'Crypto',
+    ]);
+    expect(classSelect.value).toBe('cac-1');
   });
 
   it('renders gracefully with a missing security', () => {

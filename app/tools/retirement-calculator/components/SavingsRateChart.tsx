@@ -1,209 +1,237 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
-  Line,
   Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceDot,
+  ReferenceLine,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  ComposedChart
+  useChartWidth,
+  usePlotArea,
+  useXAxisScale,
+  useYAxisScale,
 } from 'recharts';
-import { formatCurrency } from '@/lib/utils';
-import { RetirementInputs, calculateRequiredBalance, futureValue } from '@/lib/calculations/retirement';
-import { getChartTheme, subscribeToThemeChanges } from '@/lib/chart-theme';
+import {
+  CHART_MARGINS,
+  CHART_SERIES_DEFAULTS,
+  ChartTooltipCard,
+  chartAxisProps,
+  chartGridProps,
+  useChartTheme,
+} from '@/components/ui/charts';
+import type { SavingsRatePoint } from '@/lib/calculations/savingsRate';
+import { formatCurrency, formatPercent } from '@/lib/format';
+import {
+  MARKER_DOT_RADIUS,
+  MARKER_LABEL_FONT_SIZE,
+  savingsRateLabelPositions,
+  savingsRateMarkers,
+  type PlacedLabel,
+  type SavingsRateMarkerInputs,
+} from './savingsRateMarkers';
 
-interface SavingsRateChartProps {
-  inputs: RetirementInputs;
+export interface SavingsRateChartProps {
+  /**
+   * The curve's inputs plus monthlySavings, yearStartSavings and retirementAge
+   * for the visitor's markers.
+   */
+  inputs: SavingsRateMarkerInputs;
 }
 
-interface SavingsRateData {
-  retirementAge: number;
-  requiredSavingsRate: number;
-  requiredMonthlySavings: number;
-}
+/** The curve's rates are already in percent (0 to 100). */
+const percentTick = (value: number) => `${value.toFixed(0)}%`;
 
-// Custom tooltip component (module-scoped so it is not re-created per render;
-// chart-specific context arrives via props on the content element)
-interface TooltipProps {
+interface SavingsTooltipProps {
   active?: boolean;
-  payload?: Array<{
-    value: number;
-    color: string;
-  }>;
-  label?: number;
-  savingsData?: SavingsRateData[];
-  accentColor?: string;
+  payload?: ReadonlyArray<{ payload: SavingsRatePoint }>;
+  accentColor: string;
 }
 
-const CustomTooltip = ({ active, payload, label, savingsData, accentColor }: TooltipProps) => {
-  if (active && payload && payload.length && savingsData) {
-    const dataPoint = savingsData.find(d => d.retirementAge === label);
-    if (!dataPoint) return null;
-
-    return (
-      <div className="bg-background border border-border rounded-lg p-3 shadow-lg text-foreground">
-        <p className="text-foreground font-mono text-sm mb-2">
-          Retirement Age {label}
-        </p>
-        <div className="space-y-1 text-xs">
-          <p className="text-muted-foreground">
-            <span style={{ color: accentColor }}>Required Savings Rate:</span>{' '}
-            {dataPoint.requiredSavingsRate.toFixed(1)}%
-          </p>
-          <p className="text-muted-foreground">
-            <span style={{ color: accentColor }}>Monthly Savings (today&apos;s $):</span>{' '}
-            {formatCurrency(dataPoint.requiredMonthlySavings)}
-          </p>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-export function SavingsRateChart({ inputs }: SavingsRateChartProps) {
-  const [chartTheme, setChartTheme] = useState(() => getChartTheme());
-
-  // Update theme when it changes
-  useEffect(() => {
-    const unsubscribe = subscribeToThemeChanges(() => {
-      setChartTheme(getChartTheme());
-    });
-    return unsubscribe;
-  }, []);
-
-  // Calculate required savings rates for different retirement ages
-  const savingsData = useMemo((): SavingsRateData[] => {
-    const data: SavingsRateData[] = [];
-    const requiredBalance = calculateRequiredBalance(inputs.targetIncome);
-
-    // Test retirement ages from current age + 10 to 70
-    const minAge = Math.max(inputs.startingAge + 10, 45);
-    const maxAge = 70;
-
-    for (let retirementAge = minAge; retirementAge <= maxAge; retirementAge++) {
-      const yearsToRetirement = retirementAge - inputs.startingAge;
-      const monthsToRetirement = yearsToRetirement * 12;
-      const monthlyRate = inputs.accumulationReturn / 12;
-
-      // Calculate growth of starting balance
-      const growthOfStartingBalance = futureValue(
-        inputs.startingBalance,
-        inputs.accumulationReturn,
-        yearsToRetirement
-      );
-
-      // Calculate how much additional money we need from contributions
-      const additionalNeeded = requiredBalance - growthOfStartingBalance;
-
-      if (additionalNeeded <= 0) {
-        // Already have enough, savings rate is 0
-        data.push({
-          retirementAge,
-          requiredSavingsRate: 0,
-          requiredMonthlySavings: 0
-        });
-      } else {
-        // Calculate required monthly savings using future value of annuity formula
-        let requiredMonthlySavings = 0;
-
-        if (monthlyRate === 0) {
-          requiredMonthlySavings = additionalNeeded / monthsToRetirement;
-        } else {
-          // FVA = PMT * [((1 + r)^n - 1) / r]
-          // PMT = FVA / [((1 + r)^n - 1) / r]
-          const denominator = (Math.pow(1 + monthlyRate, monthsToRetirement) - 1) / monthlyRate;
-          requiredMonthlySavings = additionalNeeded / denominator;
-        }
-
-        const requiredAnnualSavings = requiredMonthlySavings * 12;
-        const requiredSavingsRate = Math.min(1, requiredAnnualSavings / inputs.currentIncome);
-
-        data.push({
-          retirementAge,
-          requiredSavingsRate: requiredSavingsRate * 100, // Convert to percentage
-          requiredMonthlySavings
-        });
-      }
-    }
-
-    return data;
-  }, [inputs]);
-
+function SavingsTooltip({ active, payload, accentColor }: SavingsTooltipProps) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
   return (
-    <div>
-      {/* The required contribution is a level stream that starts today, not a
-          single future-dated amount, so it reads the same under either setting
-          of the dollar-display toggle. */}
-      <p className="text-xs text-muted-foreground text-right">
-        contributions start today — shown in today&apos;s dollars in either display mode
-      </p>
-      <div className="h-96">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart
-          data={savingsData}
-          margin={{
-            top: 20,
-            right: 30,
-            left: 20,
-            bottom: 60,
-          }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} opacity={0.3} />
-          <XAxis
-            dataKey="retirementAge"
-            stroke={chartTheme.muted}
-            fontSize={12}
-            fontFamily="IBM Plex Mono, monospace"
-            tick={{ fill: chartTheme.muted }}
-            label={{
-              value: 'Retirement Age',
-              position: 'insideBottom',
-              offset: -10,
-              style: { textAnchor: 'middle', fill: chartTheme.muted }
-            }}
-          />
-          <YAxis
-            stroke={chartTheme.muted}
-            fontSize={12}
-            fontFamily="IBM Plex Mono, monospace"
-            tick={{ fill: chartTheme.muted }}
-            tickFormatter={(value) => `${value.toFixed(0)}%`}
-            label={{
-              value: 'Required Savings Rate (%)',
-              angle: -90,
-              position: 'insideLeft',
-              style: { textAnchor: 'middle', fill: chartTheme.muted }
-            }}
-          />
-          <Tooltip
-            content={<CustomTooltip savingsData={savingsData} accentColor={chartTheme.tertiary} />}
-          />
-
-          {/* Savings Rate area with gradient fill */}
-          <Area
-            type="monotone"
-            dataKey="requiredSavingsRate"
-            stroke={chartTheme.tertiary}
-            fill={chartTheme.tertiary}
-            fillOpacity={0.1}
-            strokeWidth={2}
-          />
-
-          {/* Savings Rate line */}
-          <Line
-            type="monotone"
-            dataKey="requiredSavingsRate"
-            stroke={chartTheme.tertiary}
-            strokeWidth={2}
-            dot={{ fill: chartTheme.tertiary, strokeWidth: 2, r: 3 }}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-      </div>
-    </div>
+    <ChartTooltipCard
+      title={`Retirement Age ${point.retirementAge}`}
+      rows={[
+        {
+          label: 'Required Savings Rate',
+          value: `${point.requiredSavingsRate.toFixed(1)}%`,
+          color: accentColor,
+          muted: true,
+        },
+        {
+          label: "Monthly Savings (today's $)",
+          value: formatCurrency(point.requiredMonthlySavings),
+          color: accentColor,
+          muted: true,
+        },
+      ]}
+    />
   );
 }
+
+interface MarkerLabelsProps {
+  currentSavingsRate: number | null;
+  plannedPoint: SavingsRatePoint | null;
+  rateText: string;
+  dotText: string;
+  fill: string;
+}
+
+/**
+ * The two marker labels, drawn inside the chart so they can read its pixel
+ * geometry; where they go is decided by savingsRateLabelPositions.
+ */
+function MarkerLabels({ currentSavingsRate, plannedPoint, rateText, dotText, fill }: MarkerLabelsProps) {
+  const svgWidth = useChartWidth();
+  const plot = usePlotArea();
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  if (svgWidth === undefined || !plot || !xScale || !yScale) return null;
+
+  const lineY = currentSavingsRate === null ? null : (yScale(currentSavingsRate) ?? null);
+  const dotX = plannedPoint ? xScale(plannedPoint.retirementAge) : undefined;
+  const dotY = plannedPoint ? yScale(plannedPoint.requiredSavingsRate) : undefined;
+  const dot = dotX === undefined || dotY === undefined ? null : { x: dotX, y: dotY };
+
+  const { rateLabel, dotLabel } = savingsRateLabelPositions({ svgWidth, plot, dot, lineY, dotText, rateText });
+  const draw = (label: PlacedLabel | null, text: string, className: string) =>
+    label && (
+      <text
+        className={className}
+        x={label.x}
+        y={label.y}
+        textAnchor={label.textAnchor}
+        fill={fill}
+        fontSize={MARKER_LABEL_FONT_SIZE}
+      >
+        {text}
+      </text>
+    );
+  return (
+    <g className="savings-rate-marker-labels">
+      {draw(rateLabel, rateText, 'savings-rate-label')}
+      {draw(dotLabel, dotText, 'planned-age-label')}
+    </g>
+  );
+}
+
+/**
+ * The savings rate each retirement age from 45 (or ten years out) to 70
+ * requires (lib/calculations/savingsRate), with the visitor's current savings
+ * rate as a dashed line and their planned retirement age as a dot on the
+ * curve when it is plotted (./savingsRateMarkers, which also builds the
+ * caption's sentence). Rendered inside a ChartFrame, which sizes it.
+ */
+function SavingsRateChart({ inputs }: SavingsRateChartProps) {
+  const theme = useChartTheme();
+  const {
+    startingAge,
+    targetIncome,
+    startingBalance,
+    accumulationReturn,
+    currentIncome,
+    monthlySavings,
+    yearStartSavings,
+    retirementAge,
+  } = inputs;
+  const { curve: data, currentSavingsRate, plannedPoint } = useMemo(
+    () =>
+      savingsRateMarkers({
+        startingAge,
+        targetIncome,
+        startingBalance,
+        accumulationReturn,
+        currentIncome,
+        monthlySavings,
+        yearStartSavings,
+        retirementAge,
+      }),
+    [
+      startingAge,
+      targetIncome,
+      startingBalance,
+      accumulationReturn,
+      currentIncome,
+      monthlySavings,
+      yearStartSavings,
+      retirementAge,
+    ]
+  );
+
+  const axis = chartAxisProps(theme);
+  const mutedLabel = { textAnchor: 'middle', fill: theme.muted } as const;
+  const accent = theme.tertiary;
+
+  return (
+    <ComposedChart data={data} margin={CHART_MARGINS.labeled}>
+      <CartesianGrid {...chartGridProps(theme)} />
+      <XAxis
+        {...axis}
+        dataKey="retirementAge"
+        label={{ value: 'Retirement Age', position: 'insideBottom', offset: -10, style: mutedLabel }}
+      />
+      <YAxis
+        {...axis}
+        tickFormatter={percentTick}
+        label={{ value: 'Required Savings Rate (%)', angle: -90, position: 'insideLeft', style: mutedLabel }}
+      />
+      <Tooltip content={<SavingsTooltip accentColor={accent} />} />
+      <Area
+        {...CHART_SERIES_DEFAULTS}
+        type="monotone"
+        dataKey="requiredSavingsRate"
+        stroke={accent}
+        fill={accent}
+        fillOpacity={0.1}
+        strokeWidth={2}
+      />
+      <Line
+        {...CHART_SERIES_DEFAULTS}
+        type="monotone"
+        dataKey="requiredSavingsRate"
+        stroke={accent}
+        strokeWidth={2}
+        dot={{ fill: accent, strokeWidth: 2, r: 3 }}
+      />
+      {currentSavingsRate !== null && (
+        <ReferenceLine
+          y={currentSavingsRate}
+          stroke={theme.warning}
+          strokeDasharray="6 4"
+          strokeWidth={2}
+          ifOverflow="extendDomain"
+        />
+      )}
+      {plannedPoint && (
+        <ReferenceDot
+          x={plannedPoint.retirementAge}
+          y={plannedPoint.requiredSavingsRate}
+          r={MARKER_DOT_RADIUS}
+          fill={theme.primary}
+          stroke={theme.background}
+          strokeWidth={2}
+        />
+      )}
+      <MarkerLabels
+        currentSavingsRate={currentSavingsRate}
+        plannedPoint={plannedPoint}
+        rateText={
+          currentSavingsRate === null
+            ? ''
+            : `Your savings rate: ${formatPercent(currentSavingsRate / 100, { digits: 0 })}`
+        }
+        dotText={plannedPoint ? `Retire at ${plannedPoint.retirementAge}` : ''}
+        fill={theme.text}
+      />
+    </ComposedChart>
+  );
+}
+
+export default SavingsRateChart;

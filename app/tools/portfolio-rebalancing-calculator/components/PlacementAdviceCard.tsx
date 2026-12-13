@@ -8,15 +8,21 @@ import {
   AccountType,
   AssetClass,
   RebalanceAsset,
+  RebalanceInputsV2,
   getAssetClassLabel,
 } from '@/lib/calculations/portfolioRebalancing';
-import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
+import { ACCOUNT_TYPE_LABELS } from '@/lib/constants/labels';
+import { MISSING_VALUE } from '@/lib/design-system/stat';
 
-const ACCOUNT_LABELS: Record<AccountType, string> = {
-  'taxable': 'taxable',
-  'tax-deferred': 'tax-deferred',
-  'tax-free': 'tax-free',
-};
+/** In-sentence account type: "in taxable", "moving to tax-deferred". */
+function accountPhrase(type: AccountType): string {
+  return ACCOUNT_TYPE_LABELS[type].toLowerCase();
+}
+
+export interface PlacementAdviceCardProps {
+  /** The inputs of the rebalance on display. */
+  inputs: RebalanceInputsV2;
+}
 
 /**
  * Tax-efficient placement suggestions. Iterates all holdings and emits
@@ -26,13 +32,8 @@ const ACCOUNT_LABELS: Record<AccountType, string> = {
  * Duplicate suggestions (same ticker in same account type held twice) are
  * collapsed to a single entry.
  */
-export function PlacementAdviceCard() {
-  const securities = usePortfolioRebalancingStore(s => s.inputs.securities);
-  const accounts = usePortfolioRebalancingStore(s => s.inputs.accounts);
-  const holdings = usePortfolioRebalancingStore(s => s.inputs.holdings);
-  const customAssetClasses = usePortfolioRebalancingStore(
-    s => s.inputs.customAssetClasses ?? [],
-  );
+export function PlacementAdviceCard({ inputs }: PlacementAdviceCardProps) {
+  const { securities, accounts, holdings, customAssetClasses } = inputs;
 
   const suggestions = useMemo(() => {
     const seen = new Set<string>();
@@ -50,8 +51,8 @@ export function PlacementAdviceCard() {
       const account = accounts.find(a => a.id === holding.accountId);
       if (!security || !account) continue;
 
-      // Adapt to the Phase 1 placementAdvice signature by constructing a
-      // minimal RebalanceAsset. Only assetClass + accountType are inspected.
+      // placementAdvice takes a RebalanceAsset: build a minimal one. Only
+      // assetClass + accountType are inspected.
       const asset: RebalanceAsset = {
         id: holding.id,
         ticker: security.ticker,
@@ -82,7 +83,7 @@ export function PlacementAdviceCard() {
 
   return (
     <div data-testid="placement-advice-card">
-      <ResultCard title="Tax-Efficient Placement" icon={Lightbulb} status="info">
+      <ResultCard title="Tax-Efficient Placement" icon={Lightbulb} tone="info">
         {suggestions.length === 0 ? (
           <div className="text-sm text-muted-foreground">
             Your holdings are already in tax-efficient accounts.
@@ -96,12 +97,12 @@ export function PlacementAdviceCard() {
                 data-testid={`placement-advice-${s.key}`}
               >
                 <div className="text-foreground">
-                  <span className="font-semibold">{s.ticker || '—'}</span>
+                  <span className="font-semibold">{s.ticker || MISSING_VALUE}</span>
                   <span className="text-muted-foreground">
                     {' '}
-                    ({getAssetClassLabel(s.assetClass, customAssetClasses)}, in {ACCOUNT_LABELS[s.accountType]})
+                    ({getAssetClassLabel(s.assetClass, customAssetClasses)}, in {accountPhrase(s.accountType)})
                   </span>{' '}
-                  → consider moving to {ACCOUNT_LABELS[s.advice.preferredAccount]}.
+                  {'\u2192'} consider moving to {accountPhrase(s.advice.preferredAccount)}.
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {s.advice.reason}
@@ -114,3 +115,5 @@ export function PlacementAdviceCard() {
     </div>
   );
 }
+
+export default PlacementAdviceCard;

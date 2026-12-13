@@ -1,37 +1,55 @@
 /**
  * Number Input Component
- * Flexible number input with customizable formatting and validation
+ * Number input with grouped display, decimals, prefix and suffix
  */
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { BaseInput } from './BaseInput';
+import { BaseInput, type InputSize } from './BaseInput';
+import { fieldMessageIds } from '@/components/ui/FieldMessages';
 import { BaseInputProps } from '@/lib/design-system/types';
 
 interface NumberInputProps extends BaseInputProps {
-  value: number;
+  /** null renders the field empty (an unanswered intake field). */
+  value: number | null;
   onChange: (value: number) => void;
   placeholder?: string;
+  /**
+   * A number shown as the placeholder, formatted as the field formats its
+   * value (the intake's typical value); wins over `placeholder`.
+   */
+  placeholderValue?: number;
+  /** Show a committed 0 as "0" instead of an empty field (the intake). */
+  showZero?: boolean;
+  /**
+   * Called instead of onChange(0) when the visitor empties the field, so the
+   * caller can treat it as unanswered again.
+   */
+  onClear?: () => void;
   min?: number;
   max?: number;
   step?: number;
   allowDecimals?: boolean;
   precision?: number; // Decimal places when allowDecimals is true
-  formatDisplay?: (value: number) => string;
-  parseValue?: (displayValue: string) => number;
   prefix?: string;
   suffix?: string;
-  size?: 'sm' | 'md' | 'lg';
+  /** xl is the intake wizard's size. */
+  size?: InputSize;
   textAlign?: 'left' | 'center' | 'right';
+  /** Replaces the visible label as the input's accessible name (start it with the label). */
+  ariaLabel?: string;
 }
 
 export function NumberInput({
   name,
   label,
-  value,
+  value: valueOrNull,
   onChange,
   className,
   placeholder = "0",
+  placeholderValue,
+  showZero = false,
+  onClear,
   required = false,
   help,
   error,
@@ -41,17 +59,18 @@ export function NumberInput({
   step = 1,
   allowDecimals = true,
   precision = 2,
-  formatDisplay,
-  parseValue,
   prefix,
   suffix,
   size = 'md',
   textAlign = 'right',
   testId,
+  ariaLabel,
 }: NumberInputProps) {
-  // Default formatters
-  const defaultFormatDisplay = (val: number): string => {
-    if (val === 0) return '';
+  const value = valueOrNull ?? 0;
+  // Empty: no value (null), or a 0 the field does not show.
+  const isEmpty = valueOrNull === null || (value === 0 && !showZero);
+  const format = (val: number): string => {
+    if (val === 0) return showZero ? '0' : '';
     if (allowDecimals) {
       return val.toLocaleString('en-US', {
         minimumFractionDigits: 0,
@@ -61,18 +80,25 @@ export function NumberInput({
     return val.toLocaleString('en-US');
   };
   
-  const defaultParseValue = (displayVal: string): number => {
+  const parse = (displayVal: string): number => {
     const cleaned = displayVal.replace(/[^\d.-]/g, '');
     return parseFloat(cleaned) || 0;
   };
   
-  const format = formatDisplay || defaultFormatDisplay;
-  const parse = parseValue || defaultParseValue;
-  
   const [displayValue, setDisplayValue] = React.useState(
-    value !== 0 ? format(value) : ''
+    isEmpty ? '' : format(value)
   );
   const [isFocused, setIsFocused] = React.useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  // Set on focus when the whole formatted text was selected (a keyboard
+  // focus, or a select-then-focus fill), so the raw text that replaces it is
+  // selected again and typing replaces it instead of appending to it.
+  const reselectOnFocus = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!isFocused || !reselectOnFocus.current) return;
+    reselectOnFocus.current = false;
+    inputRef.current?.select();
+  }, [isFocused]);
 
   // The rendered text is derived instead of synced in an effect
   // (https://react.dev/learn/you-might-not-need-an-effect): while the field
@@ -80,7 +106,8 @@ export function NumberInput({
   // is authoritative. A committed value of 0 always shows an empty field.
   // While focused the user's draft text always wins (a committed 0 mid-edit
   // must not wipe the field, e.g. typing '0.5'); unfocused, 0 shows empty.
-  const shownValue = isFocused ? displayValue : value === 0 ? '' : format(value);
+  // showZero shows a committed 0 as "0".
+  const shownValue = isFocused ? displayValue : isEmpty ? '' : format(value);
 
   const validateAndUpdate = (newValue: number) => {
     // Apply min/max constraints
@@ -106,6 +133,11 @@ export function NumberInput({
     
     // Allow input while typing
     setDisplayValue(rawValue);
+
+    if (rawValue.trim() === '' && onClear) {
+      onClear();
+      return;
+    }
     
     // Parse and validate
     const numericValue = parse(rawValue);
@@ -159,15 +191,17 @@ export function NumberInput({
       if (!isNaN(numericValue)) {
         setDisplayValue(format(numericValue));
       } else {
-        setDisplayValue(value !== 0 ? format(value) : '');
+        setDisplayValue(isEmpty ? '' : format(value));
       }
     }
   };
   
-  const handleFocus = () => {
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    const { selectionStart, selectionEnd, value: text } = e.currentTarget;
+    reselectOnFocus.current = text !== '' && selectionStart === 0 && selectionEnd === text.length;
     setIsFocused(true);
     // Show raw value for easier editing
-    if (value !== 0) {
+    if (!isEmpty) {
       setDisplayValue(value.toString());
     } else {
       setDisplayValue('');
@@ -177,7 +211,8 @@ export function NumberInput({
   const sizeClasses = {
     sm: 'h-8 text-sm',
     md: 'h-10 text-sm',
-    lg: 'h-12 text-base'
+    lg: 'h-12 text-base',
+    xl: 'h-14 text-2xl'
   };
   
   const textAlignClasses = {
@@ -187,8 +222,18 @@ export function NumberInput({
   };
   
   // Calculate padding based on prefix/suffix
-  const paddingLeft = prefix ? (size === 'lg' ? 'pl-9' : size === 'sm' ? 'pl-7' : 'pl-8') : 'pl-3';
-  const paddingRight = suffix ? (size === 'lg' ? 'pr-9' : size === 'sm' ? 'pr-7' : 'pr-8') : 'pr-3';
+  const large = size === 'lg' || size === 'xl';
+  // A word unit (" years", " months") is wider than the fixed right padding,
+  // so it sits beside the box instead of on top of the value, and joins the
+  // field's accessible description. Symbols ("x", "%") stay inside the box.
+  const wordUnit = suffix && /[a-z]{2,}/i.test(suffix) ? suffix.trim() : undefined;
+  const inlineSuffix = wordUnit ? undefined : suffix;
+  const unitId = `input-${name}-unit`;
+  const describedBy = wordUnit
+    ? [unitId, fieldMessageIds(`input-${name}`, help, error).describedBy].filter(Boolean).join(' ')
+    : undefined;
+  const paddingLeft = prefix ? (large ? 'pl-9' : size === 'sm' ? 'pl-7' : 'pl-8') : 'pl-3';
+  const paddingRight = inlineSuffix ? (large ? 'pr-9' : size === 'sm' ? 'pr-7' : 'pr-8') : 'pr-3';
   
   return (
     <BaseInput
@@ -200,18 +245,22 @@ export function NumberInput({
       disabled={disabled}
       className={className}
       testId={testId}
+      size={size}
+      {...(describedBy ? { 'aria-describedby': describedBy } : {})}
+      {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
     >
-      <div className="relative w-full">
+      <div className={cn('relative w-full', wordUnit && 'flex items-center gap-2')}>
         {prefix && (
           <span className={cn(
             "absolute top-1/2 transform -translate-y-1/2 text-muted-foreground pointer-events-none z-10",
-            size === 'lg' ? 'left-3 text-base' : size === 'sm' ? 'left-2.5 text-xs' : 'left-3 text-sm'
+            large ? 'left-3 text-base' : size === 'sm' ? 'left-2.5 text-xs' : 'left-3 text-sm'
           )}>
             {prefix}
           </span>
         )}
 
         <input
+          ref={inputRef}
           type="text"
           inputMode={allowDecimals ? 'decimal' : 'numeric'}
           value={shownValue}
@@ -220,7 +269,7 @@ export function NumberInput({
           onPaste={handlePaste}
           onBlur={handleBlur}
           onFocus={handleFocus}
-          placeholder={placeholder}
+          placeholder={placeholderValue === undefined ? placeholder : format(placeholderValue) || '0'}
           min={min}
           max={max}
           step={step}
@@ -229,64 +278,33 @@ export function NumberInput({
             textAlignClasses[textAlign],
             paddingLeft,
             paddingRight,
+            wordUnit && "min-w-0 flex-1",
             "font-mono",
             "focus:outline-hidden" // BaseInput handles focus styles
           )}
         />
 
-        {suffix && (
+        {inlineSuffix && (
           <span className={cn(
             "absolute top-1/2 transform -translate-y-1/2 text-muted-foreground pointer-events-none z-10",
-            size === 'lg' ? 'right-3 text-base' : size === 'sm' ? 'right-2.5 text-xs' : 'right-3 text-sm'
+            large ? 'right-3 text-base' : size === 'sm' ? 'right-2.5 text-xs' : 'right-3 text-sm'
           )}>
-            {suffix}
+            {inlineSuffix}
+          </span>
+        )}
+
+        {wordUnit && (
+          <span
+            id={unitId}
+            className={cn(
+              "shrink-0 text-muted-foreground",
+              large ? 'text-base' : size === 'sm' ? 'text-xs' : 'text-sm'
+            )}
+          >
+            {wordUnit}
           </span>
         )}
       </div>
     </BaseInput>
   );
 }
-
-/**
- * Preset configurations for common number input types
- */
-export const NumberInputPresets = {
-  integer: {
-    allowDecimals: false,
-    textAlign: 'right' as const,
-    min: 0
-  },
-  
-  currency: {
-    allowDecimals: true,
-    precision: 2,
-    prefix: '$',
-    textAlign: 'right' as const,
-    min: 0
-  },
-  
-  percentage: {
-    allowDecimals: true,
-    precision: 1,
-    suffix: '%',
-    textAlign: 'center' as const,
-    min: 0,
-    max: 100
-  },
-  
-  age: {
-    allowDecimals: false,
-    textAlign: 'center' as const,
-    min: 0,
-    max: 150,
-    step: 1
-  },
-  
-  year: {
-    allowDecimals: false,
-    textAlign: 'center' as const,
-    min: 1900,
-    max: 2100,
-    step: 1
-  }
-} as const;
