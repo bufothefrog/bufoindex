@@ -2,9 +2,9 @@
  * The retirement page on the platform: generated sections over the shared
  * profile, live results from the real engine (the worker runner's in-thread
  * fallback in jsdom), no results before hydration, write-through edits, the
- * risk-profile visibility rule, the auto/override tax rate, the filing-status
- * note (O10), the shared dollar-display preference and the methodology
- * link.
+ * risk-profile visibility rule, the auto/override tax rate, the filing status
+ * passed through as saved, the shared dollar-display preference and the
+ * methodology link.
  */
 
 import React from 'react';
@@ -20,9 +20,6 @@ import { renderWithProfile } from '@/test/utils/render';
 import { clearBrowserState, resetProfileStore } from '@/test/utils/stores';
 
 const meta = calculatorMeta('retirement');
-
-const FILING_NOTE =
-  'Retirement estimates model only single and married filing jointly, so head of household runs here as single.';
 
 /** Waits for the first results (the run resolves after the bootstrap's submit). */
 const findResults = () => screen.findByText('Implied Withdrawal Rate');
@@ -170,29 +167,16 @@ describe('RetirementCalculator', () => {
     expect(screen.getByRole('group', { name: 'Social Security benefit' })).toHaveTextContent('Estimate from your pay: $25,591');
   });
 
-  it('notes a filing status the model runs as single, and drops the note once it is one it has (O10)', async () => {
+  it('runs a head-of-household profile as head of household, with no filing-status note', async () => {
     renderWithProfile(<RetirementCalculator />, { profile: { person: { filingStatus: 'headOfHousehold' } } });
     await findResults();
 
-    // Once, with the filing status (not repeated in the results column).
-    expect(screen.getAllByText(FILING_NOTE)).toHaveLength(1);
-    act(() => useProfileStore.getState().setValues([{ path: 'person.filingStatus', value: 'single' }]));
-    expect(screen.queryByText(FILING_NOTE)).not.toBeInTheDocument();
+    expect(useRetirementStore.getState().inputs?.filingStatus).toBe('headOfHousehold');
+    expect(screen.queryByText(/runs here as single/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/model only single and married filing jointly/)).not.toBeInTheDocument();
   });
 
-  it('shows the O10 note while there are no results to show', async () => {
-    // Retirement age equal to the age: no run, so no results at all.
-    renderWithProfile(<RetirementCalculator />, {
-      profile: { person: { filingStatus: 'headOfHousehold', age: 60, retirementAge: 60 } },
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-    });
-    expect(screen.queryByText('Implied Withdrawal Rate')).not.toBeInTheDocument();
-    expect(screen.getByText(FILING_NOTE)).toBeInTheDocument();
-  });
-
-  it('names the O10 mapping in the collapsed basics card once they are all answered', async () => {
+  it('names the saved filing status in the collapsed basics card, as saved', async () => {
     renderWithProfile(<RetirementCalculator />, {
       profile: {
         person: { age: 41, state: 'TX', filingStatus: 'marriedSeparate' },
@@ -200,9 +184,10 @@ describe('RetirementCalculator', () => {
       },
     });
     await findResults();
+    expect(useRetirementStore.getState().inputs?.filingStatus).toBe('marriedSeparate');
     const about = screen.getByRole('region', { name: 'A little about you' });
-    expect(within(about).queryByText(/runs here as single/)).not.toBeInTheDocument();
-    expect(within(about).getByText(/married filing separately, run here as single/)).toBeInTheDocument();
+    expect(within(about).getByText(/married filing separately/)).toBeInTheDocument();
+    expect(within(about).queryByText(/run here as single/)).not.toBeInTheDocument();
   });
 
   it('does not hold results back over take-home pay, which retirement does not read', async () => {

@@ -161,10 +161,6 @@ session that built it, to be confirmed or changed.
 
 ## 3. Known limits
 
-- Retirement withdrawal tax: the engine takes only single and married filing jointly (`retirementFilingStatus`,
-  lib/calculators/retirement/bindings.ts:45; `calculateEffectiveTaxRate`, lib/calculations/retirement.ts:361), so
-  married filing separately and head of household run as single, although lib/constants/irs-2026.ts has brackets and
-  deductions for all four. The retirement page says so in a note (`filingStatusNote`). (rebuild 3, PR 2)
 - `contributionParts` caps the 401(k) deferral at the 402(g) limit and computes the match on the capped deferral; the
   paycheck allocator's ten-year projection (lib/calculations/projections.ts) does not cap it, so the two differ for a
   high election. IRA monthly amounts are capped in neither. (PR 4)

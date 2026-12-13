@@ -17,23 +17,18 @@ import {
   ACCOUNTS_SCREEN,
   CORE_FIELDS,
   CORE_SCREENS,
-  FILING_STATUS,
   MONTHLY_INVESTING,
   NECESSARY_MONTHLY,
   NET_PAY,
   RETIREMENT_AFTER_AGE,
   RETIREMENT_AGE,
   STATE,
-  filingStatusSummary,
   intakeDerivedWrites,
   withOverrides,
 } from '@/lib/fields/shared';
-import type { FieldSpec, FormSpec, ScreenNote, ScreenSpec } from '@/lib/fields/types';
+import type { FieldSpec, FormSpec, ScreenSpec } from '@/lib/fields/types';
 import { formatCurrency } from '@/lib/format';
-import { FILING_STATUS_META } from '@/lib/constants/labels';
 import { monthlyInvestingAuto } from '@/lib/profile/accounts';
-import type { FilingStatus } from '@/lib/profile/types';
-import { filingStatusNote, retirementFilingStatus } from './bindings';
 import {
   ACCUMULATION_RETURN,
   ANNUAL_HEALTHCARE_COST,
@@ -60,37 +55,17 @@ const HOME_STATE = withOverrides(STATE, { placeholder: 'Select your state...' })
 const MUST_PAY = withOverrides(NECESSARY_MONTHLY, { placeholder: '4,000' });
 
 /**
- * O10: the filing status says when the saved one runs as single, whatever
- * the results column shows (none yet, out of date, or a failed run): in full
- * as a note on the open card, and in the collapsed card's summary. A status
- * that runs as-is shows as the shared summary piece ("single").
- */
-const FILING = withOverrides(FILING_STATUS, {
-  summary: (value) => {
-    const status = value as FilingStatus;
-    return retirementFilingStatus(status) === status
-      ? filingStatusSummary(status)
-      : `${FILING_STATUS_META[status].phrase}, run here as single`;
-  },
-});
-
-const FILING_STATUS_NOTE: ScreenNote = {
-  text: (get) => filingStatusNote(get(FILING_STATUS.path) as FilingStatus) ?? undefined,
-};
-
-/**
  * The basics the retirement engine reads: every core fact except take-home
  * pay, which no retirement binding reads (so neither does its relation to
  * gross pay hold results back here).
  */
 const BASICS: readonly FieldSpec[] = CORE_FIELDS.filter((spec) => spec !== NET_PAY).map(
-  (spec) => [HOME_STATE, FILING, MUST_PAY].find((own) => own.path === spec.path) ?? spec
+  (spec) => [HOME_STATE, MUST_PAY].find((own) => own.path === spec.path) ?? spec
 );
 
 const BASICS_SCREENS: readonly ScreenSpec[] = CORE_SCREENS.map((screen) => ({
   ...screen,
   fields: screen.fields.filter((path) => path !== NET_PAY.path),
-  ...(screen.id === 'about' ? { notes: [FILING_STATUS_NOTE] } : {}),
 }));
 
 // The help on the target and Social Security screens stays the intake's,
