@@ -69,7 +69,7 @@ The retirement calculator's Social Security benefit (`retirementIncome.socialSec
 
 ## Paycheck allocator
 
-- **One emergency step.** `calculateEmergencyFundCompletion` (`lib/calculations/optimization.ts`, priority 4, after the employer match and high-interest debt) funds `cash.targetMonths` x necessary expenses (3 by default) and is skipped only when the target is 0 or met. There is no separate one-month step. Known limit: the debt step removes only its extra payment from the money left, so a card's minimum payment can flow on to the emergency step.
+- **One emergency step.** `calculateEmergencyFundCompletion` (`lib/calculations/optimization.ts`, priority 4, after the employer match and high-interest debt) funds `cash.targetMonths` x necessary expenses (3 by default) and is skipped only when the target is 0 or met. There is no separate one-month step. Minimum debt payments belong in must-pay costs (the field's help text), so the debt step before it gives the highest-rate debt over 7% all the money left, capped at that debt's balance less one minimum payment per paycheck, and only what that cap leaves flows on to the emergency step.
 - **Net worth.** `estimateCurrentNetWorth` (`lib/calculations/projections.ts`) = max(0, emergency fund + `preferences.investedBalance` - debts). The paycheck binding fills `investedBalance` from `investedBalance(get)` (every account in effect except emergency-fund accounts, the IRAs included); when the field is absent, the traditional and Roth IRA balances stand in.
 - **Ten-year projection.** Each yearly stream is 12 end-of-month deposits at `monthlyRateOf(r)`; the FI age is n = ln((T - W) x 12 x i / A + 1) / ln(1 + r), with W's own growth left out.
 

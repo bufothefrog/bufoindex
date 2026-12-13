@@ -161,9 +161,6 @@ session that built it, to be confirmed or changed.
 
 ## 3. Known limits
 
-- Debt step: `calculateHighInterestDebt` removes only the extra payment from the money left, so a card's minimum
-  payment stays available and can fund the emergency step (lib/calculations/optimization.ts:208-213). Fixing it moves
-  allocations for every visitor with high-interest debt. (PR 5)
 - Retirement withdrawal tax: the engine takes only single and married filing jointly (`retirementFilingStatus`,
   lib/calculators/retirement/bindings.ts:45; `calculateEffectiveTaxRate`, lib/calculations/retirement.ts:361), so
   married filing separately and head of household run as single, although lib/constants/irs-2026.ts has brackets and
