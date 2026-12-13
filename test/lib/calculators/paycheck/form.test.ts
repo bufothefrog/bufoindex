@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FORMS } from '@/lib/calculators/forms';
-import { retirementBracketRange } from '@/lib/calculators/paycheck/fields';
+import { DEBTS, retirementBracketRange } from '@/lib/calculators/paycheck/fields';
 import {
   CORE_PATHS,
   getIntakeScreens,
@@ -451,6 +451,12 @@ describe('paycheck intake: validation', () => {
     expect(errors).toEqual({ 'debts.0.interestRate': 'Interest rate must be between 0% and 50%.' });
     const fine = { ...row, interestRate: 0.24 };
     expect(validateIntakeScreen('paycheck', screen('debts'), withDebts([fine]))).toEqual({});
+  });
+
+  it('gives the debt row minimum payment one help line: monthly, and inside must-pay costs', () => {
+    // The debt step counts the minimum as already paid from must-pay costs (D-a fix).
+    const minimum = DEBTS.row?.find((spec) => spec.path === 'minimumPayment');
+    expect(minimum?.help).toBe('Per month. Count it in your must-pay costs too.');
   });
 });
 

@@ -23,6 +23,7 @@ import type { PaycheckProfile } from '@/lib/types';
 import { calculateStepStatus } from '@/lib/utils/stepStatusUtils';
 import {
   createBenefitsData,
+  createDebtData,
   createHSABenefits,
   createIRAData,
   createIncomeData,
@@ -254,5 +255,25 @@ describe('ResultsSection', () => {
 
     expect(screen.getByText('Necessary expenses exceed take-home pay')).toBeInTheDocument();
     expect(screen.getByText(/Your necessary expenses are \$600 more than/)).toBeInTheDocument();
+  });
+
+  it('shows the notes banner over the risk note, and one months-on-hand figure on the page', async () => {
+    // A 22% card takes the money left, so the emergency step is not funded and
+    // the no-emergency-fund risk note shows next to the emergency quick action.
+    // 2,000 / 3,000 = 0.667 months: both print 0.6 (rounded down).
+    const profile = createPaycheckProfile({
+      lastUpdated: 0,
+      preferences: createUserPreferences({ currentEmergencyFund: 2000, necessaryExpenses: 3000, riskTolerance: 'moderate' }),
+      debts: [createDebtData({ balance: 5000, interestRate: 0.22, minimumPayment: 150 })],
+    });
+    renderResults(profile);
+
+    expect(
+      screen.getByText('Notes on your inputs alongside the steps above; a note with a modeled cost shows that cost.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('0.6 months')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Deprioritized: Insufficient Emergency Fund'));
+    expect(screen.getByText('$2,000 saved covers 0.6 months of a $3,000/month expense base')).toBeInTheDocument();
+    expect(screen.queryByText(/0\.7 months/)).not.toBeInTheDocument();
   });
 });

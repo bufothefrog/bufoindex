@@ -350,7 +350,15 @@ const DEBT_ROW: readonly FieldSpec[] = [
     precision: 2,
     tier: 'details',
   },
-  { path: 'minimumPayment', kind: 'money', label: 'Minimum payment', placeholder: '200', min: 0, tier: 'details' },
+  {
+    path: 'minimumPayment',
+    kind: 'money',
+    label: 'Minimum payment',
+    placeholder: '200',
+    min: 0,
+    help: 'Per month. Count it in your must-pay costs too.',
+    tier: 'details',
+  },
   { path: 'extraPayment', kind: 'money', label: 'Extra payment (optional)', placeholder: '0', min: 0, tier: 'details' },
   { path: 'taxDeductible', kind: 'boolean', label: 'Interest is tax-deductible', tier: 'details' },
 ];

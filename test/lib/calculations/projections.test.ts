@@ -760,8 +760,12 @@ describe('debtStreamFutureValue: extra debt principal earns the debt rate only u
   })
 
   it('zero cash plus a 24% card (8,000): the payoff no longer compounds at 24% for ten years', () => {
-    // 934.62 per bi-weekly paycheck = 24,300 a year, 2,025 a month; 8,000 / 2,025 = 3.95 months
-    // at 24%, then 7%. Uncapped it was 24,300 a year at 24% for 120 months = 850,235.88.
+    // The 200 minimum is inside must-pay costs, so the debt step takes all the money left:
+    // 1,026.92 per bi-weekly paycheck = 2,550 x 26 - 3,300 x 12 = 26,700 a year, 2,225 a month;
+    // 8,000 / 2,225 = 3.60 months at 24%, then 7%. Nothing is left for the emergency step.
+    // (Before the minimum fix: 934.62 per paycheck = 24,300 a year to the card, worth
+    // 346,666.45, and 92.31 = 2,400 a year to cash at 4%, worth 2,400 x F(4%) =
+    // 2,400 x 12.2246604 = 29,339.18. Uncapped, 24,300 a year at 24% for 120 months was 850,235.88.)
     const writes = [
       { path: 'cash.emergencyFundBalance', value: 0 },
       {
@@ -774,9 +778,13 @@ describe('debtStreamFutureValue: extra debt principal earns the debt rate only u
       engineInputsFor(PAYCHECK_CALCULATOR, { ...profile, provided: [...profile.provided, ...accepted] })
     )
     expect(debtStreamFutureValue(24300, 0.24, 8000)).toBeCloseTo(346666.45, 1)
+    expect(debtStreamFutureValue(26700, 0.24, 8000)).toBeCloseTo(380842.09, 1)
     expect(result.projections.currentPath.tenYear).toBeCloseTo(249394.38, 1)
-    // Optimized 1,090,910.44 before the cap; 1,090,910.44 - 850,235.88 + 346,666.45 = 587,341.00.
-    expect(result.projections.optimizedPath.tenYear).toBeCloseTo(587341.0, 1)
-    expect(result.projections.improvement.tenYear).toBeCloseTo(337946.62, 1)
+    // Optimized 1,090,910.44 before the cap; 1,090,910.44 - 850,235.88 + 346,666.45 = 587,341.00
+    // before the minimum fix. Now the 24,300 debt stream and the 2,400 cash stream are replaced
+    // by one 26,700 debt stream: 587,341.00 - 346,666.45 - 29,339.18 + 380,842.09 = 592,177.46.
+    expect(result.projections.optimizedPath.tenYear).toBeCloseTo(592177.46, 1)
+    // 592,177.46 - 249,394.38 = 342,783.08
+    expect(result.projections.improvement.tenYear).toBeCloseTo(342783.08, 1)
   })
 })

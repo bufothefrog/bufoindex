@@ -1511,8 +1511,9 @@ describe('step statuses', () => {
     const allocation = twoCards.result.allocations.find((a) => a.id === 'high-interest-debt')
     expect(allocation?.account).toBe('High Card (29%)')
     // $6,000 net - $3,000 necessary - $200 fun-money floor = $2,800 available,
-    // capped at the $3,000 balance, less the $90 monthly minimum.
-    expect(allocation?.amount).toBeCloseTo(2710, 6)
+    // already net of the $90 minimum (it is part of must-pay costs); the extra
+    // is min(2,800, 3,000 balance - 90 minimum = 2,910) = 2,800.
+    expect(allocation?.amount).toBeCloseTo(2800, 6)
 
     const step = twoCards.steps.find((s) => s.id === 'high-interest-debt')!
     expect(step.recommendation).toContain('29%')

@@ -215,6 +215,16 @@ export function formatMonths(value: number): string {
   return `${text} ${rounded === 1 ? 'month' : 'months'}`;
 }
 
+/**
+ * Months of emergency cash on hand, rounded down to one decimal and floored at
+ * 0: 0.667 -> 0.6, 0.96 -> 0.9, 1 -> 1. Rounded down so cash short of a full
+ * month never reads as one (0.96 would round to "1 month"). Every figure of
+ * months on hand goes through it, so the figures on a page agree.
+ */
+export function floorMonthsToTenth(months: number): number {
+  return Math.max(0, Math.floor(months * 10) / 10);
+}
+
 /** 2.5 -> "2 years 6 months", 0.25 -> "3 months", anything <= 0 -> "0 years". */
 export function formatYearsAndMonths(decimalYears: number): string {
   if (decimalYears <= 0) return '0 years';

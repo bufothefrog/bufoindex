@@ -19,7 +19,7 @@ import {
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { RetirementConstants } from '@/lib/constants/retirement';
 import { makeGet } from '@/lib/fields/paths';
-import { formatPercent } from '@/lib/format';
+import { floorMonthsToTenth, formatPercent } from '@/lib/format';
 import {
   accountLabel,
   accountLines,
@@ -47,7 +47,7 @@ export interface CashBufferSummary {
   /** Display names of the accounts that hold the emergency fund; [] when the typed balance is used. */
   heldIn: string[];
   necessaryMonthly: number;
-  /** null when necessary expenses are not set (months on hand is undefined). */
+  /** Rounded down to one decimal (floorMonthsToTenth); null when necessary expenses are not set. */
   monthsOnHand: number | null;
   /** The months target the excess is measured against (profile.cash.targetMonths, floored at 0). */
   targetMonths: number;
@@ -83,7 +83,7 @@ export function summarizeCashBuffer(stored: FinancialProfile): CashBufferSummary
     balance,
     heldIn,
     necessaryMonthly,
-    monthsOnHand: necessaryMonthly > 0 ? balance / necessaryMonthly : null,
+    monthsOnHand: necessaryMonthly > 0 ? floorMonthsToTenth(balance / necessaryMonthly) : null,
     targetMonths,
     target,
     excess,
