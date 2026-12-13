@@ -162,8 +162,8 @@ session that built it, to be confirmed or changed.
 ## 3. Known limits
 
 - Only the highest-rate debt over 7% gets the debt step (`calculateHighInterestDebt` runs once); once its balance cap
-  is reached the rest of the money flows on to the emergency step, not to a second high-interest debt
-  (lib/calculations/optimization.ts). (D-a fix)
+  is reached the rest of the money flows on to the later steps (the emergency step first, while it is open), not to
+  a second high-interest debt (lib/calculations/optimization.ts). (D-a fix)
 - The allocator does not read a debt's typed "Extra payment", so the debt step does not say whether it replaces or
   adds to it. Of the calculations only lib/calculations/analysis.ts reads it; the form's debt totals add it to
   "Monthly payments" (components/calculators/renderers/paycheck.tsx). (D-a fix)
