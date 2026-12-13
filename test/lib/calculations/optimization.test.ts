@@ -488,6 +488,8 @@ describe('optimization.ts — paycheck allocation decisions', () => {
       expect(calculateHighInterestDebt(withBalance(0), 1000)).toBeNull()
       // balance 130: extra = min(1000, 130 - 120) = 10
       expect(calculateHighInterestDebt(withBalance(130), 1000)!.amount).toBeCloseTo(10, 9)
+      // balance NaN: max(0, NaN) is NaN, so extra is NaN and the guard gives no step
+      expect(calculateHighInterestDebt(withBalance(NaN), 1000)).toBeNull()
     })
 
     it('returns null with no money left', () => {
@@ -496,6 +498,8 @@ describe('optimization.ts — paycheck allocation decisions', () => {
       })
       // extra = min(0, 4907.69) = 0 -> no step
       expect(calculateHighInterestDebt(profile, 0)).toBeNull()
+      // money left NaN: min(NaN, 4907.69) is NaN -> no step
+      expect(calculateHighInterestDebt(profile, NaN)).toBeNull()
     })
 
     it('never claims annual interest savings above balance x rate', () => {
