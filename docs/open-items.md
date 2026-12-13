@@ -161,6 +161,15 @@ session that built it, to be confirmed or changed.
 
 ## 3. Known limits
 
+- Only the highest-rate debt over 7% gets the debt step (`calculateHighInterestDebt` runs once); once its balance cap
+  is reached the rest of the money flows on to the emergency step, not to a second high-interest debt
+  (lib/calculations/optimization.ts). (D-a fix)
+- The allocator does not read a debt's typed "Extra payment", so the debt step does not say whether it replaces or
+  adds to it. Of the calculations only lib/calculations/analysis.ts reads it; the form's debt totals add it to
+  "Monthly payments" (components/calculators/renderers/paycheck.tsx). (D-a fix)
+- When the debt step takes all the money, the emergency step card still reads "Complete N-month emergency fund" with
+  its "High impact" note and no per-paycheck or transfer amount (lib/utils/stepStatusUtils.ts; the note is in
+  components/paycheck-allocator/FinancialStepCard.tsx). (D-a fix)
 - `contributionParts` caps the 401(k) deferral at the 402(g) limit and computes the match on the capped deferral; the
   paycheck allocator's ten-year projection (lib/calculations/projections.ts) does not cap it, so the two differ for a
   high election. IRA monthly amounts are capped in neither. (PR 4)
