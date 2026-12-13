@@ -417,42 +417,94 @@ describe('optimization.ts — paycheck allocation decisions', () => {
       expect(calculateHighInterestDebt(profile, 1000)).toBeNull()
     })
 
-    it('returns null when available budget does not exceed the per-paycheck minimum payment', () => {
+    it('returns null for a debt at exactly the 7% threshold', () => {
+      const profile = createPaycheckProfile({
+        debts: [createDebtData({ interestRate: 0.07, balance: 20000, minimumPayment: 250 })],
+      })
+      // Only rates above 0.07 count as high-interest; 0.07 itself does not.
+      expect(calculateHighInterestDebt(profile, 1000)).toBeNull()
+    })
+
+    // Minimum payments are part of must-pay costs (the field's help text), and
+    // core.ts takes must-pay costs out before any step runs, so the money the
+    // step receives is already net of the minimum. The step hands out extra
+    // money only: extra = min(available, max(0, balance - minimum per paycheck)).
+
+    it('gives a step equal to the money left when that is below one minimum payment', () => {
       const profile = createPaycheckProfile({
         debts: [createDebtData({ balance: 5000, interestRate: 0.18, minimumPayment: 200 })],
       })
-      // Monthly minimum $200 → per paycheck (bi-weekly) 200 * 12/26 ≈ $92.31.
-      // available 92 ≤ 92.31 → null (no extra payment to recommend)
-      expect(calculateHighInterestDebt(profile, 92)).toBeNull()
-      expect(calculateHighInterestDebt(profile, 50)).toBeNull()
+      // Minimum per paycheck (bi-weekly) = 200 x 12 / 26 = 92.3077.
+      // Balance cap = 5000 - 92.3077 = 4907.69, far above the money left.
+      // available 92 -> extra = min(92, 4907.69) = 92
+      // available 50 -> extra = min(50, 4907.69) = 50
+      // (before this change both returned null: 92 and 50 are not above 92.31)
+      expect(calculateHighInterestDebt(profile, 92)!.amount).toBeCloseTo(92, 9)
+      const small = calculateHighInterestDebt(profile, 50)!
+      expect(small.amount).toBeCloseTo(50, 9)
+      // monthly = 50 x 26 / 12 = 108.3333; annual = 1300
+      expect(small.monthlyEquivalent).toBeCloseTo(108.333333, 5)
+      expect(small.annualEquivalent).toBeCloseTo(1300, 6)
+      // percentage of the factory's 2,250 net paycheck: 50 / 2250 = 0.022222
+      expect(small.percentage).toBeCloseTo(0.0222222, 6)
+      expect(small.implementation).toBe('Pay extra $50 per paycheck toward Credit Card (saves $117/year in interest)')
+      // interest avoided: 108.3333 x 12 x 0.18 x 0.5 = 117.00, under 5000 x 0.18 = 900
     })
 
-    it('records extraPayment as `amount` (above the per-paycheck minimum payment)', () => {
+    it('records the whole money left as the extra payment when the balance is far above it', () => {
       const profile = createPaycheckProfile({
         debts: [createDebtData({ balance: 5000, interestRate: 0.18, minimumPayment: 100 })],
       })
       const result = calculateHighInterestDebt(profile, 500)
-      // Monthly minimum $100 → per paycheck 100 * 12/26 ≈ 46.15 → extra = 500 - 46.15 = 453.85
-      expect(result!.amount).toBeCloseTo(453.85, 2)
+      // Minimum per paycheck = 100 x 12 / 26 = 46.1538; cap = 5000 - 46.1538 = 4953.85
+      // extra = min(500, 4953.85) = 500 (before this change: 500 - 46.15 = 453.85)
+      expect(result!.amount).toBeCloseTo(500, 9)
       expect(result!.taxImpact).toBe(0)
     })
 
-    it('caps recommended payment at the debt balance', () => {
+    it('caps the extra payment so that the minimum plus the extra equal the balance', () => {
       const profile = createPaycheckProfile({
         debts: [createDebtData({ balance: 200, interestRate: 0.18, minimumPayment: 25 })],
       })
-      // available 1000 > balance 200 → recommendedPayment = 200,
-      // extra = 200 - (25 * 12/26 = 11.54) = 188.46
+      // Minimum per paycheck = 25 x 12 / 26 = 11.5385
+      // extra = min(1000, 200 - 11.5385) = 188.46; the minimum (inside must-pay
+      // costs) plus the extra is 11.54 + 188.46 = 200, the balance.
       const result = calculateHighInterestDebt(profile, 1000)
+      expect(result!.amount).toBeCloseTo(200 - (25 * 12) / 26, 9)
       expect(result!.amount).toBeCloseTo(188.46, 2)
+    })
+
+    it('returns null when the balance is at or below one minimum payment per paycheck', () => {
+      // Minimum 260 a month, bi-weekly: 260 x 12 / 26 = 120 per paycheck.
+      const withBalance = (balance: number) =>
+        createPaycheckProfile({
+          debts: [createDebtData({ balance, interestRate: 0.22, minimumPayment: 260 })],
+        })
+      // balance 120: max(0, 120 - 120) = 0 -> no step
+      expect(calculateHighInterestDebt(withBalance(120), 1000)).toBeNull()
+      // balance 100: max(0, 100 - 120) = 0 -> no step
+      expect(calculateHighInterestDebt(withBalance(100), 1000)).toBeNull()
+      // balance 0: nothing left to pay -> no step
+      expect(calculateHighInterestDebt(withBalance(0), 1000)).toBeNull()
+      // balance 130: extra = min(1000, 130 - 120) = 10
+      expect(calculateHighInterestDebt(withBalance(130), 1000)!.amount).toBeCloseTo(10, 9)
+    })
+
+    it('returns null with no money left', () => {
+      const profile = createPaycheckProfile({
+        debts: [createDebtData({ balance: 5000, interestRate: 0.18, minimumPayment: 200 })],
+      })
+      // extra = min(0, 4907.69) = 0 -> no step
+      expect(calculateHighInterestDebt(profile, 0)).toBeNull()
     })
 
     it('never claims annual interest savings above balance x rate', () => {
       // $6,000/month net, one $3,000 balance at 29% (minimum $90/month), with
-      // $2,800 of the paycheck allocatable. The recommended extra payment is
-      // $2,710/month = $32,520/year; the payment-stream formula would claim
-      // $32,520 x 0.29 x 0.5 = $4,715/year of interest "saved" on a $3,000
-      // debt whose full-year interest is only $3,000 x 0.29 = $870.
+      // $2,800 of the paycheck allocatable. The extra payment is
+      // min(2,800, 3,000 - 90 = 2,910) = $2,800/month = $33,600/year; the
+      // payment-stream formula would claim 33,600 x 0.29 x 0.5 = $4,872/year
+      // of interest "saved" on a $3,000 debt whose full-year interest is only
+      // $3,000 x 0.29 = $870.
       const profile = createPaycheckProfile({
         income: createIncomeData({
           gross: 8000,
@@ -468,11 +520,11 @@ describe('optimization.ts — paycheck allocation decisions', () => {
       })
 
       const result = calculateHighInterestDebt(profile, 2800)!
-      expect(result.amount).toBeCloseTo(2710, 2) // 2800 - 90 minimum
+      expect(result.amount).toBeCloseTo(2800, 9)
 
       const fullYearInterest = 3000 * 0.29 // $870
       expect(result.implementation).toContain('saves $870/year')
-      expect(result.implementation).not.toContain('$4,715')
+      expect(result.implementation).not.toContain('$4,872')
       // The reasoning quotes the same capped figure the implementation does
       expect(result.reasoning).toContain('$870')
 
@@ -482,9 +534,10 @@ describe('optimization.ts — paycheck allocation decisions', () => {
     })
 
     it('keeps the 0.5 average-balance correction when it lands under the cap', () => {
-      // $20,000 balance at 18%: full-year interest is $3,600, while the
-      // payment stream is 500/month x 12 x 0.18 x 0.5 = $540 — under the cap,
-      // so the average-balance figure is reported unchanged.
+      // $20,000 balance at 18%: full-year interest is $3,600. With $500 left,
+      // extra = min(500, 20,000 - 100) = 500, and the payment stream is
+      // 500/month x 12 x 0.18 x 0.5 = $540, under the cap, so the
+      // average-balance figure is reported unchanged.
       const profile = createPaycheckProfile({
         income: createIncomeData({
           gross: 8000,
@@ -499,9 +552,8 @@ describe('optimization.ts — paycheck allocation decisions', () => {
         ],
       })
 
-      const result = calculateHighInterestDebt(profile, 600)!
-      expect(result.amount).toBeCloseTo(500, 2) // 600 - 100 minimum
-      // 500 * 12 * 0.18 * 0.5 = 540, well below 20,000 * 0.18 = 3,600
+      const result = calculateHighInterestDebt(profile, 500)!
+      expect(result.amount).toBeCloseTo(500, 9)
       expect(result.implementation).toContain('saves $540/year')
     })
   })

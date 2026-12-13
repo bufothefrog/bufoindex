@@ -204,13 +204,20 @@ export function calculateHighInterestDebt(
   const highestRateDebt = highInterestDebts[0];
 
   const frequency = profile.income.frequency;
-  // Minimum payments are stored monthly; availableAmount is per paycheck
+  // Minimum payments are stored monthly; availableAmount is per paycheck.
+  // Minimum payments belong in must-pay costs (the field's help text), and
+  // core.ts takes must-pay costs out before any step runs, so availableAmount
+  // is already net of this minimum and all of it can go to the extra payment.
+  // The cap keeps the minimum plus the extra at or below the balance, so a
+  // balance at or below one minimum payment per paycheck gives no step.
   const minimumPaymentPerPaycheck = monthlyToPaycheck(highestRateDebt.minimumPayment, frequency);
-  const recommendedPayment = Math.min(availableAmount, highestRateDebt.balance);
+  const extraPayment = Math.min(
+    availableAmount,
+    Math.max(0, highestRateDebt.balance - minimumPaymentPerPaycheck)
+  );
 
-  if (recommendedPayment <= minimumPaymentPerPaycheck) return null;
+  if (!(extraPayment > 0)) return null;
 
-  const extraPayment = recommendedPayment - minimumPaymentPerPaycheck;
   const monthlyEquivalent = paycheckToMonthly(extraPayment, frequency);
   // Average-balance correction: payments reduce balance over the year,
   // so average effective time is ~6 months, not 12

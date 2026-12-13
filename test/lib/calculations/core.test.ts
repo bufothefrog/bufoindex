@@ -765,10 +765,13 @@ describe('the single emergency step on the site default profile', () => {
     expect(result.allocations[0].implementation).toContain('($6,973 more needed)')
   })
 
-  it('E17, zero cash plus a 24% card (8,000, minimum 200): the card first, then the emergency fund', () => {
-    // minimum per paycheck = 200 x 12 / 26 = 92.3077; debt extra = 1026.92 - 92.31 = 934.62;
-    // the emergency step receives the 92.31 the minimum leaves in availableAmount (the known
-    // limit of section 8): 9000 - 92.31 = 8907.69.
+  it('E17, zero cash plus a 24% card (8,000, minimum 200): the card takes all the money left', () => {
+    // The 200 minimum is inside the 3,000 must-pay costs (the field's help text), so
+    // available = 2550 - 3000 / (26/12) - 300 / (26/12) = 2550 - 1384.6154 - 138.4615 = 1026.9231
+    // is already net of it. Minimum per paycheck = 200 x 12 / 26 = 92.3077.
+    // debt extra = min(1026.9231, 8000 - 92.3077 = 7907.69) = 1026.92: the whole amount.
+    // Nothing is left for the emergency step (before this change the debt step took
+    // 1026.92 - 92.31 = 934.62 and the emergency step received the other 92.31).
     const writes: Write[] = [
       { path: 'cash.emergencyFundBalance', value: 0 },
       {
@@ -778,13 +781,71 @@ describe('the single emergency step on the site default profile', () => {
     ]
     const result = defaultWith(writes)
     // formatPercent prints a whole rate without decimals: 'Card (24%)'.
-    expect(result.allocations.map((a) => a.account)).toEqual(['Card (24%)', 'Emergency Fund'])
-    expect(result.allocations[0].amount).toBeCloseTo(1026.923077 - (200 * 12) / 26, 5)
-    expect(result.allocations[0].amount).toBeCloseTo(934.62, 2)
-    expect(result.allocations[1].amount).toBeCloseTo((200 * 12) / 26, 9)
-    expect(result.allocations[1].implementation).toBe(
-      'Save $92 per paycheck toward the 3-month emergency fund ($8,908 more needed)'
-    )
+    expect(result.allocations.map((a) => a.account)).toEqual(['Card (24%)'])
+    expect(result.allocations[0].amount).toBeCloseTo(2550 - (3300 * 12) / 26, 9)
+    expect(result.allocations[0].amount).toBeCloseTo(1026.92, 2)
+    expect(result.allocations.some((a) => a.category === 'emergency_fund')).toBe(false)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+    // The unfunded emergency fund is reported as deprioritized instead.
+    expect(result.skippedItems.map((item) => item.id)).toContain('no-emergency-fund')
+  })
+
+  it('bi-weekly, a 600 card at 22.9% with a 200 minimum: the balance cap sends the rest to the emergency fund', () => {
+    // available = 1026.9231 (as above); minimum per paycheck = 200 x 12 / 26 = 92.3077.
+    // debt extra = min(1026.9231, 600 - 92.3077 = 507.6923) = 507.69
+    // (the minimum inside must-pay costs plus the extra is 92.31 + 507.69 = 600, the balance).
+    // emergency = min(9000 - 2000 = 7000 needed, 1026.9231 - 507.6923 = 519.2308) = 519.23.
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 2000 },
+      {
+        path: 'debts',
+        value: [{ id: 'card', name: 'Card', balance: 600, interestRate: 0.229, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['high-interest-debt', 'emergency-fund-completion'])
+    const [debt, emergency] = result.allocations
+    expect(debt.amount).toBeCloseTo(600 - (200 * 12) / 26, 9)
+    expect(debt.amount).toBeCloseTo(507.69, 2)
+    // monthly = 507.6923 x 26 / 12 = 1100; annual 13,200
+    expect(debt.monthlyEquivalent).toBeCloseTo(1100, 9)
+    expect(debt.annualEquivalent).toBeCloseTo(13200, 9)
+    // interest avoided = min(1100 x 12 x 0.229 x 0.5 = 1511.40, 600 x 0.229 = 137.40) = 137.40
+    expect(debt.implementation).toBe('Pay extra $508 per paycheck toward Card (saves $137/year in interest)')
+    expect(emergency.amount).toBeCloseTo(2550 - (3300 * 12) / 26 - (600 - (200 * 12) / 26), 9)
+    expect(emergency.amount).toBeCloseTo(519.23, 2)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+  })
+
+  it('bi-weekly, a 6,500 card at 22.9% with a 200 minimum and 2,000 of cash: the debt step takes all 1,026.92', () => {
+    // available = 1026.9231; debt extra = min(1026.9231, 6500 - 92.3077 = 6407.69) = 1026.92.
+    // The emergency step gets nothing (before this change: debt 934.62, emergency 92.31).
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 2000 },
+      {
+        path: 'debts',
+        value: [{ id: 'card', name: 'Card', balance: 6500, interestRate: 0.229, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['high-interest-debt'])
+    expect(result.allocations[0].amount).toBeCloseTo(1026.923077, 5)
+    expect(result.remainingAmount).toBeCloseTo(0, 9)
+  })
+
+  it('a debt at or under the 7% line leaves the order as it was: no debt step, the emergency fund takes it all', () => {
+    // A 7% loan with a 200 minimum is not high-interest, so the money left, 1026.92, goes to
+    // the emergency step: min(9000 - 0, 1026.92) = 1026.92.
+    const writes: Write[] = [
+      { path: 'cash.emergencyFundBalance', value: 0 },
+      {
+        path: 'debts',
+        value: [{ id: 'loan', name: 'Loan', balance: 8000, interestRate: 0.07, minimumPayment: 200, extraPayment: 0, taxDeductible: false }],
+      },
+    ]
+    const result = defaultWith(writes)
+    expect(result.allocations.map((a) => a.id)).toEqual(['emergency-fund-completion'])
+    expect(result.allocations[0].amount).toBeCloseTo(1026.923077, 5)
   })
 
   it('below one month with a 6-month target: the one step can take everything the later steps used to get', () => {
