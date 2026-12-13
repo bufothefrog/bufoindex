@@ -96,9 +96,7 @@ export const ResultsSection = React.memo(function ResultsSection({ result, input
           </div>
 
           <StatusAlert tone="caution" icon={AlertTriangle} title="Items this allocation deprioritized">
-            Based on your inputs, these items ranked below the allocations above on
-            expected after-tax return. Each note shows the opportunity cost so you can
-            weigh it against your own risk preferences.
+            Notes on your inputs alongside the steps above; a note with a modeled cost shows that cost.
           </StatusAlert>
 
           {visibleSkippedItems.map((skippedItem) => (
