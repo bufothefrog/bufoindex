@@ -194,6 +194,15 @@ describe('identifySkippedOptimizations', () => {
       expect(item!.reason).toContain('0.0 months')
     })
 
+    it('prints months on hand rounded down, the same figure as the quick action', () => {
+      // 2,000 / 3,000 = 0.667 months; floorMonthsToTenth gives 0.6 (rounding gave 0.7).
+      const profile = createPaycheckProfile({
+        preferences: createUserPreferences({ currentEmergencyFund: 2000, necessaryExpenses: 3000 }),
+      })
+      const item = findItem(identifySkippedOptimizations(profile), 'no-emergency-fund')
+      expect(item!.reason).toBe('$2,000 saved covers 0.6 months of a $3,000/month expense base')
+    })
+
     it('claims no months-of-coverage figure when there is no expense base', () => {
       // Regression: necessaryExpenses = 0 divided by zero and printed the result,
       // producing "You have $1,500 (Infinity months) but target 3 months".
@@ -233,8 +242,8 @@ describe('identifySkippedOptimizations', () => {
       expect(item).toBeDefined()
       expectNoDollarFraming(item!)
       expect(item!.education).toContain('at or above')
-      // the months figure is still real and still quoted: 50,000 / 3,000 = 16.7
-      expect(item!.reason).toContain('16.7 months')
+      // the months figure is still real and still quoted: 50,000 / 3,000 = 16.67, rounded down to 16.6
+      expect(item!.reason).toContain('16.6 months')
     })
 
     it('reports no opportunity cost at exactly the 7% market assumption', () => {

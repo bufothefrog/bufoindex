@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  floorMonthsToTenth,
   formatCount,
   formatCurrency,
   formatMonths,
@@ -179,6 +180,19 @@ describe('formatMonths', () => {
     [-1, '-1 months'],
   ])('formatMonths(%s) -> %s', (value, expected) => {
     expect(formatMonths(value)).toBe(expected);
+  });
+});
+
+describe('floorMonthsToTenth', () => {
+  it.each([
+    [2000 / 3000, 0.6],
+    [0.667, 0.6],
+    [0.96, 0.9],
+    [1.0, 1.0],
+    [0, 0],
+    [-0.5, 0],
+  ])('floorMonthsToTenth(%s) -> %s', (value, expected) => {
+    expect(floorMonthsToTenth(value)).toBe(expected);
   });
 });
 

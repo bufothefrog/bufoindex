@@ -1,5 +1,5 @@
 import { AllocationItem, PaycheckProfile, SkippedItem } from '../types';
-import { formatCurrency, formatPercent } from '@/lib/format';
+import { floorMonthsToTenth, formatCurrency, formatPercent } from '@/lib/format';
 import { calculateOpportunityCost } from './core';
 import { calculateIncomeTaxRate } from '../utils';
 import { monthlyRateOf } from './contributionSchedule';
@@ -130,7 +130,7 @@ function analyzeEmergencyFund(profile: PaycheckProfile, emergencyStepFunded = fa
       reason:
         monthsCovered === null
           ? `You have ${formatCurrency(currentEmergencyFund)} saved and $0 of monthly necessary expenses recorded, so months of coverage cannot be computed`
-          : `You have ${formatCurrency(currentEmergencyFund)} (${monthsCovered.toFixed(1)} months) but target ${targetMonths} months`,
+          : `You have ${formatCurrency(currentEmergencyFund)} (${floorMonthsToTenth(monthsCovered).toFixed(1)} months) but target ${targetMonths} months`,
       opportunityCost: {
         monthly: cost.monthly,
         annual: cost.annual,
@@ -208,7 +208,7 @@ function analyzeEmergencyFund(profile: PaycheckProfile, emergencyStepFunded = fa
     return {
       id: 'no-emergency-fund',
       item: 'Insufficient Emergency Fund',
-      reason: `${formatCurrency(currentEmergencyFund)} saved covers ${monthsCovered.toFixed(1)} months of a ${formatCurrency(monthlyExpenses)}/month expense base`,
+      reason: `${formatCurrency(currentEmergencyFund)} saved covers ${floorMonthsToTenth(monthsCovered).toFixed(1)} months of a ${formatCurrency(monthlyExpenses)}/month expense base`,
       opportunityCost: {
         monthly: 0,
         annual: 0,

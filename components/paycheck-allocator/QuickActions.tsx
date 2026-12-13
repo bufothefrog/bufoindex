@@ -24,7 +24,7 @@ import { limitHsa, limitIra } from '@/lib/calculations/contributionLimits';
 import { PAYCHECK_FORM } from '@/lib/calculators/paycheck/form';
 import { PAY_FREQUENCY_META } from '@/lib/constants/frequency';
 import { TONE_BORDER, TONE_SURFACE, TONE_TEXT, type Tone } from '@/lib/design-system/tone';
-import { formatCurrency, formatMonths, formatPercent } from '@/lib/format';
+import { floorMonthsToTenth, formatCurrency, formatMonths, formatPercent } from '@/lib/format';
 import { PaycheckProfile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { highestRateHighInterestDebt } from '@/lib/utils/stepStatusUtils';
@@ -156,11 +156,11 @@ function generateQuickActions(profile: PaycheckProfile): QuickAction[] {
   }
 
   // Emergency fund under one month of expenses (important). The figure is
-  // the months on hand, rounded down so it never reads as a full month; the
-  // one-month line describes cash on hand; it is not a target.
+  // the months on hand, rounded down (floorMonthsToTenth) so it never reads as
+  // a full month; the one-month line describes cash on hand; it is not a target.
   const { currentEmergencyFund, necessaryExpenses } = profile.preferences;
   if (currentEmergencyFund < necessaryExpenses) {
-    const monthsOnHand = Math.max(0, Math.floor((currentEmergencyFund / necessaryExpenses) * 10) / 10);
+    const monthsOnHand = floorMonthsToTenth(currentEmergencyFund / necessaryExpenses);
     actions.push({
       id: 'emergency-fund',
       title: 'Emergency Fund Below One Month of Expenses',
