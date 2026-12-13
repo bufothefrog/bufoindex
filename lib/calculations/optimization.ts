@@ -5,7 +5,7 @@ import {
 } from '../types';
 import { CONTRIBUTION_LIMITS_2026, ROTH_IRA_PHASEOUT_2026, TOTAL_415C_BY_AGE } from '../constants/irs-2026';
 import { calculateIncomeTaxRate, calculateHSATaxRate } from '../utils';
-import { formatCurrency, formatPercent } from '@/lib/format';
+import { floorMonthsToTenth, formatCurrency, formatPercent } from '@/lib/format';
 import { paycheckToMonthly, monthlyToPaycheck } from './core';
 
 /**
@@ -106,7 +106,7 @@ export function calculateEmergencyFundCompletion(
     amount: actualAllocation, // Per-paycheck amount
     percentage: actualAllocation / profile.income.netPaycheck,
     priority: ALLOCATION_PRIORITY.emergencyFundCompletion,
-    reasoning: `Builds cash from ${currentMonths.toFixed(1)} to ${targetMonths} months of necessary expenses, held at ${apyLabel} APY.`,
+    reasoning: `Builds cash from ${floorMonthsToTenth(currentMonths).toFixed(1)} to ${targetMonths} months of necessary expenses, held at ${apyLabel} APY.`,
     taxImpact: 0,
     category: 'emergency_fund',
     monthlyEquivalent,

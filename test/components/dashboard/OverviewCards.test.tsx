@@ -132,7 +132,7 @@ describe('PaycheckCard', () => {
     [
       'basics',
       'Take-home $2,600 per bi-weekly paycheck: $1,385 necessary expenses, $138 fun money (the minimum), and $1,077 to allocate.',
-      [['Emergency FundBuilds cash from 1.7 to 3 months of necessary expenses, held at 4.0% APY.', '$1,077']],
+      [['Emergency FundBuilds cash from 1.6 to 3 months of necessary expenses, held at 4.0% APY.', '$1,077']],
     ],
     [
       'example',
@@ -221,7 +221,7 @@ describe('CashBufferCard', () => {
   it.each<[ProfileName, [string, string][], string]>([
     [
       'basics',
-      [['Emergency fund', '$5,000Earning 4% APY'], ['Months on hand', '1.7 monthsAt $3,000/mo necessary expenses'],
+      [['Emergency fund', '$5,000Earning 4% APY'], ['Months on hand', '1.6 monthsAt $3,000/mo necessary expenses'],
         ['Target', '$9,0003 months of necessary expenses']],
       'The fund is $4,000 below the 3 months target.',
     ],

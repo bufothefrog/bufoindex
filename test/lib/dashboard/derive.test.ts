@@ -84,7 +84,7 @@ describe('summarizeCashBuffer', () => {
     const cash = summarizeCashBuffer(profileWith());
     expect(cash.balance).toBe(5000);
     expect(cash.necessaryMonthly).toBe(3000);
-    expect(cash.monthsOnHand).toBeCloseTo(5 / 3, 12);
+    expect(cash.monthsOnHand).toBe(1.6); // 5,000 / 3,000 = 1.667, rounded down
     expect(cash.targetMonths).toBe(3);
     expect(cash.target).toBe(9000);
     expect(cash).not.toHaveProperty('presets');
@@ -103,7 +103,7 @@ describe('summarizeCashBuffer', () => {
         cash: { emergencyFundBalance: 30000, emergencyFundApy: 0.04, targetMonths: 3 },
       })
     );
-    expect(cash.monthsOnHand).toBeCloseTo(30000 / 4200, 12);
+    expect(cash.monthsOnHand).toBe(7.1); // 30,000 / 4,200 = 7.14, rounded down
     expect(cash.target).toBe(12600);
     expect(cash.excess).toBe(17400);
     expect(cash.shortfall).toBe(0);
