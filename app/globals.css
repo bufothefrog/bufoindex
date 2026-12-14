@@ -59,6 +59,8 @@
       text-figure  24px  secondary result figures
       text-result  44px  the result figure (34px below sm: text-result-sm)
       text-title   40px  page title (34px below sm: text-title-sm)
+      text-tile    19px  home question tiles
+      text-display 56px  the home headline
   */
   --text-badge: 0.6875rem;
   --text-badge--line-height: 1;
@@ -82,6 +84,10 @@
   --text-title-sm--line-height: 1.08;
   --text-title: 2.5rem;
   --text-title--line-height: 1.08;
+  --text-tile: 1.1875rem;
+  --text-tile--line-height: 1.5;
+  --text-display: 3.5rem;
+  --text-display--line-height: 1.08;
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -132,7 +138,7 @@
   --color-highlight: hsl(var(--highlight));
   --color-highlight-foreground: hsl(var(--highlight-foreground));
 
-  /* shadow-hard: reserved for flow steps and the primary button. */
+  /* shadow-hard: reserved for flow steps, the primary button and the home tiles. */
   --shadow-hard: 4px 4px 0 0 hsl(var(--ink));
 
   --color-success: hsl(var(--success));

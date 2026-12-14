@@ -17,7 +17,7 @@ import {
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['badge', 'chip', 'math', 'row', 'body', 'step', 'figure', 'result-sm', 'result', 'title-sm', 'title'],
+      text: ['badge', 'chip', 'math', 'row', 'body', 'step', 'figure', 'result-sm', 'result', 'title-sm', 'title', 'tile', 'display'],
       shadow: ['hard'],
     },
   },
