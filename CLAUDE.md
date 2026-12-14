@@ -33,6 +33,8 @@ components/
                          #   layouts/ (CalculatorLayout, ResponsiveGrid)
   fields/                # FieldSpec renderers: FieldInput, FieldSection(s), FieldList,
                          #   ChoiceGroup, NullableField, ScreenNotes, SectionToggle
+  flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
+                         #   MathPanel, ShowMathToggle, InfoPeek, CheckIt (props only)
   calculators/shared/    # CalculatorPage (the one calculator shell), StatusAlert,
                          #   ExpandableListCard
   calculators/renderers/ # Per-calculator custom field renderers and intake hooks
@@ -88,9 +90,14 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 2. **Fields** - `@/components/fields`: any profile field renders from its FieldSpec through `FieldInput` / `FieldSections`; don't hand-build a form input a spec can describe.
 3. **Specialized inputs** - `@/components/shared/inputs/*`.
 4. **Results** - `@/components/ui/results` (tones from `@/lib/design-system/tone`), `StatusAlert`, `ExpandableListCard`; `DENSE_CARD_CLASSES` from `@/components/ui/cards/density` for result cards.
-5. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
-6. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`.
-7. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
+5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `CheckIt`. They take what to show as props and compute nothing.
+6. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
+7. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`, `ShowMathToggle`.
+8. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
+
+### Marigold
+
+The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps and the primary button; cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-figure`, `text-result`, `text-title`) is documented in `app/globals.css`; `cn` knows it. Calculator pages move to `components/flow/` one PR at a time.
 
 ### Theming - non-negotiable
 
@@ -101,12 +108,14 @@ Use semantic Tailwind classes; never hardcode colors.
 "bg-primary text-primary-foreground"
 "text-muted-foreground"
 "border-border bg-background"
-"bg-sage-600 text-white"   // sage-* is the brand scale (sage-50 to sage-900, light/dark variants)
+"bg-highlight text-highlight-foreground border-2 border-ink"
 
 // Wrong - these break dark mode
 "bg-blue-500 text-white"
 "text-gray-600"
 ```
+
+The fixed `sage-*` scale is legacy from the previous identity: don't use it in new code; it is removed page by page as each page is rebuilt.
 
 Tailwind 4 is configured via `@tailwindcss/postcss`; theme tokens live in `app/globals.css` (`@theme`) - there is no `tailwind.config.js`.
 
