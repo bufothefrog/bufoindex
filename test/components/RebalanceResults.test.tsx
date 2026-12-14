@@ -231,8 +231,8 @@ describe('PlacementAdviceCard', () => {
 
     expect(screen.getByRole('heading', { name: 'Tax-Efficient Placement' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'BND (Bonds, in taxable) \u2192 consider moving to tax-deferred.Bonds generate ordinary-income distributions \u2014 shelter them in a tax-deferred account.',
-      '\u2014 (REITs, in taxable) \u2192 consider moving to tax-deferred.REIT dividends are taxed as ordinary income \u2014 shelter them in a tax-deferred account.',
+      'BND (Bonds, in taxable) \u2192 consider moving to tax-deferred.Bonds generate ordinary-income distributions; shelter them in a tax-deferred account.',
+      '\u2014 (REITs, in taxable) \u2192 consider moving to tax-deferred.REIT dividends are taxed as ordinary income; shelter them in a tax-deferred account.',
     ]);
   });
 
