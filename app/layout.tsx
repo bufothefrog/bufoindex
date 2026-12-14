@@ -1,10 +1,20 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { IBM_Plex_Mono, Instrument_Sans } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { UtilityBar } from '@/components/shared/UtilityBar'
 
-const inter = Inter({ subsets: ['latin'] })
+// The variables feed --font-sans and --font-mono in app/globals.css.
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  variable: '--font-instrument-sans',
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-plex-mono',
+})
 
 // Applies the persisted theme (same localStorage key as contexts/ThemeContext.tsx)
 // before first paint so dark-preference users don't get a white flash.
@@ -34,8 +44,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang="en" className={`${instrumentSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <body className="font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <a
           href="#main-content"
