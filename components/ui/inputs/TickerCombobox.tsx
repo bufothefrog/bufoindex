@@ -26,6 +26,12 @@ interface TickerComboboxProps {
   id?: string;
   testId?: string;
   placeholder?: string;
+  /** The input's accessible name when no <label> points at it. */
+  ariaLabel?: string;
+  /** Classes for the input, merged last (a page's own field look). */
+  inputClassName?: string;
+  /** Classes for the highlighted option, in place of the default fill. */
+  highlightClassName?: string;
 }
 
 /**
@@ -47,6 +53,9 @@ export function TickerCombobox({
   id,
   testId,
   placeholder = 'VTI',
+  ariaLabel,
+  inputClassName,
+  highlightClassName = 'bg-sage-100 text-sage-800 dark:bg-sage-700/40 dark:text-sage-100',
 }: TickerComboboxProps) {
   const generatedId = useId();
   const inputId = id ?? `ticker-combobox-${generatedId}`;
@@ -164,6 +173,7 @@ export function TickerCombobox({
         id={inputId}
         type="text"
         role="combobox"
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-controls={listboxId}
         aria-autocomplete="list"
@@ -203,6 +213,7 @@ export function TickerCombobox({
           'focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring',
           'border-input hover:border-ring/50',
           'h-10 pl-3 pr-3 uppercase font-mono tabular-nums',
+          inputClassName,
         )}
       />
       {open && filtered.length > 0 && (
@@ -233,9 +244,7 @@ export function TickerCombobox({
               className={cn(
                 'flex items-center justify-between px-3 py-1.5 cursor-pointer',
                 'font-mono tabular-nums',
-                idx === highlighted
-                  ? 'bg-sage-100 text-sage-800 dark:bg-sage-700/40 dark:text-sage-100'
-                  : 'text-foreground',
+                idx === highlighted ? highlightClassName : 'text-foreground',
               )}
             >
               <span>{opt.ticker}</span>

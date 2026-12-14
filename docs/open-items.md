@@ -135,7 +135,7 @@ session that built it, to be confirmed or changed.
 
 - Retirement chart captions sit below each chart (a figcaption) rather than above right, and the retirement page
   header shows two tiles (withdrawal rate, scenario count) rather than the full headline
-  (app/tools/retirement-calculator/components/ResultsSection.tsx:62). Not an owner decision. (rebuild 3 and 5)
+  (app/(legacy)/tools/retirement-calculator/components/ResultsSection.tsx:62). Not an owner decision. (rebuild 3 and 5)
 - Leverage input cards start collapsed to their summary line at every width, phones included. Not an owner decision.
   (PR 6, Q1)
 - Leverage "Model and caveats" is set in two text columns on desktop. Not an owner decision. (PR 6, Q2)
@@ -175,9 +175,6 @@ session that built it, to be confirmed or changed.
   high election. IRA monthly amounts are capped in neither. (PR 4)
 - An account with a typed balance above 0 and holdings worth 0 counts the typed balance in the invested total but goes
   to the rebalancer with a value of 0. (PR 4)
-- The rebalancer's "New cash this month" card renders open; collapsing it needs a calculator-page affordance that does
-  not exist. When no account can take new cash it stays and reads "No account can take new cash."
-  (components/calculators/renderers/portfolio.tsx:141). (PR 4)
 - The holdings editor has no per-account target column; targets are portfolio-wide. (PR 4)
 - A version 2 profile that typed the emergency fund and also held it in a brokerage account keeps that double count
   after migration: the account migrates as an ordinary brokerage row, so the emergency fund and the invested total
@@ -205,7 +202,7 @@ session that built it, to be confirmed or changed.
   which fields share its screen. (PR 1)
 - The header is tight at 320 px. Not re-checked. (PR 1)
 - The /demo ChartTooltipCard sample has no dollar-mode suffix, unlike the production chart tooltip
-  (app/demo/sections/ChartsSection.tsx:46-55). (PR 1)
+  (app/(legacy)/demo/sections/ChartsSection.tsx:46-55). (PR 1)
 - Test gaps found by mutation that no test catches: the 1.25 enhanced-lifestyle multiplier
   (lib/calculations/retirement.ts:657), the 0.90 multiplier of the on-track conservative scenario
   (lib/calculations/retirement.ts:767), and the `Math.max` in `fiYearsEarlier` (lib/calculations/projections.ts:215).
@@ -242,16 +239,14 @@ H6, H8, W12, and the typography plugin of W10) are left out, and so is what this
 headers, /demo noindex).
 
 - W1: /start is the one dynamic route, only because it awaits `searchParams` for `?next`
-  (app/start/page.tsx:22-25).
+  (app/(legacy)/start/page.tsx:22-25).
 - W2 (rest): beyond the baseline headers, there is no script-src or style-src content security policy, no HSTS
   header from the app and no Cross-Origin-Opener-Policy; whether Vercel adds HSTS is unverified.
 - W3: `compiler.removeConsole` strips every console call in production, error and warn included (next.config.js);
-  app/error.tsx does not log the error it receives; there is no app/global-error.tsx.
+  app/(legacy)/error.tsx (re-exported as app/(site)/error.tsx) does not log the error it receives; there is no app/global-error.tsx.
 - W4: no real-user measurement (no Speed Insights, no web-vitals reporting); adding it touches the privacy copy, so it
   is the owner's call.
-- W5: the formula side-effect import and the eager ContinueProfileCard are gone, but app/page.tsx still imports
-  lib/constants/intake.ts, which imports the calculator forms; whether engine code still reaches the landing page was
-  not re-measured.
+- W5: resolved by the home rebuild: app/(site)/page.tsx imports only the calculator registry (names, paths, disclaimers), not lib/constants/intake.ts or the calculator forms.
 - W6: the Radix slider ships with every PercentInput (components/ui/inputs/PercentInput.tsx:9), and /start/choose loads
   the whole Wizard because LearnChooser imports `isCoreReady` from it (components/guided/LearnChooser.tsx:21).
 - W7 (rest): light `--muted-foreground` is unchanged at 46.9% lightness (app/globals.css:110) and dark mode has no
@@ -263,7 +258,7 @@ headers, /demo noindex).
 - W10 (rest): Tailwind still scans docs and tests (no `@source not` in app/globals.css).
 - W13: the leverage engine still sorts every month's values for its bands (lib/calculations/leverageComparison.ts:
   289, 295); bands only at the plotted months, or quickselect, would cut engine time with the same output.
-- W14: the Greek sigma in the leverage results (app/tools/leverage-comparison/components/LeverageResults.tsx:257)
+- W14: the Greek sigma in the leverage results (app/(legacy)/tools/leverage-comparison/components/LeverageResults.tsx:257)
   makes the page download the Inter Greek subset late.
 - W15: Recharts' Redux DevTools hook stays on in production (no `Global.devToolsEnabled = false`), and
   next.config.js does not set `agentRules: false`.

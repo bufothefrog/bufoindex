@@ -7,7 +7,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // Yellow fill so the ink shadow reads against it; pressing moves it into the shadow.
+        default:
+          "border-2 border-ink bg-highlight text-highlight-foreground shadow-hard hover:bg-highlight/90 active:shadow-none motion-safe:transition-[color,background-color,box-shadow,transform] motion-safe:active:translate-x-1 motion-safe:active:translate-y-1",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:

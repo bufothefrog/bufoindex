@@ -33,6 +33,8 @@ interface SelectInputProps {
    * text-base label).
    */
   size?: SelectInputSize;
+  /** Classes for the select itself, merged last (a page's own field look). */
+  selectClassName?: string;
 }
 
 export type SelectInputSize = InputSize;
@@ -58,6 +60,7 @@ export function SelectInput({
   disabled = false,
   ariaLabel,
   size = 'md',
+  selectClassName,
 }: SelectInputProps) {
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onChange(e.target.value);
@@ -98,7 +101,8 @@ export function SelectInput({
             "appearance-none pr-10", // Remove default arrow, add padding for custom arrow
             // Nothing chosen: the placeholder shows muted, like an input's placeholder.
             showsPlaceholder && "text-muted-foreground",
-            error && "border-destructive focus-visible:ring-destructive"
+            error && "border-destructive focus-visible:ring-destructive",
+            selectClassName
           )}
         >
           {placeholder && (

@@ -36,10 +36,10 @@ export interface PlacementSuggestion {
  */
 const REASONS: Partial<Record<AssetClass, Partial<Record<AccountType, string>>>> = {
   'bonds': {
-    'tax-deferred': 'Bonds generate ordinary-income distributions — shelter them in a tax-deferred account.',
+    'tax-deferred': 'Bonds generate ordinary-income distributions; shelter them in a tax-deferred account.',
   },
   'reits': {
-    'tax-deferred': 'REIT dividends are taxed as ordinary income — shelter them in a tax-deferred account.',
+    'tax-deferred': 'REIT dividends are taxed as ordinary income; shelter them in a tax-deferred account.',
   },
   'us-stock': {
     'tax-free': 'US stocks grow best in a tax-free account where qualified gains and growth are untaxed.',

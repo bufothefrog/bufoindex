@@ -7,7 +7,7 @@ import {
   savingsRateLabelPositions,
   savingsRateMarkers,
   type SavingsRateMarkerInputs,
-} from '@/app/tools/retirement-calculator/components/savingsRateMarkers';
+} from '@/app/(legacy)/tools/retirement-calculator/components/savingsRateMarkers';
 
 // Zero return keeps the curve hand-computable: the required balance is
 // target / 4% = $1,000,000, and with no starting balance the level monthly

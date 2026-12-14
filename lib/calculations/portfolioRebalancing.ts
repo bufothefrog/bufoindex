@@ -275,6 +275,145 @@ export interface RebalanceResultV2 {
 
   classDrift: ClassDrift[];
   mode: RebalanceMode;
+  /** The numbers this run used, in the order it used them. */
+  trace: RebalanceTrace;
+}
+
+// ----------------------------------------------------------------------------
+// Trace: the engine's own intermediate numbers, recorded as it runs so a page
+// can print the math without recomputing it. Plain data, serializable.
+// ----------------------------------------------------------------------------
+
+/** One asset class's gap, as the sell phase first evaluates it. */
+export interface RebalanceTraceClassGap {
+  assetClass: AssetClass;
+  /** Target as a decimal (0 when the group sets none; such a class is never traded). */
+  targetFraction: number;
+  /** targetFraction × the group's combined total at that moment. */
+  targetDollars: number;
+  /** Dollars of this class held in the group at that moment. */
+  held: number;
+  /** targetDollars − held: positive = short (underweight), negative = over. */
+  gap: number;
+}
+
+/** One sale, captured as the engine made it. */
+export interface RebalanceTraceSell {
+  phase: 'sell';
+  /** The rebalancing group (null = portfolio-wide). */
+  groupId: string | null;
+  accountId: string;
+  holdingId: string;
+  ticker: string;
+  assetClass: AssetClass;
+  accountType: AccountType;
+  /** The class's overweight dollars just before this sale. */
+  overweight: number;
+  price: number;
+  /** overweight / price, before any cap or rounding. */
+  rawShares: number;
+  /** Shares of this holding available to sell. */
+  sharesHeld: number;
+  /** True when sharesHeld < rawShares, so the sale was capped at sharesHeld. */
+  cappedByHolding: boolean;
+  /** min(rawShares, sharesHeld), rounded down per the trace's mode. */
+  shares: number;
+  /** shares × price. */
+  proceeds: number;
+  /** True when the proceeds counted toward taxEventDollars. */
+  taxable: boolean;
+  /** Cash in this account before and after the proceeds landed. */
+  cashBefore: number;
+  cashAfter: number;
+}
+
+/** One purchase, captured as the engine made it. */
+export interface RebalanceTraceBuy {
+  phase: 'buy';
+  /** The rebalancing group (null = portfolio-wide). */
+  groupId: string | null;
+  accountId: string;
+  holdingId: string;
+  ticker: string;
+  assetClass: AssetClass;
+  accountType: AccountType;
+  /** True when the engine opened this zero-share position so the account's cash could buy the class. */
+  openedPosition: boolean;
+  /** Cash in this account just before the buy. */
+  cashBefore: number;
+  /** The class's remaining shortfall in dollars just before the buy. */
+  shortfall: number;
+  price: number;
+  /** cashBefore / price. */
+  sharesByCash: number;
+  /** shortfall / price. */
+  sharesByShortfall: number;
+  /** min(sharesByCash, sharesByShortfall), before rounding. */
+  rawShares: number;
+  /** rawShares rounded down per the trace's mode. */
+  shares: number;
+  /** shares × price. */
+  cost: number;
+  /** cashBefore − cost. */
+  cashAfter: number;
+}
+
+export type RebalanceTraceStep = RebalanceTraceSell | RebalanceTraceBuy;
+
+/**
+ * One rebalancing group: portfolio-wide in single and multi-shared mode, one
+ * per account in multi-unique.
+ */
+export interface RebalanceTraceGroup {
+  /** null = portfolio-wide; otherwise the account id. */
+  groupId: string | null;
+  /** Securities value in the group before any trade. */
+  valueHeld: number;
+  /** Cash (deposits) in the group's accounts before any trade. */
+  newCash: number;
+  /** The total the targets apply to, as the engine computed it. */
+  combinedTotal: number;
+  /** One row per class, in the engine's iteration order. */
+  classes: RebalanceTraceClassGap[];
+  /** Every trade in this group, in engine order: the sell phase, then the buy phase. */
+  steps: RebalanceTraceStep[];
+}
+
+/** Cash left in one account at the end. */
+export interface RebalanceTraceAccountEnd {
+  accountId: string;
+  deposit: number;
+  /** Equals that account's depositLeftover. */
+  cashLeft: number;
+}
+
+/** One class's position after the trades. */
+export interface RebalanceTraceClassAfter {
+  assetClass: AssetClass;
+  targetFraction: number;
+  /** Dollars held after the trades. */
+  dollars: number;
+  /** dollars / the group's investedTotal (0 when that total is 0). */
+  fraction: number;
+}
+
+/** A group's allocation after the trades, over invested value only (leftover cash excluded). */
+export interface RebalanceTraceGroupAfter {
+  groupId: string | null;
+  /** The invested total the fractions divide by. */
+  investedTotal: number;
+  classes: RebalanceTraceClassAfter[];
+}
+
+export interface RebalanceTrace {
+  /** The rounding that applied to every share count. */
+  mode: RebalanceMode;
+  /** Decimal places shares are floored to: 0 in 'whole', 4 in 'fractional'. */
+  shareDecimals: number;
+  /** One pass: per group, a sell phase then a buy phase. There is no leftover-cash fill step. */
+  groups: RebalanceTraceGroup[];
+  accountsEnd: RebalanceTraceAccountEnd[];
+  after: RebalanceTraceGroupAfter[];
 }
 
 // ----------------------------------------------------------------------------
@@ -344,6 +483,8 @@ function runRebalancePass(
   accountOrderForBuy: (cls: AssetClass) => string[],
   accountOrderForSell: (cls: AssetClass) => string[],
   groupKey: (accountId: string) => string | null,
+  // Receives one entry per group, filled as the pass runs.
+  traceGroups: RebalanceTraceGroup[],
   // When set (multi-shared), returns a zero-share holding to open so an
   // account with cash but no holding of an underweight class can still buy.
   openPosition?: (accountId: string, cls: AssetClass) => WorkingHolding | null,
@@ -385,17 +526,38 @@ function runRebalancePass(
       ...targets.keys(),
     ]);
 
+    const traceGroup: RebalanceTraceGroup = {
+      groupId: gk,
+      valueHeld: sumBy(holdings, h => h.shares * h.price),
+      newCash: sumBy(Array.from(accountsInGroup), a => cashByAccount.get(a) ?? 0),
+      combinedTotal: groupValue(),
+      classes: [],
+      steps: [],
+    };
+    traceGroups.push(traceGroup);
+    const traceClass = (cls: AssetClass, target: number, combined: number, held: number) => {
+      const targetDollars = target * combined;
+      traceGroup.classes.push({
+        assetClass: cls, targetFraction: target, targetDollars, held, gap: targetDollars - held,
+      });
+    };
+
     // Sell phase: handle overweight classes
     for (const cls of classesInGroup) {
       const target = targets.get(cls) ?? 0;
-      if (target <= 0) continue;
       const classHoldings = holdings.filter(h => h.assetClass === cls);
-      if (classHoldings.length === 0) continue;
+      if (target <= 0 || classHoldings.length === 0) {
+        // Not evaluated for selling; recorded for the trace only.
+        traceClass(cls, target, groupValue(), sumBy(classHoldings, h => h.shares * h.price));
+        continue;
+      }
 
       const currentValue = () => sumBy(classHoldings, h => h.shares * h.price);
       const combinedNow = groupValue();
       const targetValue = target * combinedNow;
-      let deficit = targetValue - currentValue(); // negative = overweight
+      const heldNow = currentValue();
+      let deficit = targetValue - heldNow; // negative = overweight
+      traceClass(cls, target, combinedNow, heldNow);
 
       if (deficit >= -0.005) continue; // not meaningfully overweight
 
@@ -422,11 +584,32 @@ function runRebalancePass(
           if (sell <= 0) continue;
           const proceeds = sell * h.price;
           h.shares -= sell;
-          cashByAccount.set(acctId, (cashByAccount.get(acctId) ?? 0) + proceeds);
+          const cashBefore = cashByAccount.get(acctId) ?? 0;
+          cashByAccount.set(acctId, cashBefore + proceeds);
           received += proceeds;
-          if (h.accountType === 'taxable' && allowTaxableSelling) {
+          const taxable = h.accountType === 'taxable' && allowTaxableSelling;
+          if (taxable) {
             taxEventDollars += proceeds;
           }
+          traceGroup.steps.push({
+            phase: 'sell',
+            groupId: gk,
+            accountId: acctId,
+            holdingId: h.id,
+            ticker: h.ticker,
+            assetClass: cls,
+            accountType: h.accountType,
+            overweight: overweightDollars,
+            price: h.price,
+            rawShares,
+            sharesHeld: maxShares,
+            cappedByHolding: maxShares < rawShares,
+            shares: sell,
+            proceeds,
+            taxable,
+            cashBefore,
+            cashAfter: cashBefore + proceeds,
+          });
           // recompute deficit: combined value stays ~the same
           // (we sold shares but added cash — no net group value change)
           deficit = target * groupValue() - currentValue();
@@ -459,16 +642,18 @@ function runRebalancePass(
         let buyable = classHoldings
           .filter(h => h.accountId === acctId && h.price > 0)
           .sort((a, b) => a.price - b.price); // lowest price first
+        let opened = false;
         if (buyable.length === 0 && openPosition) {
           // Account has cash but no holding of this class (e.g. a fresh Roth
           // with only a deposit) — open a zero-share position so its cash
           // isn't stranded.
-          const opened = openPosition(acctId, cls);
-          if (opened && opened.price > 0) {
-            workingHoldings.push(opened);
-            if (holdings !== workingHoldings) holdings.push(opened);
-            classHoldings.push(opened);
-            buyable = [opened];
+          const position = openPosition(acctId, cls);
+          if (position && position.price > 0) {
+            workingHoldings.push(position);
+            if (holdings !== workingHoldings) holdings.push(position);
+            classHoldings.push(position);
+            buyable = [position];
+            opened = true;
           }
         }
         if (buyable.length === 0) continue;
@@ -476,13 +661,32 @@ function runRebalancePass(
 
         const maxSharesByCash = cash / target0.price;
         const maxSharesByDeficit = deficit / target0.price;
-        let buy = Math.min(maxSharesByCash, maxSharesByDeficit);
-        buy = roundShares(buy, mode);
+        const rawBuy = Math.min(maxSharesByCash, maxSharesByDeficit);
+        const buy = roundShares(rawBuy, mode);
         if (buy <= 0) continue;
         const cost = buy * target0.price;
         target0.shares += buy;
         cashByAccount.set(acctId, cash - cost);
         spent += cost;
+        traceGroup.steps.push({
+          phase: 'buy',
+          groupId: gk,
+          accountId: acctId,
+          holdingId: target0.id,
+          ticker: target0.ticker,
+          assetClass: cls,
+          accountType: target0.accountType,
+          openedPosition: opened,
+          cashBefore: cash,
+          shortfall: deficit,
+          price: target0.price,
+          sharesByCash: maxSharesByCash,
+          sharesByShortfall: maxSharesByDeficit,
+          rawShares: rawBuy,
+          shares: buy,
+          cost,
+          cashAfter: cash - cost,
+        });
         deficit = target * groupValue() - currentValue();
         if (deficit <= 0.005) break;
       }
@@ -577,6 +781,7 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
         }
       : undefined;
 
+  const traceGroups: RebalanceTraceGroup[] = [];
   const { taxEventDollars, spent, received } = runRebalancePass(
     working,
     classTargetsByGroup,
@@ -586,6 +791,7 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
     accountOrderForBuy,
     accountOrderForSell,
     groupKey,
+    traceGroups,
     openPosition,
   );
 
@@ -644,6 +850,7 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
 
   // classDrift rows.
   const classDrift: ClassDrift[] = [];
+  const traceAfter: RebalanceTraceGroupAfter[] = [];
   const groups: Array<string | null> =
     inputs.setupMode === 'multi-unique'
       ? inputs.accounts.map(a => a.id)
@@ -667,6 +874,8 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
       ...groupHoldings.map(h => h.assetClass),
       ...targets.keys(),
     ]);
+    const groupAfter: RebalanceTraceGroupAfter = { groupId: gk, investedTotal: combinedAfter, classes: [] };
+    traceAfter.push(groupAfter);
     for (const cls of driftClasses) {
       const target = targets.get(cls) ?? 0;
       if (target <= 0) {
@@ -695,6 +904,7 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
         driftBefore: Math.abs(currentAllocation - target),
         driftAfter: Math.abs(newAllocation - target),
       });
+      groupAfter.classes.push({ assetClass: cls, targetFraction: target, dollars: newValue, fraction: newAllocation });
     }
   }
 
@@ -715,6 +925,17 @@ export function rebalancePortfolioV2(inputs: RebalanceInputsV2): RebalanceResult
     totalDriftAfter,
     classDrift,
     mode: inputs.mode,
+    trace: {
+      mode: inputs.mode,
+      shareDecimals: inputs.mode === 'whole' ? 0 : FRACTIONAL_PRECISION,
+      groups: traceGroups,
+      accountsEnd: accounts.map(a => ({
+        accountId: a.accountId,
+        deposit: a.deposit,
+        cashLeft: a.depositLeftover,
+      })),
+      after: traceAfter,
+    },
   };
 }
 

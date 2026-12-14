@@ -38,6 +38,7 @@ function result(overrides: Partial<RebalanceResultV2>): RebalanceResultV2 {
     totalDriftBefore: 0,
     totalDriftAfter: 0,
     classDrift: [],
+    trace: { mode: 'whole', shareDecimals: 0, groups: [], accountsEnd: [], after: [] },
     ...overrides,
   };
 }

@@ -1,9 +1,8 @@
 import React from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import HomePage from '@/app/page';
 import sitemap from '@/app/sitemap';
-import { metadata as demoMetadata } from '@/app/demo/page';
+import { metadata as demoMetadata } from '@/app/(legacy)/demo/page';
 import { EmptyOverview } from '@/components/dashboard/EmptyOverview';
 import { ProfileCompletenessCard } from '@/components/dashboard/ProfileCompletenessCard';
 import { ContinueProfileCard } from '@/components/guided/ContinueProfileCard';
@@ -13,61 +12,15 @@ import { intakePaths } from '@/test/utils/intake';
 import { PROFILE_LEAF_PATHS, PROFILE_LIST_PATHS, getDefaultFinancialProfile } from '@/lib/profile/defaults';
 import { useProfileStore } from '@/lib/store/profileStore';
 
-// The ways in: "Get started" answers the shared core at /start first,
-// returning visitors go to the /start/choose chooser, and the calculator
-// previews and the empty overview link straight to each calculator.
+// The ways in that remain on the legacy pages: returning visitors go to the
+// /start/choose chooser, and the empty overview links straight to each
+// calculator. The home page has its own test in test/components/site/.
 
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   useProfileStore.getState().reset();
   useProfileStore.setState({ hasHydrated: true });
-});
-
-describe('landing page', () => {
-  it('has one primary Get started link to the shared core intake', () => {
-    render(<HomePage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'BufoIndex' })).toBeInTheDocument();
-    const started = screen.getAllByRole('link', { name: /Get started/ });
-    expect(started).toHaveLength(1);
-    expect(started[0]).toHaveAttribute('href', '/start');
-  });
-
-  it('previews each calculator and links straight to it, not into the guided questions', () => {
-    render(<HomePage />);
-    const section = screen.getByRole('region', { name: 'What you can learn' });
-    const hrefs = within(section)
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual([
-      '/tools/paycheck-allocator',
-      '/tools/retirement-calculator',
-      '/tools/portfolio-rebalancing-calculator',
-      '/tools/leverage-comparison',
-      '/tools',
-    ]);
-    expect(within(section).getByRole('heading', { name: 'Where should each paycheck go?' })).toBeInTheDocument();
-    expect(within(section).getAllByText('Open the calculator')).toHaveLength(4);
-    expect(within(section).queryByText('Start with the basics')).not.toBeInTheDocument();
-    expect(within(section).getByRole('link', { name: /Just show me the tools/ })).toHaveAttribute('href', '/tools');
-  });
-
-  it('keeps the disclaimer', () => {
-    render(<HomePage />);
-    expect(
-      screen.getByText(/Educational tools only\. Results depend on the assumptions you enter/)
-    ).toBeInTheDocument();
-  });
-
-  it('shows Continue with my profile only when answers are saved', () => {
-    const { unmount } = render(<HomePage />);
-    expect(screen.queryByRole('link', { name: /Continue with my profile/ })).not.toBeInTheDocument();
-    unmount();
-
-    useProfileStore.getState().setFields({}, [...CORE_PATHS]);
-    render(<HomePage />);
-    expect(screen.getByRole('link', { name: /Continue with my profile/ })).toHaveAttribute('href', '/start/choose');
-  });
 });
 
 describe('ContinueProfileCard', () => {

@@ -1,6 +1,6 @@
 /**
- * Preferences store: the shared dollar display mode, persisted under
- * 'bufo-preferences'. jsdom provides localStorage, so persist hydrates when
+ * Preferences store: the shared dollar display mode and the Show math
+ * switch, persisted under 'bufo-preferences'. jsdom provides localStorage, so persist hydrates when
  * the module loads; the rehydration tests seed storage and call
  * persist.rehydrate().
  */
@@ -16,6 +16,7 @@ function seed(state: unknown, version = 1): void {
 
 beforeEach(() => {
   store.getState().setDisplayMode('today');
+  store.getState().setShowMath(false);
   window.localStorage.clear();
 });
 
@@ -31,12 +32,37 @@ describe('preferences store', () => {
     expect(store.getInitialState().hasHydrated).toBe(false);
   });
 
-  it('persists only the display mode', () => {
+  it('starts with Show math off', () => {
+    expect(store.getInitialState().showMath).toBe(false);
+  });
+
+  it('persists the display mode and Show math, nothing else', () => {
     store.getState().setDisplayMode('nominal');
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal' },
+      state: { displayMode: 'nominal', showMath: false },
       version: 1,
     });
+    store.getState().setShowMath(true);
+    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
+      state: { displayMode: 'nominal', showMath: true },
+      version: 1,
+    });
+  });
+
+  it('rehydrates a stored Show math', async () => {
+    seed({ displayMode: 'today', showMath: true });
+    await store.persist.rehydrate();
+    expect(store.getState().showMath).toBe(true);
+  });
+
+  it('keeps Show math off when the stored value is not a boolean or is missing', async () => {
+    seed({ displayMode: 'nominal', showMath: 'yes' });
+    await store.persist.rehydrate();
+    expect(store.getState().showMath).toBe(false);
+    expect(store.getState().displayMode).toBe('nominal');
+    seed({ displayMode: 'today' });
+    await store.persist.rehydrate();
+    expect(store.getState().showMath).toBe(false);
   });
 
   it('rehydrates a stored mode', async () => {

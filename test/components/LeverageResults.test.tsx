@@ -16,8 +16,8 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toChartRow } from '@/app/tools/leverage-comparison/components/DcaPathChart';
-import { LeverageResults } from '@/app/tools/leverage-comparison/components/LeverageResults';
+import { toChartRow } from '@/app/(legacy)/tools/leverage-comparison/components/DcaPathChart';
+import { LeverageResults } from '@/app/(legacy)/tools/leverage-comparison/components/LeverageResults';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { displayDollars } from '@/lib/utils/displayDollars';
 import { createSeededRng } from '@/lib/utils/random';

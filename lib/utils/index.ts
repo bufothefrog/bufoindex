@@ -1,5 +1,5 @@
 import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
 import { STATE_TAX_RATES_2026 } from '../constants/states-2026'
 import {
   SS_WAGE_BASE_2026,
@@ -9,6 +9,19 @@ import {
   ADDITIONAL_MEDICARE_THRESHOLD,
   type FilingStatusInput,
 } from '../constants/irs-2026'
+
+/**
+ * The custom --text-* sizes and --shadow-* in app/globals.css. Without them
+ * tailwind-merge reads text-chip as a color and drops it beside text-foreground.
+ */
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ['badge', 'chip', 'math', 'row', 'body', 'step', 'figure', 'trade-sm', 'trade', 'result-sm', 'result', 'title-sm', 'title', 'tile', 'display'],
+      shadow: ['hard'],
+    },
+  },
+})
 
 /**
  * Utility function for merging Tailwind CSS classes
