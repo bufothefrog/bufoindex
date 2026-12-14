@@ -11,7 +11,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
-import { ResultsSection } from '@/app/tools/retirement-calculator/components/ResultsSection';
+import { ResultsSection } from '@/app/(legacy)/tools/retirement-calculator/components/ResultsSection';
 import type { RetirementInputs, RetirementResults } from '@/lib/calculations/retirement';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { clearBrowserState } from '@/test/utils/stores';

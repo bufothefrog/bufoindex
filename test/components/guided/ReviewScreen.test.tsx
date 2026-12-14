@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ReviewScreenPage, { dynamicParams, generateStaticParams } from '@/app/start/review/[screen]/page';
+import ReviewScreenPage, { dynamicParams, generateStaticParams } from '@/app/(legacy)/start/review/[screen]/page';
 import { PROFILE_FORM } from '@/lib/calculators/forms';
 import type { FormSpec } from '@/lib/fields/types';
 import { useProfileStore } from '@/lib/store/profileStore';

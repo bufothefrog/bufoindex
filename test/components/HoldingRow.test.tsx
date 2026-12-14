@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { HoldingRow } from '@/app/tools/portfolio-rebalancing-calculator/components/HoldingRow';
+import { HoldingRow } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/HoldingRow';
 import { Holding, Security } from '@/lib/calculations/portfolioRebalancing';
 
 const security: Security = {

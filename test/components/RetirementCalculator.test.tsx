@@ -11,7 +11,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RetirementCalculator } from '@/app/tools/retirement-calculator/components/RetirementCalculator';
+import { RetirementCalculator } from '@/app/(legacy)/tools/retirement-calculator/components/RetirementCalculator';
 import { calculatorMeta } from '@/lib/calculators/registry';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { useProfileStore } from '@/lib/store/profileStore';

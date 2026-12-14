@@ -1,9 +1,9 @@
 import React from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import HomePage from '@/app/page';
+import HomePage from '@/app/(legacy)/page';
 import sitemap from '@/app/sitemap';
-import { metadata as demoMetadata } from '@/app/demo/page';
+import { metadata as demoMetadata } from '@/app/(legacy)/demo/page';
 import { EmptyOverview } from '@/components/dashboard/EmptyOverview';
 import { ProfileCompletenessCard } from '@/components/dashboard/ProfileCompletenessCard';
 import { ContinueProfileCard } from '@/components/guided/ContinueProfileCard';

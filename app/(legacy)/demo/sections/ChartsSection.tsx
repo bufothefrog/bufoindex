@@ -14,7 +14,7 @@ function band(low: number, high: number): string {
 }
 
 // Loaded the way the leverage comparison loads it (audit H1).
-const DcaPathChart = dynamic(() => import('@/app/tools/leverage-comparison/components/DcaPathChart'), { ssr: false });
+const DcaPathChart = dynamic(() => import('@/app/(legacy)/tools/leverage-comparison/components/DcaPathChart'), { ssr: false });
 
 export function ChartsSection() {
   const points = useMemo(() => demoMedianPath(), []);

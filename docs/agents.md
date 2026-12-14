@@ -67,9 +67,9 @@ A useful agent-communication entry is just a few sections: claimed files, what w
 
 ## Calculator additions / changes
 
-A calculator is five files in `lib/calculators/<id>/` (`form.ts`, `fields.ts`, `bindings.ts`, `definition.ts`, `headline.ts`), registered in `lib/calculators/registry.ts`, with its page under the route its registry entry names (`path`, e.g. `app/tools/paycheck-allocator/`) and any custom field renderers in `components/calculators/renderers/`. The rule and what each file holds are in the "A calculator is five files" convention in `CLAUDE.md`; pure financial logic goes in `lib/calculations/` with a matching test in `test/lib/calculations/`.
+A calculator is five files in `lib/calculators/<id>/` (`form.ts`, `fields.ts`, `bindings.ts`, `definition.ts`, `headline.ts`), registered in `lib/calculators/registry.ts`, with its page under the route its registry entry names (`path`, e.g. `app/(legacy)/tools/paycheck-allocator/`) and any custom field renderers in `components/calculators/renderers/`. The rule and what each file holds are in the "A calculator is five files" convention in `CLAUDE.md`; pure financial logic goes in `lib/calculations/` with a matching test in `test/lib/calculations/`.
 
-Chart components live with their calculator (e.g. `app/tools/retirement-calculator/components/`) and take their colors from `useChartTheme()`.
+Chart components live with their calculator (e.g. `app/(legacy)/tools/retirement-calculator/components/`) and take their colors from `useChartTheme()`.
 
 ## What not to recreate
 

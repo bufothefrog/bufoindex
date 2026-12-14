@@ -12,8 +12,8 @@
  */
 
 import React, { useCallback, useEffect, useId, useRef } from 'react';
-import { AccountSection } from '@/app/tools/portfolio-rebalancing-calculator/components/AccountSection';
-import { TargetsCard } from '@/app/tools/portfolio-rebalancing-calculator/components/TargetsCard';
+import { AccountSection } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/AccountSection';
+import { TargetsCard } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/TargetsCard';
 import { NullableField } from '@/components/fields/NullableField';
 import type { CustomRendererProps, CustomRenderers } from '@/components/fields/types';
 import { FieldMessages, fieldMessageIds } from '@/components/ui/FieldMessages';

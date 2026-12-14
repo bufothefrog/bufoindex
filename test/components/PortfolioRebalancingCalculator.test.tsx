@@ -15,7 +15,7 @@ import { renderToString } from 'react-dom/server';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PortfolioRebalancingCalculatorPage, { metadata } from '@/app/tools/portfolio-rebalancing-calculator/page';
+import PortfolioRebalancingCalculatorPage, { metadata } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/page';
 import { NO_REBALANCED_ACCOUNT_MESSAGE } from '@/lib/calculators/portfolio/definition';
 import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
 import { migrateProfile } from '@/lib/profile/migrate';

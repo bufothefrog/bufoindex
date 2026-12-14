@@ -1,15 +1,15 @@
 /**
  * The calculator registry against what each page shows today: the metadata
- * each app/tools page exports, the layout heading and description, and the
+ * each app/(legacy)/tools page exports, the layout heading and description, and the
  * footer disclaimer each shell passes to CalculatorLayout (copied here as
  * golden strings, since the shells keep them inline until phase 3).
  */
 
 import { describe, expect, it } from 'vitest';
-import { metadata as leverageMetadata } from '@/app/tools/leverage-comparison/page';
-import { metadata as paycheckMetadata } from '@/app/tools/paycheck-allocator/page';
-import { metadata as portfolioMetadata } from '@/app/tools/portfolio-rebalancing-calculator/page';
-import { metadata as retirementMetadata } from '@/app/tools/retirement-calculator/page';
+import { metadata as leverageMetadata } from '@/app/(legacy)/tools/leverage-comparison/page';
+import { metadata as paycheckMetadata } from '@/app/(legacy)/tools/paycheck-allocator/page';
+import { metadata as portfolioMetadata } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/page';
+import { metadata as retirementMetadata } from '@/app/(legacy)/tools/retirement-calculator/page';
 import {
   CALCULATOR_IDS,
   CALCULATORS,

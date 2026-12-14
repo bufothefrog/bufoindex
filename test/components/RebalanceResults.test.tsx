@@ -10,8 +10,8 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { PlacementAdviceCard } from '@/app/tools/portfolio-rebalancing-calculator/components/PlacementAdviceCard';
-import { RebalanceResults } from '@/app/tools/portfolio-rebalancing-calculator/components/RebalanceResults';
+import { PlacementAdviceCard } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/PlacementAdviceCard';
+import { RebalanceResults } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/RebalanceResults';
 import type { RebalanceInputsV2, RebalanceResultV2 } from '@/lib/calculations/portfolioRebalancing';
 
 const CUSTOM = [{ id: 'crypto', label: 'Crypto' }];

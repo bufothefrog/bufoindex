@@ -39,7 +39,7 @@ const LINK =
   'aria-[current]:font-medium aria-[current]:text-foreground';
 
 /**
- * The bar at the top of every route (app/layout.tsx): the site name as the
+ * The bar at the top of every legacy route (app/(legacy)/LegacyShell.tsx): the site name as the
  * way home, a site navigation with Overview and the four calculators, and the
  * theme toggle. From lg up the calculators sit inline; below that they
  * collapse into one "Calculators" disclosure button that opens a list. The

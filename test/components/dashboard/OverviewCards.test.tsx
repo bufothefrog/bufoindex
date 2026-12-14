@@ -16,7 +16,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CashBufferCard } from '@/components/dashboard/CashBufferCard';
 import OverviewDashboard from '@/components/dashboard/OverviewDashboard';
-import { LeverageResults } from '@/app/tools/leverage-comparison/components/LeverageResults';
+import { LeverageResults } from '@/app/(legacy)/tools/leverage-comparison/components/LeverageResults';
 import { LEVERAGE_CALCULATOR } from '@/lib/calculators/leverage/definition';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor } from '@/lib/calculators/runtime';

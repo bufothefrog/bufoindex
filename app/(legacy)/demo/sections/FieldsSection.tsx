@@ -13,7 +13,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { SliderField } from '@/components/ui/inputs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { HoldingRow } from '@/app/tools/portfolio-rebalancing-calculator/components/HoldingRow';
+import { HoldingRow } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/HoldingRow';
 import type { Holding, Security } from '@/lib/calculations/portfolioRebalancing';
 import { applyWrites, makeGet } from '@/lib/fields/paths';
 import { validateFields } from '@/lib/fields/runtime';

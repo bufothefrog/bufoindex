@@ -16,7 +16,7 @@ import { renderToString } from 'react-dom/server';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import LeverageComparisonPage, { metadata } from '@/app/tools/leverage-comparison/page';
+import LeverageComparisonPage, { metadata } from '@/app/(legacy)/tools/leverage-comparison/page';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useLeverageStore } from '@/lib/store/leverageStore';
 import { useProfileStore } from '@/lib/store/profileStore';
