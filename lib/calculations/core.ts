@@ -5,17 +5,22 @@ import {
   IncomeData
 } from '../types';
 import {
-  calculateEmployerMatch,
-  calculateHSAOptimal,
-  calculateHighInterestDebt,
-  calculateEmergencyFundCompletion,
-  calculateRothIRA,
-  calculateAdditional401k,
-  calculateMegaBackdoorRoth,
-  calculateTaxableInvestment
+  traceEmployerMatch,
+  traceHSAOptimal,
+  traceHighInterestDebt,
+  traceEmergencyFundCompletion,
+  traceRothIRA,
+  traceAdditional401k,
+  traceMegaBackdoorRoth,
+  traceTaxableInvestment,
+  type StepRun,
 } from './optimization';
-import { identifySkippedOptimizations } from './analysis';
-import { calculateProjections } from './projections';
+import { identifySkippedOptimizations, skippedItemStep } from './analysis';
+import { calculateProjectionsTraced } from './projections';
+import { paycheckSummary } from './paycheckSummary';
+import { stepCondition, type PaycheckStepId } from './stepStatus';
+import type { PaycheckTraceStep } from './paycheckTrace';
+import { PAY_FREQUENCY_META } from '../constants/frequency';
 
 /**
  * Paycheck frequency conversion utilities
@@ -117,55 +122,97 @@ export function calculateOptimalAllocation(profile: PaycheckProfile): Allocation
   const incomeShortfall = necessaryExpensesPerPaycheck - netPaycheck;
 
   // Available amount per paycheck (this is what the user actually has to allocate)
-  let availableAmount = Math.max(0, netPaycheck - necessaryExpensesPerPaycheck - funMoneyPerPaycheck);
+  const toPlaceBeforeClamp = netPaycheck - necessaryExpensesPerPaycheck - funMoneyPerPaycheck;
+  let availableAmount = Math.max(0, toPlaceBeforeClamp);
+  const toPlace = availableAmount;
   const allocations: AllocationItem[] = [];
   
   // Step 2: Execute Financial Order of Operations
-  const priorityAllocations = [
+  const priorityAllocations: { id: PaycheckStepId; run: () => StepRun }[] = [
     // Employer 401k Match
-    () => calculateEmployerMatch(updatedProfile, availableAmount),
+    { id: 'employer-match', run: () => traceEmployerMatch(updatedProfile, availableAmount) },
     
     // High-Interest Debt (over 7%)
-    () => calculateHighInterestDebt(updatedProfile, availableAmount),
+    { id: 'high-interest-debt', run: () => traceHighInterestDebt(updatedProfile, availableAmount) },
     
     // Emergency fund to the target months
-    () => calculateEmergencyFundCompletion(updatedProfile, availableAmount),
+    { id: 'emergency-full', run: () => traceEmergencyFundCompletion(updatedProfile, availableAmount) },
     
     // Step 5: Roth IRA & HSA Max (tax-free growth)
-    () => calculateHSAOptimal(updatedProfile, availableAmount), // HSA first - triple tax advantage
-    () => calculateRothIRA(updatedProfile, availableAmount), // Smart Roth vs Traditional
+    { id: 'hsa-max', run: () => traceHSAOptimal(updatedProfile, availableAmount) }, // HSA first - triple tax advantage
+    { id: 'roth-ira', run: () => traceRothIRA(updatedProfile, availableAmount) }, // Smart Roth vs Traditional
     
     // Step 6: Max Retirement Accounts (401k/403b). The allocations made so far
     // are passed through so the top-up nets out the employee deferral the
     // match step already recommended (IRC 402(g) is a single annual limit).
-    () => calculateAdditional401k(updatedProfile, availableAmount, allocations),
+    { id: 'additional-401k', run: () => traceAdditional401k(updatedProfile, availableAmount, allocations) },
     
     // Step 6.5: Mega Backdoor Roth (high earners only)
-    () => calculateMegaBackdoorRoth(updatedProfile, availableAmount, allocations),
+    { id: 'mega-backdoor', run: () => traceMegaBackdoorRoth(updatedProfile, availableAmount, allocations) },
     
     // Step 7: Hyper-Accumulation (taxable investing)
-    () => calculateTaxableInvestment(updatedProfile, availableAmount),
+    { id: 'taxable-investment', run: () => traceTaxableInvestment(updatedProfile, availableAmount) },
     
     // Step 8: Low-Interest Debt (under 7%) - rarely pay off early
     // Handled by the opportunity analysis as optional
   ];
   
-  // Execute allocations in priority order
+  // Execute allocations in priority order. Every step is recorded for the
+  // trace; the ones after the money runs out are marked as not run.
+  const traceSteps: PaycheckTraceStep[] = [];
+  let outOfMoney = false;
   for (let i = 0; i < priorityAllocations.length; i++) {
-    if (availableAmount <= 0) break;
+    const { id, run } = priorityAllocations[i];
+    const traceStep: PaycheckTraceStep = {
+      id,
+      state: stepCondition(id, updatedProfile).state,
+      ran: false,
+      cashBefore: availableAmount,
+      cashAfter: availableAmount,
+      allocationIndex: null,
+      binding: null,
+      skipReason: null,
+      noteIds: [],
+      figures: null,
+    };
+    traceSteps.push(traceStep);
+    if (outOfMoney || availableAmount <= 0) {
+      outOfMoney = true;
+      continue;
+    }
 
-    const allocation = priorityAllocations[i]();
+    const outcome = run();
+    const allocation = outcome.allocation;
+    traceStep.ran = true;
+    traceStep.figures = outcome.figures;
     if (allocation && allocation.amount > 0 && allocation.amount <= availableAmount) {
+      traceStep.allocationIndex = allocations.length;
+      traceStep.binding = outcome.binding;
       allocations.push(allocation);
       availableAmount -= allocation.amount;
+    } else {
+      // 'no-cash' cannot happen here: a step runs only with money left.
+      traceStep.skipReason = outcome.skipReason === 'no-cash' || outcome.skipReason === null
+        ? 'no-room'
+        : outcome.skipReason;
     }
+    traceStep.cashAfter = availableAmount;
   }
 
   // Step 3: Identify optimization opportunities and deprioritized items
   const skippedItems = identifySkippedOptimizations(updatedProfile, allocations);
+  const otherNoteIds: string[] = [];
+  for (const item of skippedItems) {
+    const stepId = skippedItemStep(item.id);
+    const owner = stepId ? traceSteps.find((step) => step.id === stepId) : undefined;
+    if (owner) owner.noteIds.push(item.id);
+    else otherNoteIds.push(item.id);
+  }
 
   // Step 4: Calculate future projections
-  const projections = calculateProjections(updatedProfile, allocations);
+  const { projections, trace: projectionTrace } = calculateProjectionsTraced(updatedProfile, allocations);
+
+  const placed = allocations.reduce((sum, allocation) => sum + allocation.amount, 0);
 
   return {
     allocations,
@@ -187,6 +234,24 @@ export function calculateOptimalAllocation(profile: PaycheckProfile): Allocation
       necessaryExpensesPerPaycheck,
       funMoneyPerPaycheck,
       availablePerPaycheck: availableAmount,
+    },
+    trace: {
+      pay: {
+        ...paycheckSummary(updatedProfile),
+        gross: updatedProfile.income.grossPaycheck,
+        net: netPaycheck,
+      },
+      frequency,
+      periodsPerYear: PAY_FREQUENCY_META[frequency].perYear,
+      necessary: { monthly: necessaryExpensesMonthly, perPaycheck: necessaryExpensesPerPaycheck },
+      funMoney: { monthly: minFunMoneyMonthly, perPaycheck: funMoneyPerPaycheck },
+      toPlaceBeforeClamp,
+      toPlace,
+      steps: traceSteps,
+      placed,
+      leftover: availableAmount,
+      otherNoteIds,
+      projection: projectionTrace,
     },
   };
 }

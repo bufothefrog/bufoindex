@@ -1,3 +1,5 @@
+import type { PaycheckTrace } from '../calculations/paycheckTrace';
+
 // Core data models for paycheck allocation calculator
 
 export interface IncomeData {
@@ -199,4 +201,6 @@ export interface AllocationResult {
     funMoneyPerPaycheck: number;
     availablePerPaycheck: number;
   };
+  /** The numbers this run used, in the order it used them (lib/calculations/paycheckTrace.ts). */
+  trace: PaycheckTrace;
 }

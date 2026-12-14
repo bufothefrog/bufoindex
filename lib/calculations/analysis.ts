@@ -3,6 +3,29 @@ import { floorMonthsToTenth, formatCurrency, formatPercent } from '@/lib/format'
 import { calculateOpportunityCost } from './core';
 import { calculateIncomeTaxRate } from '../utils';
 import { monthlyRateOf } from './contributionSchedule';
+import type { PaycheckStepId } from './stepStatus';
+
+/**
+ * The order-of-operations step a skipped item belongs to, by the ids this
+ * module gives them; null for the low-interest debt items, which no step
+ * covers.
+ */
+export function skippedItemStep(id: string): PaycheckStepId | null {
+  switch (id) {
+    case 'missed-employer-match':
+      return 'employer-match';
+    case 'excessive-emergency-fund':
+    case 'large-emergency-fund-target':
+    case 'low-emergency-fund-apy':
+    case 'no-emergency-fund':
+      return 'emergency-full';
+    case 'roth-vs-traditional':
+    case 'traditional-vs-roth':
+      return 'roth-ira';
+    default:
+      return null;
+  }
+}
 
 /**
  * Identify optimization opportunities and surface deprioritized items.

@@ -10,6 +10,7 @@ import {
   getStandardDeductionForStatus,
 } from '../constants/irs-2026';
 import { monthlyRateOf, scheduleFutureValue } from './contributionSchedule';
+import type { PaycheckTraceProjection, PaycheckTraceProjectionPath } from './paycheckTrace';
 
 /**
  * Progressive federal income tax on annual gross income:
@@ -203,10 +204,20 @@ export function calculateProjections(
   profile: PaycheckProfile,
   allocations: AllocationItem[]
 ): ProjectionData {
-  const currentStrategy = calculateCurrentPathProjection(profile);
-  const optimizedStrategy = calculateOptimizedPathProjection(profile, allocations);
+  return calculateProjectionsTraced(profile, allocations).projections;
+}
 
-  return {
+/** calculateProjections with the inputs and streams it used, for the trace. */
+export function calculateProjectionsTraced(
+  profile: PaycheckProfile,
+  allocations: AllocationItem[]
+): { projections: ProjectionData; trace: PaycheckTraceProjection } {
+  const current = calculateCurrentPathProjection(profile);
+  const optimized = calculateOptimizedPathProjection(profile, allocations);
+  const currentStrategy = current.path;
+  const optimizedStrategy = optimized.path;
+
+  const projections: ProjectionData = {
     currentPath: currentStrategy,
     optimizedPath: optimizedStrategy,
     improvement: {
@@ -215,6 +226,28 @@ export function calculateProjections(
       fiYearsEarlier: Math.max(0, currentStrategy.fiAge - optimizedStrategy.fiAge),
     },
   };
+
+  return {
+    projections,
+    trace: {
+      years: PROJECTION_YEARS,
+      marketReturn: MARKET_RETURN,
+      cashReturn: cashReturn(profile),
+      debtReturn: debtReturn(profile),
+      startingNetWorth: current.startingNetWorth,
+      leftoverAnnual: current.leftoverAnnual,
+      baselineSavingRate: BASELINE_DISCRETIONARY_SAVING_RATE,
+      current: current.trace,
+      plan: optimized.trace,
+      difference: projections.improvement.tenYear,
+    },
+  };
+}
+
+interface PathRun {
+  path: { tenYear: number; taxesOwed: number; fiAge: number };
+  trace: PaycheckTraceProjectionPath;
+  startingNetWorth: number;
 }
 
 /**
@@ -222,7 +255,7 @@ export function calculateProjections(
  * earn) continue, and a share of leftover take-home pay is assumed to be saved
  * without a plan.
  */
-function calculateCurrentPathProjection(profile: PaycheckProfile) {
+function calculateCurrentPathProjection(profile: PaycheckProfile): PathRun & { leftoverAnnual: number } {
   const currentNetWorth = estimateCurrentNetWorth(profile);
   const grossIncome = finite(profile.income.gross);
   const netIncome = finite(profile.income.net);
@@ -230,11 +263,12 @@ function calculateCurrentPathProjection(profile: PaycheckProfile) {
   const deferral = existingAnnualDeferral(profile);
   // Saved out of take-home pay today. This is an estimate, not an input — it is
   // the same pool the optimized path reallocates, so the two stay comparable.
-  const discretionarySaving =
-    annualDiscretionaryIncome(profile) * BASELINE_DISCRETIONARY_SAVING_RATE;
+  const leftoverAnnual = annualDiscretionaryIncome(profile);
+  const discretionarySaving = leftoverAnnual * BASELINE_DISCRETIONARY_SAVING_RATE;
 
+  const match = employerMatchOn(profile, deferral);
   const streams = emptyStreams();
-  streams.market = deferral + employerMatchOn(profile, deferral) + discretionarySaving;
+  streams.market = deferral + match + discretionarySaving;
 
   const tenYearNetWorth = projectTenYearNetWorth(currentNetWorth, streams, profile);
 
@@ -253,9 +287,22 @@ function calculateCurrentPathProjection(profile: PaycheckProfile) {
   );
 
   return {
-    tenYear: tenYearNetWorth,
-    taxesOwed: annualTaxes,
-    fiAge: fiAge,
+    path: {
+      tenYear: tenYearNetWorth,
+      taxesOwed: annualTaxes,
+      fiAge: fiAge,
+    },
+    trace: {
+      deferral,
+      extraDeferral: 0,
+      match,
+      taxSavings: 0,
+      fromTakeHome: discretionarySaving,
+      ...streams,
+      tenYear: tenYearNetWorth,
+    },
+    startingNetWorth: currentNetWorth,
+    leftoverAnnual,
   };
 }
 
@@ -268,7 +315,7 @@ function calculateCurrentPathProjection(profile: PaycheckProfile) {
 function calculateOptimizedPathProjection(
   profile: PaycheckProfile,
   allocations: AllocationItem[]
-) {
+): PathRun {
   // Allocation amounts are per-paycheck; annualize with the pay frequency (26 for bi-weekly)
   const payPeriods = paychecksPerYear(profile.income.frequency);
   const annualize = (perPaycheck: number) => Math.max(0, finite(perPaycheck)) * payPeriods;
@@ -292,9 +339,10 @@ function calculateOptimizedPathProjection(
     0
   );
 
+  const match = employerMatchOn(profile, deferral + extraDeferral);
   const streams = emptyStreams();
   streams.market =
-    deferral + employerMatchOn(profile, deferral + extraDeferral) + annualTaxSavings;
+    deferral + match + annualTaxSavings;
 
   for (const allocation of allocations) {
     const annualAmount = annualize(allocation.amount);
@@ -339,9 +387,21 @@ function calculateOptimizedPathProjection(
   );
 
   return {
-    tenYear: tenYearNetWorth,
-    taxesOwed: Math.max(0, optimizedAnnualTaxes),
-    fiAge: fiAge,
+    path: {
+      tenYear: tenYearNetWorth,
+      taxesOwed: Math.max(0, optimizedAnnualTaxes),
+      fiAge: fiAge,
+    },
+    trace: {
+      deferral,
+      extraDeferral,
+      match,
+      taxSavings: annualTaxSavings,
+      fromTakeHome: allocatedFromTakeHome,
+      ...streams,
+      tenYear: tenYearNetWorth,
+    },
+    startingNetWorth: currentNetWorth,
   };
 }
 
