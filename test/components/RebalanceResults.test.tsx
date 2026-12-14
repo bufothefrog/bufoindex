@@ -56,7 +56,8 @@ const WHOLE: RebalanceResultV2 = {
     { accountId: null, assetClass: 'crypto', target: 0.2, currentValue: 0, currentAllocation: 0.2496, newValue: 0, newAllocation: 0.18, driftBefore: 0.0496, driftAfter: -0.02 },
     // Per-account rows were never shown; they still are not.
     { accountId: 'acc-roth', assetClass: 'us-stock', target: 0.6, currentValue: 0, currentAllocation: 0.7, newValue: 0, newAllocation: 0.65, driftBefore: 0.1, driftAfter: 0.05 },
-  ],
+  ],  // The component does not read the trace yet.
+  trace: { mode: 'whole', shareDecimals: 0, groups: [], accountsEnd: [], after: [] },
 };
 
 /** Fractional shares, fully invested, no sale, no drift and no change in value. */
@@ -83,6 +84,7 @@ const FRACTIONAL: RebalanceResultV2 = {
   totalDriftBefore: 0,
   totalDriftAfter: 0,
   classDrift: [],
+  trace: { mode: 'fractional', shareDecimals: 4, groups: [], accountsEnd: [], after: [] },
 };
 
 /** Bonds held twice in taxable accounts (one suggestion), a blank-ticker REIT, a Roth stock and a custom class. */
