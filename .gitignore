@@ -70,7 +70,7 @@ pnpm-lock.yaml
 # Vercel
 .vercel
 
-# Claude Code local files (keep agents synced)
+# Claude Code local files
 .claude/**/*.local
 .claude/**/*.local.*
 .claude/**/local-*

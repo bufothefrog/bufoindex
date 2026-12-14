@@ -86,7 +86,7 @@ lib/
                          #   conversion, paycheck step status
   formulas/, format.ts, chart-theme.ts
 test/                    # Vitest suites, factories, helpers
-docs/                    # architecture.md, agents.md, agents/ (patterns, coordination)
+docs/                    # architecture.md, open-items.md, design notes
 ```
 
 ## Testing
@@ -95,7 +95,7 @@ Every module in `lib/calculations/` has a matching suite in `test/lib/calculatio
 
 ## Development process
 
-BufoIndex is built with Claude Code, using a multi-agent workflow for larger changes — parallel agents with exclusive file ownership, followed by a single integration pass. The process is documented in [`docs/agents.md`](./docs/agents.md).
+BufoIndex is built with Claude Code. Changes land through pull requests into the `next` staging branch, which is merged into `main` for production.
 
 ## Contributing
 
