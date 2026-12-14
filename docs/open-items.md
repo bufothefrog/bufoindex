@@ -175,9 +175,6 @@ session that built it, to be confirmed or changed.
   high election. IRA monthly amounts are capped in neither. (PR 4)
 - An account with a typed balance above 0 and holdings worth 0 counts the typed balance in the invested total but goes
   to the rebalancer with a value of 0. (PR 4)
-- The rebalancer's "New cash this month" card renders open; collapsing it needs a calculator-page affordance that does
-  not exist. When no account can take new cash it stays and reads "No account can take new cash."
-  (components/calculators/renderers/portfolio.tsx:141). (PR 4)
 - The holdings editor has no per-account target column; targets are portfolio-wide. (PR 4)
 - A version 2 profile that typed the emergency fund and also held it in a brokerage account keeps that double count
   after migration: the account migrates as an ordinary brokerage row, so the emergency fund and the invested total

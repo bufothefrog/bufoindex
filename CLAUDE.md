@@ -11,7 +11,7 @@ Interactive calculators for people who want to pressure-test financial decisions
 Current calculators:
 - **Paycheck Allocator** (`app/(legacy)/tools/paycheck-allocator/`, UI in `components/paycheck-allocator/`) - monthly allocation across fixed costs, tax-advantaged accounts, and flex spending, with bracket-aware tax math.
 - **Retirement Calculator** (`app/(legacy)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path, scenario comparison, and a today's/nominal-dollars display toggle.
-- **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings and accounts are read-only there for now; the legacy editors (`app/(legacy)/tools/portfolio-rebalancing-calculator/components/`, no longer routed) stay until they move over.
+- **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings, accounts and asset classes are edited in place on the page (step 2's Edit, step 1's "+ Add class"); the earlier editors survive only for the `/start` wizard and `/demo` (`components/calculators/renderers/portfolio-editors/`).
 - **Leverage Comparison** (`app/(legacy)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker).
 
 ## Project layout
@@ -47,7 +47,8 @@ components/
                          #   MathPanel, ShowMathToggle, InfoPeek (props only)
   calculators/shared/    # CalculatorPage (the one calculator shell), StatusAlert,
                          #   ExpandableListCard
-  calculators/renderers/ # Per-calculator custom field renderers and intake hooks
+  calculators/renderers/ # Per-calculator custom field renderers and intake hooks;
+                         #   portfolio-editors/ holds the wizard's holdings and targets editors
   shared/                # UtilityBar, DollarModeToggle, LookupHint,
                          #   inputs/ (StateSelector, SelectInput), cards/ (OpportunityCostCard)
   guided/                # Wizard, OptionCard, ProgressDots, NextSteps, CoreSummary, ...

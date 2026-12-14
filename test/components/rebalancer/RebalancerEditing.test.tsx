@@ -11,7 +11,10 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RebalancerPage from '@/app/(site)/tools/portfolio-rebalancing-calculator/page';
+import { NO_REBALANCED_ACCOUNT_MESSAGE } from '@/lib/calculators/portfolio/definition';
 import type { Write } from '@/lib/fields/types';
+import { migrateProfile } from '@/lib/profile/migrate';
+import { MIGRATION_EXAMPLES } from '@/test/factories/profile-90ef4ed-v2';
 import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { useProfileStore } from '@/lib/store/profileStore';
@@ -232,6 +235,68 @@ describe('step 2 edit mode', () => {
     expect(region('Brokerage (taxable) 1 holdings')).toBeInTheDocument();
     expect(region('Brokerage (taxable) 2 holdings')).toBeInTheDocument();
     expect(within(step('New cash')).getByRole('textbox', { name: 'Brokerage (taxable) 1' })).toBeInTheDocument();
+  });
+});
+
+describe('accounts that hold a typed balance', () => {
+  it('edits a typed balance as one whole-list write; a typed balance is not rebalanced', async () => {
+    useProfileStore.getState().setValues([
+      {
+        path: 'portfolio.accounts',
+        value: [
+          { id: 'acc-401k', kind: '401k', name: '', balance: 16225, holdsEmergencyFund: false },
+          { id: 'acc-brok', kind: 'brokerage', name: '', balance: 0, holdsEmergencyFund: false },
+        ],
+      },
+    ]);
+    await openEditor();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Balance, 401(k) or similar' }), { target: { value: '30000' } });
+    expect(profile().portfolio.accounts.map((a) => [a.id, a.balance])).toEqual([
+      ['acc-401k', 30000],
+      ['acc-brok', 0],
+    ]);
+    expect(profile().provided).toContain('portfolio.accounts');
+    // The default brokerage: 20 x $375 + 15 x $85 = $8,775; the 401(k)'s typed balance is left out.
+    expect(store.getState().results?.totalValueBefore).toBe(8775);
+  });
+
+  it('leads from typed IRA balances (example 4a) to a plan through "+ Add holding"', async () => {
+    useProfileStore.setState({ profile: migrateProfile(MIGRATION_EXAMPLES['4a'](), 2) });
+    const user = await openEditor();
+    expect(screen.getByRole('status')).toHaveTextContent(NO_REBALANCED_ACCOUNT_MESSAGE);
+
+    await user.click(within(region('Traditional IRA holdings')).getByRole('button', { name: 'Add holding to Traditional IRA' }));
+    const ticker = within(region('Traditional IRA holdings')).getByRole('combobox', { name: 'Ticker, Traditional IRA holding 1' });
+    // VTI is a known security in this profile, so linking to it brings its price.
+    await user.type(ticker, 'VTI');
+    await user.tab();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Shares, Traditional IRA VTI' }), { target: { value: '10' } });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(store.getState().inputs?.accounts.map((a) => a.id)).toEqual(['acc-trad-ira']);
+    expect(store.getState().results?.totalValueBefore).toBe(3750);
+    expect(screen.queryByText(NO_REBALANCED_ACCOUNT_MESSAGE)).not.toBeInTheDocument();
+  });
+});
+
+describe('step 7', () => {
+  it('says so when every holding is already in its preferred account type', async () => {
+    seed([
+      {
+        path: 'portfolio.holdings',
+        // Taxable is international stock's preferred account type, so nothing is flagged.
+        value: [{ id: 'hld-brok-vxus', accountId: EXAMPLE_BROKERAGE_ID, securityId: 'sec-vxus', shares: 20 }],
+      },
+      { path: 'investing.targetMix', value: '100-0' },
+    ]);
+    const user = userEvent.setup();
+    render(<RebalancerPage />);
+    await user.click(within(step('Where to hold what')).getByRole('button', { name: 'Open' }));
+    expect(step('Where to hold what')).toHaveTextContent('Every holding is in its preferred account type.');
   });
 });
 
