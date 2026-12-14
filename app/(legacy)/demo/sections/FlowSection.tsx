@@ -232,6 +232,18 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         <DemoEntry name="Typed past the slider" description={<><Code>inputMax</Code> lets a typed amount pass the slider&apos;s <Code>max</Code>; the thumb then rests at the end.</>}>
           <SliderRow name={`${idPrefix}-row-input-max`} label="Brokerage" value={cash} onChange={setCash} min={0} max={2000} inputMax={1_000_000} step={10} prefix="$" />
         </DemoEntry>
+        <DemoEntry name="With an action" description={<><Code>action</Code> adds a fourth column after the typed value, e.g. a Remove button.</>}>
+          <SliderRow
+            name={`${idPrefix}-row-action`}
+            label="Cash"
+            value={0}
+            onChange={() => undefined}
+            min={0}
+            max={100}
+            suffix="%"
+            action={<button type="button" className="min-h-8 px-1 text-math text-muted-foreground hover:text-foreground">Remove</button>}
+          />
+        </DemoEntry>
         <DemoEntry name="Disabled">
           <SliderRow name={`${idPrefix}-row-disabled`} label="Deposit" value={500} onChange={() => undefined} min={0} max={2000} step={50} prefix="$" disabled />
         </DemoEntry>

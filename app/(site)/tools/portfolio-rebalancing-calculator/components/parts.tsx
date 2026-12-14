@@ -4,20 +4,24 @@ import { cn } from '@/lib/utils';
 const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background';
 
 export interface ChipProps {
-  pressed: boolean;
+  /** On/off chips say their state with aria-pressed; leave it out on a chip that switches between two values. */
+  pressed?: boolean;
   onClick: () => void;
+  /** Describes what a tap does, for a chip that switches between two values. */
+  'aria-describedby'?: string;
   /** Fills the chip in ink (the selected preset); setting chips stay outlined and say their state. */
   filled?: boolean;
   children: React.ReactNode;
 }
 
 /** A rounded toggle button with a 1.5px ink edge. */
-export function Chip({ pressed, onClick, filled = false, children }: ChipProps) {
+export function Chip({ pressed, onClick, filled = false, children, ...aria }: ChipProps) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
+      {...aria}
       className={cn(
         'rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-chip font-medium',
         filled ? 'bg-ink text-background' : 'bg-transparent text-foreground hover:bg-muted',
@@ -31,9 +35,10 @@ export function Chip({ pressed, onClick, filled = false, children }: ChipProps) 
 
 export interface PillProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
-/** The small outlined button on a step header (Copy, Open). */
+/** The small outlined button on a step header (Edit, Copy, Open). */
 export function Pill({ children, className, ...props }: PillProps) {
   return (
     <button
@@ -88,5 +93,47 @@ export function AccountHeading({ name, tag, onResult = false }: AccountHeadingPr
         {tag}
       </span>
     </div>
+  );
+}
+
+/** The edit fields' look: 2px ink edge, 10px radius, 32px high, no shadow. */
+export const FIELD =
+  'h-8 rounded-lg border-2 border-ink bg-background text-row shadow-none hover:border-ink focus:border-ink focus:ring-1 focus:ring-ink focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-0';
+
+export interface TextButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  children: React.ReactNode;
+}
+
+/** A muted text button, 32px high (Remove, Done, Auto $500). */
+export function TextButton({ children, className, ...props }: TextButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        'inline-flex min-h-8 items-center rounded-sm px-1 text-math leading-normal text-muted-foreground hover:text-foreground',
+        FOCUS,
+        className
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The muted "+ Add ..." link at the bottom of a step (13px, 9px above, no underline). */
+export function AddLink({ children, className, ...props }: TextButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        'block min-h-8 rounded-sm pt-[9px] text-left text-math leading-normal text-muted-foreground hover:text-foreground',
+        FOCUS,
+        className
+      )}
+    >
+      {children}
+    </button>
   );
 }

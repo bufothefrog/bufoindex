@@ -16,6 +16,15 @@ const LINES: readonly MathLine[] = [
 ];
 
 describe('MathPanel', () => {
+  it('prints heading lines with their spaces kept and room above all but the first', () => {
+    render(<MathPanel open lines={[{ heading: '1  Roth IRA  sell VTI' }, 'a', { heading: '2  Brokerage  buy VXUS' }]} />);
+    const rows = Array.from(screen.getByTestId('math-panel').children);
+    expect(rows.map((r) => r.textContent)).toEqual(['1  Roth IRA  sell VTI', 'a', '2  Brokerage  buy VXUS']);
+    expect(rows[0]).toHaveClass('font-semibold', 'whitespace-pre');
+    expect(rows[0]).not.toHaveClass('mt-3');
+    expect(rows[2]).toHaveClass('mt-3');
+  });
+
   it('renders every line, a pair as "expression = result", while open', () => {
     render(<MathPanel open lines={LINES} id="panel" />);
     const panel = screen.getByTestId('math-panel');

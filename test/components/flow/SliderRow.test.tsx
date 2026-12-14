@@ -41,6 +41,13 @@ function Harness({ initial = 60, onChange, ...rest }: Partial<SliderRowProps> & 
 }
 
 describe('SliderRow', () => {
+  it('puts an action in a fourth column after the typed value', () => {
+    const { container } = render(<Harness action={<button type="button">Remove</button>} />);
+    const grid = container.querySelector('.grid')!;
+    expect(grid.className).toContain('_auto]');
+    expect(grid.lastElementChild).toBe(screen.getByRole('button', { name: 'Remove' }));
+  });
+
   it('names the slider and the box by the label and shows no help text', () => {
     const { container } = render(<Harness />);
     const slider = screen.getByRole('slider', { name: 'US stocks' });

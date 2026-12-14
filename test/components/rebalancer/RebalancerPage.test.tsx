@@ -101,10 +101,12 @@ describe('the artboard example', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'What should my $1,500 buy?' })).toBeInTheDocument();
     const settings = screen.getByRole('group', { name: 'Settings' });
     expect(within(settings).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
-      ['Whole shares', 'false'],
+      // Whole / fractional switches between two values, so it carries no pressed state; a description says what a tap does.
+      ['Whole shares', null],
       ['Taxable selling off', 'false'],
       ['Placement advice on', 'true'],
     ]);
+    expect(within(settings).getByRole('button', { name: 'Whole shares' })).toHaveAccessibleDescription('Switches to fractional shares');
     expect(screen.getByRole('switch', { name: 'Show math' })).toHaveAttribute('aria-checked', 'false');
   });
 
@@ -219,7 +221,7 @@ describe('the artboard example', () => {
     expect(panel('New cash')).toHaveTextContent('$500 + $1,000 = $1,500');
     expect(panel('Shortfall by class')).toHaveTextContent('US: 55% x $14,800 = $8,140');
     expect(panel('Shortfall by class')).toHaveTextContent('REITs: 5% x $14,800 = $740');
-    expect(panel('Do this')).toHaveTextContent('Roth IRA, SELL VTI X10');
+    expect(panel('Do this')).toHaveTextContent('1 Roth IRA sell VTI');
     expect(panel('Do this')).toHaveTextContent('floor( min(1,000, 2,110) / 85 ) = 11');
     expect(panel('After')).toHaveTextContent('US: $8,250 / $14,710 = 56.1%');
     expect(panel('After')).toHaveTextContent('off target = sum of |share - target| = 70.5% -> 2.2%');
@@ -280,7 +282,7 @@ describe('settings, targets and new cash', () => {
     render(<RebalancerPage />);
     await user.click(screen.getByRole('button', { name: 'Whole shares' }));
     expect(profile().assumptions.portfolio.mode).toBe('fractional');
-    expect(screen.getByRole('button', { name: 'Fractional shares' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Fractional shares' })).toHaveAccessibleDescription('Switches to whole shares');
     expect(store.getState().results?.mode).toBe('fractional');
     expect(visibleText(within(step('Do this')).getAllByRole('listitem')[0])).toBe('sellVTI x10.2933+$3,859.99');
     await user.click(screen.getByRole('button', { name: 'Show the math for Sell VTI x10.2933' }));
