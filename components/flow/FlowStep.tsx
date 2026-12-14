@@ -7,7 +7,7 @@ export interface FlowStepProps {
   /** The number in the badge. */
   number: number | string;
   title: React.ReactNode;
-  /** Right side of the header, e.g. an Edit or Copy link. */
+  /** Right side of the header, e.g. an Edit or Copy link; it wraps under the title when the two do not fit. */
   right?: React.ReactNode;
   /** result fills the step yellow with ink text in both themes. */
   variant?: FlowStepVariant;
@@ -44,14 +44,14 @@ export function FlowStep({
       aria-current={variant === 'selected' ? 'step' : undefined}
       data-variant={variant}
       className={cn(
-        'min-w-0 rounded-lg border-2 border-ink px-4 py-4 shadow-hard sm:px-5 sm:py-[18px]',
+        'min-w-0 rounded-lg border-2 border-ink px-5 py-[18px] shadow-hard',
         isResult ? 'bg-highlight text-highlight-foreground' : 'bg-background text-foreground',
         variant === 'selected' && 'ring-4 ring-highlight',
         className
       )}
     >
       <div className={cn(isResult && 'light [&_.text-muted-foreground]:text-highlight-foreground/80')}>
-        <div className="mb-3 flex items-center justify-between gap-2.5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
           <Heading id={titleId} className="flex min-w-0 items-center gap-2.5 text-step font-semibold">
             <span
               aria-hidden="true"
@@ -67,7 +67,7 @@ export function FlowStep({
             </span>
             <span className="min-w-0">{title}</span>
           </Heading>
-          {right && <div className="flex-none">{right}</div>}
+          {right && <div className="min-w-0">{right}</div>}
         </div>
         {children}
       </div>

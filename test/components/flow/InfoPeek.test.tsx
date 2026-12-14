@@ -7,7 +7,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { InfoPeek, type MathLine } from '@/components/flow';
 
 const LINES: readonly MathLine[] = ['Intl short $580, cash $500', { expression: 'floor(min(500, 580) / 85)', result: '5' }];
@@ -76,5 +76,41 @@ describe('InfoPeek', () => {
     await user.click(button);
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(screen.getByRole('dialog', { name: NAME })).toBeInTheDocument();
+  });
+
+  describe('side', () => {
+    const setWidths = (viewport: number, popover: number) => {
+      Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: viewport });
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(popover);
+    };
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 0 });
+    });
+
+    it('opens below by default', async () => {
+      const user = userEvent.setup();
+      setWidths(1280, 200);
+      await user.click(setup());
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-side', 'below');
+      expect(screen.getByRole('dialog')).toHaveClass('top-full');
+    });
+
+    it('opens to the right when there is room', async () => {
+      const user = userEvent.setup();
+      setWidths(1280, 200);
+      await user.click(setup({ side: 'right' }));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveAttribute('data-side', 'right');
+      expect(dialog).not.toHaveClass('top-full');
+      expect(dialog.style.left).toBe('30px');
+    });
+
+    it('falls back to below when the right side would leave the viewport', async () => {
+      const user = userEvent.setup();
+      setWidths(300, 400);
+      await user.click(setup({ side: 'right' }));
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-side', 'below');
+    });
   });
 });

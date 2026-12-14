@@ -10,6 +10,8 @@ export interface SliderRowProps {
   onChange: (value: number) => void;
   min: number;
   max: number;
+  /** Upper bound for a typed value when it may pass the slider's max (default: max). */
+  inputMax?: number;
   /** Slider and arrow-key step (default 1); typed values round to its decimals. */
   step?: number;
   /** Written around the typed value, e.g. "$" or "%". */
@@ -30,8 +32,11 @@ function stepDecimals(step: number): number {
 
 /**
  * One row of a flow step: label, slider and the typed value, with no help
- * text. Built from the Slider primitive and a mono text box; a typed value
- * commits on Enter or blur, clamped to the bounds, and Escape drops it.
+ * text. Built from the Slider primitive and a mono text box that reads as
+ * the bold value until hovered or focused (the approved artboard draws no
+ * box); a typed value
+ * commits on Enter or blur, clamped to the bounds (inputMax, when given,
+ * lets it pass the slider's max), and Escape drops it.
  */
 export function SliderRow({
   name,
@@ -40,6 +45,7 @@ export function SliderRow({
   onChange,
   min,
   max,
+  inputMax,
   step = 1,
   prefix,
   suffix,
@@ -67,7 +73,7 @@ export function SliderRow({
     if (draft === null) return;
     const parsed = parseFloat(draft.replace(/[^\d.-]/g, ''));
     setDraft(null);
-    if (Number.isFinite(parsed)) commitNumber(Math.min(max, Math.max(min, parsed)));
+    if (Number.isFinite(parsed)) commitNumber(Math.min(inputMax ?? max, Math.max(min, parsed)));
   };
 
   return (
@@ -82,7 +88,7 @@ export function SliderRow({
           {label}
         </label>
         <Slider
-          value={[value]}
+          value={[Math.min(value, max)]}
           onValueChange={([next]: number[]) => commitNumber(next)}
           min={min}
           max={max}
@@ -94,11 +100,11 @@ export function SliderRow({
         />
         <div
           className={cn(
-            'flex h-8 min-w-0 items-center rounded-md border bg-background px-1.5 font-mono text-row font-semibold',
+            '-mr-[7px] flex h-[23px] min-w-0 items-center rounded-md border bg-transparent px-1.5 font-mono text-row font-semibold',
             'focus-within:ring-1',
             isInvalid
               ? 'border-destructive focus-within:border-destructive focus-within:ring-destructive'
-              : 'border-input hover:border-ink/50 focus-within:border-ink focus-within:ring-ink',
+              : 'border-transparent hover:border-ink/50 focus-within:border-ink focus-within:ring-ink',
             disabled && 'cursor-not-allowed'
           )}
         >

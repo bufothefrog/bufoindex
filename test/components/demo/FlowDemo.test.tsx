@@ -1,6 +1,8 @@
 /**
  * The /demo Flow tab: the composed rebalancer flow shows static figures,
- * Show math opens its math panels, and the VXUS x5 peek shows the rule.
+ * Show math opens its math panels, and the VXUS x5 peek shows the rule;
+ * the parts' newer props (line shapes, inputMax, a peek opening right) have
+ * entries.
  */
 
 import React from 'react';
@@ -38,5 +40,12 @@ describe('FlowSection', () => {
     await user.click(flowToggle);
     expect(screen.getAllByTestId('math-panel')).toHaveLength(panelsBefore + 3);
     expect(screen.queryByRole('button', { name: 'Show the math for VXUS x5' })).not.toBeInTheDocument();
+  });
+
+  it('shows the line shapes, a slider typed past its max and a peek that opens to the right', () => {
+    render(<FlowSection idPrefix="t" />);
+    expect(screen.getAllByTestId('math-panel').some((panel) => panel.textContent?.includes('10 x $375 = $3,750 freed'))).toBe(true);
+    expect(screen.getByRole('textbox', { name: 'Brokerage' })).toHaveValue('$1,000');
+    expect(screen.getByRole('button', { name: 'Show the math for Sell VTI x10, opening right' })).toBeInTheDocument();
   });
 });

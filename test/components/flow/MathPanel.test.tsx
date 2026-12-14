@@ -25,6 +25,23 @@ describe('MathPanel', () => {
     expect(screen.getByText('-1,935')).toHaveClass('text-warning');
   });
 
+  it('renders a result without "=" when equals is false, and the text after it', () => {
+    render(
+      <MathPanel
+        open
+        lines={[
+          { expression: 'US over', result: '$3,860', equals: false },
+          { expression: '10 x $375', result: '$3,750', after: 'freed' },
+        ]}
+      />
+    );
+    const panel = screen.getByTestId('math-panel');
+    expect(panel).toHaveTextContent('US over $3,860');
+    expect(panel).not.toHaveTextContent('US over =');
+    expect(panel).toHaveTextContent('10 x $375 = $3,750 freed');
+    expect(screen.getByText('$3,750')).toHaveClass('font-semibold');
+  });
+
   it('renders nothing while closed', () => {
     const { container } = render(<MathPanel open={false} lines={LINES} />);
     expect(container).toBeEmptyDOMElement();

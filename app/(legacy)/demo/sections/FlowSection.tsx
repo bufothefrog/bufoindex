@@ -37,6 +37,14 @@ const AFTER_MATH: readonly MathLine[] = [
   { expression: 'Bonds    70 / 9,270', result: '0.8%' },
 ];
 
+/** The shapes a line can take: plain, "expression = result", a result without "=", text after the result. */
+const LINE_SHAPES: readonly MathLine[] = [
+  { expression: 'US over', result: '$3,860', equals: false },
+  { expression: 'floor( 3,860 / 375 )', result: '10' },
+  { expression: '10 x $375', result: '$3,750', after: 'freed' },
+  'Roth IRA: no tax on a sale',
+];
+
 const VXUS_PEEK: readonly MathLine[] = [
   'Intl short $580, cash $500',
   { expression: 'floor(min(500, 580) / 85)', result: '5' },
@@ -149,6 +157,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [toggleOn, setToggleOn] = useState(true);
   const [sample, setSample] = useState(60);
   const [invalidSample, setInvalidSample] = useState(120);
+  const [cash, setCash] = useState(1000);
   const panelId = `${idPrefix}-flow-panel`;
 
   return (
@@ -208,6 +217,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             invalid={invalidSample > 100}
           />
         </DemoEntry>
+        <DemoEntry name="Typed past the slider" description={<><Code>inputMax</Code> lets a typed amount pass the slider&apos;s <Code>max</Code>; the thumb then rests at the end.</>}>
+          <SliderRow name={`${idPrefix}-row-input-max`} label="Brokerage" value={cash} onChange={setCash} min={0} max={2000} inputMax={1_000_000} step={10} prefix="$" />
+        </DemoEntry>
         <DemoEntry name="Disabled">
           <SliderRow name={`${idPrefix}-row-disabled`} label="Deposit" value={500} onChange={() => undefined} min={0} max={2000} step={50} prefix="$" disabled />
         </DemoEntry>
@@ -220,6 +232,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         >
           <ShowMathToggle checked={toggleOn} onCheckedChange={setToggleOn} aria-controls={panelId} />
           <MathPanel id={panelId} open={toggleOn} lines={SHORTFALL_MATH} />
+        </DemoEntry>
+        <DemoEntry name="Line shapes" description={<>A plain line; <Code>expression = result</Code>; <Code>equals: false</Code> for a result without &quot;=&quot;; <Code>after</Code> for text after the result.</>}>
+          <MathPanel open lines={LINE_SHAPES} />
         </DemoEntry>
         <DemoEntry name="Disabled switch">
           <ShowMathToggle checked={false} onCheckedChange={() => undefined} disabled />
@@ -238,6 +253,12 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
               <InfoPeek label="Show the math for the edge sample" lines={VXUS_PEEK} />
             </span>
           </div>
+        </DemoEntry>
+        <DemoEntry name="Opening to the right" description={<><Code>side=&quot;right&quot;</Code> opens beside the button, the arrow on its left edge, for a trade line in a result step; it opens below when the right side has no room.</>}>
+          <span className="flex items-center font-mono text-trade-sm font-semibold sm:text-trade">
+            VTI x10
+            <InfoPeek label="Show the math for Sell VTI x10, opening right" lines={LINE_SHAPES} side="right" />
+          </span>
         </DemoEntry>
       </DemoBlock>
 

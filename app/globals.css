@@ -57,6 +57,7 @@
       text-body    15px  running text
       text-step    16px  step titles
       text-figure  24px  secondary result figures
+      text-trade   26px  a trade line in a result step, "VTI x10" (22px below sm: text-trade-sm)
       text-result  44px  the result figure (34px below sm: text-result-sm)
       text-title   40px  page title (34px below sm: text-title-sm)
       text-tile    19px  home question tiles
@@ -76,6 +77,10 @@
   --text-step--line-height: 1.375;
   --text-figure: 1.5rem;
   --text-figure--line-height: 1.2;
+  --text-trade-sm: 1.375rem;
+  --text-trade-sm--line-height: 1.1;
+  --text-trade: 1.625rem;
+  --text-trade--line-height: 1.1;
   --text-result-sm: 2.125rem;
   --text-result-sm--line-height: 1;
   --text-result: 2.75rem;

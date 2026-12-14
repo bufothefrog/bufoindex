@@ -1,7 +1,12 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-/** One line of shown math: a plain line, or an expression and the result it equals. */
+/**
+ * One line of shown math: a plain line, or an expression and the result it
+ * equals ("10 x $375 = $3,750"). With equals false the result follows the
+ * expression without "=" ("US over $3,860"); `after` is plain text after the
+ * result ("freed").
+ */
 export type MathLine =
   | string
   | {
@@ -9,6 +14,9 @@ export type MathLine =
       result: string;
       /** warning marks a result that is over target or out of bounds. */
       tone?: 'default' | 'warning';
+      /** Default true. */
+      equals?: boolean;
+      after?: string;
     };
 
 export interface MathLinesProps {
@@ -32,7 +40,8 @@ export function MathLines({ lines, appearance = 'panel' }: MathLinesProps) {
         const warning = line.tone === 'warning';
         return (
           <div key={index} className="whitespace-nowrap">
-            {line.expression} ={' '}
+            {line.expression}
+            {line.equals === false ? ' ' : ' = '}
             <span
               className={cn(
                 'font-semibold',
@@ -43,6 +52,7 @@ export function MathLines({ lines, appearance = 'panel' }: MathLinesProps) {
             >
               {line.result}
             </span>
+            {line.after && ` ${line.after}`}
           </div>
         );
       })}

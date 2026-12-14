@@ -10,6 +10,12 @@ export interface InfoPeekProps {
   lines: readonly MathLine[];
   /** Extra content under the lines, e.g. a link to all the math. */
   footer?: React.ReactNode;
+  /**
+   * Where the popover opens: below the button (default), or to its right with
+   * the arrow on its left edge; right falls back to below when it would leave
+   * the viewport.
+   */
+  side?: 'below' | 'right';
   /** Controlled open state; leave out to let the peek keep its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -21,13 +27,25 @@ const EDGE = 8;
 /** The "i" button is 18px wide; the arrow points at its centre. */
 const BUTTON_CENTRE = 9;
 const ARROW_HALF = 6;
+/** Gap between the button and a popover opened to its right, in px. */
+const SIDE_GAP = 12;
+/** The arrow's top inside a right-side popover; the popover rises so the arrow meets the button's centre. */
+const SIDE_ARROW_TOP = 16;
 
 /**
  * An "i" button that opens a small popover of math lines. It closes on
  * Escape (focus returns to the button) and on a click or tap outside, and
  * slides sideways so it never leaves the viewport.
  */
-export function InfoPeek({ label, lines, footer, open: openProp, onOpenChange, className }: InfoPeekProps) {
+export function InfoPeek({
+  label,
+  lines,
+  footer,
+  side = 'below',
+  open: openProp,
+  onOpenChange,
+  className,
+}: InfoPeekProps) {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const popoverId = useId();
@@ -35,6 +53,7 @@ export function InfoPeek({ label, lines, footer, open: openProp, onOpenChange, c
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState(0);
+  const [placedRight, setPlacedRight] = useState(side === 'right');
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -48,14 +67,20 @@ export function InfoPeek({ label, lines, footer, open: openProp, onOpenChange, c
     const button = buttonRef.current;
     const popover = popoverRef.current;
     if (!button || !popover) return;
-    const left = button.getBoundingClientRect().left;
+    const { left, right } = button.getBoundingClientRect();
     const width = popover.offsetWidth;
     const viewport = document.documentElement.clientWidth;
+    const fitsRight = side === 'right' && right + SIDE_GAP + width <= viewport - EDGE;
+    setPlacedRight(fitsRight);
+    if (fitsRight) {
+      setShift(0);
+      return;
+    }
     let next = 0;
     if (left + width > viewport - EDGE) next = viewport - EDGE - (left + width);
     if (left + next < EDGE) next = EDGE - left;
     setShift(next);
-  }, []);
+  }, [side]);
 
   useLayoutEffect(() => {
     if (open) place();
@@ -104,13 +129,25 @@ export function InfoPeek({ label, lines, footer, open: openProp, onOpenChange, c
         role="dialog"
         aria-label={label}
         hidden={!open}
-        style={{ left: shift }}
-        className="absolute top-full z-30 mt-2.5 w-max max-w-[calc(100vw-1rem)] rounded-xl bg-ink px-3.5 py-3 text-left font-mono text-chip font-normal leading-[1.8] tracking-normal text-background shadow-lg sm:text-math"
+        data-side={placedRight ? 'right' : 'below'}
+        style={
+          placedRight
+            ? { left: BUTTON_CENTRE * 2 + SIDE_GAP, top: BUTTON_CENTRE - SIDE_ARROW_TOP - ARROW_HALF }
+            : { left: shift }
+        }
+        className={cn(
+          'absolute z-30 w-max max-w-[calc(100vw-1rem)] rounded-xl bg-ink px-3.5 py-3 text-left font-mono text-chip font-normal leading-[1.8] tracking-normal text-background shadow-lg sm:text-math',
+          !placedRight && 'top-full mt-2.5'
+        )}
       >
         <span
           aria-hidden="true"
-          style={{ left: BUTTON_CENTRE - ARROW_HALF - shift }}
-          className="absolute -top-1.5 h-3 w-3 rotate-45 bg-ink"
+          style={
+            placedRight
+              ? { left: -ARROW_HALF, top: SIDE_ARROW_TOP }
+              : { left: BUTTON_CENTRE - ARROW_HALF - shift }
+          }
+          className={cn('absolute h-3 w-3 rotate-45 bg-ink', !placedRight && '-top-1.5')}
         />
         <div className="relative overflow-x-auto">
           <MathLines lines={lines} appearance="peek" />

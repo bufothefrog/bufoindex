@@ -1,15 +1,17 @@
 /**
  * Site-wide display preferences (Zustand + persist, localStorage key
- * 'bufo-preferences', version 1). One dollar display mode shared by every
- * calculator and the dashboard (O15); display only, never a calculation
- * input. Only `displayMode` is persisted; `hasHydrated` is runtime-only.
+ * 'bufo-preferences', version 1): the dollar display mode shared by every
+ * calculator and the dashboard (O15), and whether the flow pages show their
+ * math (the Show math switch, off by default). Display only, never a
+ * calculation input. `displayMode` and `showMath` are persisted;
+ * `hasHydrated` is runtime-only.
  *
  * Hydration and SSR follow the profile store: storage comes from
  * browserLocalStorage, so on the server (any Node version) persist runs
  * without storage, nothing hydrates and hasHydrated stays false. On the
  * client, zustand's React binding renders the hydration pass from
- * getInitialState() (the default mode, hasHydrated false), so server and
- * first client markup agree. The stored mode appears on the next render.
+ * getInitialState() (the defaults, hasHydrated false), so server and first
+ * client markup agree. The stored values appear on the next render.
  */
 
 import { create } from 'zustand';
@@ -19,10 +21,15 @@ import { DEFAULT_DOLLAR_DISPLAY_MODE, type DollarDisplayMode } from '@/lib/utils
 
 export interface PreferencesState {
   displayMode: DollarDisplayMode;
+  /** The Show math switch: every step prints its math under it. */
+  showMath: boolean;
   /** False during SSR and the hydration render; true once storage is read. */
   hasHydrated: boolean;
   setDisplayMode: (mode: DollarDisplayMode) => void;
+  setShowMath: (on: boolean) => void;
 }
+
+type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'showMath'>;
 
 export const PREFERENCES_STORAGE_KEY = 'bufo-preferences';
 const PREFERENCES_VERSION = 1;
@@ -42,21 +49,29 @@ export const usePreferencesStore = create<PreferencesState>()(
       markHydrated = () => set({ hasHydrated: true });
       return {
         displayMode: DEFAULT_DOLLAR_DISPLAY_MODE,
+        showMath: false,
         hasHydrated: false,
         setDisplayMode: (mode) => set({ displayMode: mode }),
+        setShowMath: (on) => set({ showMath: on }),
       };
     },
     {
       name: PREFERENCES_STORAGE_KEY,
       version: PREFERENCES_VERSION,
       storage: createJSONStorage(browserLocalStorage),
-      partialize: (state) => ({ displayMode: state.displayMode }),
-      // Any other version passes through to merge, which keeps only a valid mode.
-      migrate: (persisted) => persisted as Pick<PreferencesState, 'displayMode'>,
-      // Stored data is untrusted: anything but a known mode keeps the default.
+      partialize: (state): PersistedPreferences => ({ displayMode: state.displayMode, showMath: state.showMath }),
+      // Any other version passes through to merge, which keeps only valid values.
+      migrate: (persisted) => persisted as PersistedPreferences,
+      // Stored data is untrusted: anything but a known mode, or a boolean, keeps the default.
       merge: (persisted, current) => {
-        const mode = (persisted as { displayMode?: unknown } | undefined)?.displayMode;
-        return { ...current, displayMode: isDisplayMode(mode) ? mode : current.displayMode };
+        const stored = persisted as { displayMode?: unknown; showMath?: unknown } | undefined;
+        const mode = stored?.displayMode;
+        const showMath = stored?.showMath;
+        return {
+          ...current,
+          displayMode: isDisplayMode(mode) ? mode : current.displayMode,
+          showMath: typeof showMath === 'boolean' ? showMath : current.showMath,
+        };
       },
       onRehydrateStorage: () => () => {
         markHydrated();

@@ -1,6 +1,7 @@
 /**
  * SliderRow: the slider and the typed box are both named by the label; a
- * typed value commits on Enter or blur, clamped to the bounds; Escape drops
+ * typed value commits on Enter or blur, clamped to the bounds (inputMax can
+ * raise the upper one past the slider); Escape drops
  * the draft; an error marks both invalid and describes them; disabled
  * disables both.
  */
@@ -62,6 +63,21 @@ describe('SliderRow', () => {
     await user.type(box, '250');
     await user.tab();
     expect(onChange).toHaveBeenLastCalledWith(100);
+  });
+
+  it('lets a typed value pass the slider max up to inputMax, with the thumb at the end', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initial={500} max={2000} inputMax={10000} prefix="$" suffix={undefined} onChange={onChange} />);
+    const box = screen.getByRole('textbox', { name: 'US stocks' });
+    await user.clear(box);
+    await user.type(box, '5000{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(5000);
+    expect(box).toHaveValue('$5,000');
+    expect(screen.getByRole('slider', { name: 'US stocks' })).toHaveAttribute('aria-valuenow', '2000');
+    await user.clear(box);
+    await user.type(box, '20000{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(10000);
   });
 
   it('drops the draft on Escape and ignores text that is not a number', async () => {
