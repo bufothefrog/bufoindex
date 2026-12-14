@@ -27,12 +27,15 @@ const SEMANTIC = [
   { name: 'Accent', className: 'bg-accent text-accent-foreground', use: 'Accent highlights' },
   { name: 'Destructive', className: 'bg-destructive text-destructive-foreground', use: 'Error states' },
   { name: 'Negative text', className: 'bg-card text-negative border border-border', use: 'Red words and figures' },
+  { name: 'Ink', className: 'bg-ink text-background', use: 'Strong 2px borders and the hard shadow' },
+  { name: 'Highlight', className: 'bg-highlight text-highlight-foreground border-2 border-ink', use: 'Result step, wire labels, step badge' },
+  { name: 'Hard shadow', className: 'bg-background text-foreground border-2 border-ink shadow-hard', use: 'Flow steps and the primary button only' },
 ] as const;
 
 export function ColorsSection() {
   return (
     <DemoSection title="Colors" intro="Semantic tokens from app/globals.css; no component hardcodes a color.">
-      <DemoBlock title="Sage scale (brand)" icon={Palette}>
+      <DemoBlock title="Sage scale (legacy, removed page by page)" icon={Palette}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {SAGE_SCALE.map((swatch) => (
             <div key={swatch.name} className="space-y-1 text-center">

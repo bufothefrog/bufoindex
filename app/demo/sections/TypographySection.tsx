@@ -21,6 +21,19 @@ const BODY = [
   { className: 'text-xs', text: 'Extra small text for fine print and chart captions.' },
 ] as const;
 
+/** The Marigold scale from app/globals.css, written out so Tailwind generates every class. */
+const MARIGOLD_SCALE = [
+  { className: 'text-title font-bold', mono: false, text: 'Page title, 40px' },
+  { className: 'text-result font-semibold', mono: true, text: 'VXUS x5' },
+  { className: 'text-figure font-semibold', mono: true, text: '$5 left' },
+  { className: 'text-step font-semibold', mono: false, text: 'Step title, 16px' },
+  { className: 'text-body', mono: false, text: 'Running text, 15px' },
+  { className: 'text-row', mono: false, text: 'Row and slider labels, 14px' },
+  { className: 'text-math', mono: true, text: 'floor(min(500, 580) / 85) = 5' },
+  { className: 'text-chip', mono: true, text: '$8,775 + $500 = $9,275' },
+  { className: 'text-badge font-semibold', mono: true, text: '11px badge' },
+] as const;
+
 const WEIGHTS = ['font-light', 'font-normal', 'font-medium', 'font-semibold', 'font-bold'] as const;
 
 const TEXT_COLORS = [
@@ -49,6 +62,19 @@ export function TypographySection() {
             {BODY.map(({ className, text }) => (
               <div key={className} className="space-y-1">
                 <p className={className}>{text}</p>
+                <Code>{className}</Code>
+              </div>
+            ))}
+          </div>
+        </DemoEntry>
+        <DemoEntry
+          name="Marigold flow scale"
+          description={<>Instrument Sans for words, IBM Plex Mono for numbers and formulas. Below sm, <Code>text-title-sm</Code> and <Code>text-result-sm</Code> (34px) replace the two largest sizes.</>}
+        >
+          <div className="space-y-4">
+            {MARIGOLD_SCALE.map(({ className, mono, text }) => (
+              <div key={className} className="min-w-0 space-y-1">
+                <p className={mono ? `${className} break-words font-mono` : className}>{text}</p>
                 <Code>{className}</Code>
               </div>
             ))}

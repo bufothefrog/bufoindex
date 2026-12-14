@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, Compass, Landmark, LayoutTemplate, Moon, Palette, Rows3, Sliders, Sun, Table2, Type } from 'lucide-react';
+import { BarChart3, Compass, Landmark, LayoutTemplate, Moon, Palette, Rows3, Sliders, Sun, Table2, Type, Workflow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -12,6 +12,7 @@ import ChartsSection from './sections/ChartsSection';
 import ColorsSection from './sections/ColorsSection';
 import ControlsSection from './sections/ControlsSection';
 import FieldsSection from './sections/FieldsSection';
+import FlowSection from './sections/FlowSection';
 import GuidedSection from './sections/GuidedSection';
 import LayoutsSection from './sections/LayoutsSection';
 import ResultsSection from './sections/ResultsSection';
@@ -24,6 +25,7 @@ type SectionKey =
   | 'results'
   | 'charts'
   | 'guided'
+  | 'flow'
   | 'layouts'
   | 'colors'
   | 'typography';
@@ -35,6 +37,7 @@ const SECTIONS: readonly { key: SectionKey; label: string; icon: LucideIcon }[] 
   { key: 'results', label: 'Results', icon: Table2 },
   { key: 'charts', label: 'Charts', icon: BarChart3 },
   { key: 'guided', label: 'Guided flow', icon: Compass },
+  { key: 'flow', label: 'Flow', icon: Workflow },
   { key: 'layouts', label: 'Layouts', icon: LayoutTemplate },
   { key: 'colors', label: 'Colors', icon: Palette },
   { key: 'typography', label: 'Typography', icon: Type },
@@ -55,6 +58,8 @@ function Section({ section, idPrefix }: { section: SectionKey; idPrefix: string 
       return <ChartsSection />;
     case 'guided':
       return <GuidedSection />;
+    case 'flow':
+      return <FlowSection idPrefix={idPrefix} />;
     case 'layouts':
       return <LayoutsSection idPrefix={idPrefix} />;
     case 'colors':
