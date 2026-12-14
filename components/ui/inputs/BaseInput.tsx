@@ -72,10 +72,11 @@ export function BaseInput({
                   'aria-invalid': hasError,
                   className: cn(
                     "w-full border bg-background rounded-md text-sm transition-colors",
-                    "focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring",
+                    // A 1px border plus a 1px ring reads as a 2px edge without shifting layout.
+                    "focus:outline-hidden focus:ring-1",
                     hasError
-                      ? "border-destructive focus:border-destructive focus:ring-destructive/20"
-                      : "border-input hover:border-ring/50",
+                      ? "border-destructive focus:border-destructive focus:ring-destructive"
+                      : "border-input hover:border-ink/50 focus:border-ink focus:ring-ink",
                     disabled && "opacity-50 cursor-not-allowed",
                     input.props.className
                   ),
