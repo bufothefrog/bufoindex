@@ -1,0 +1,965 @@
+{
+ "example": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 80.00000000000001,
+    "percentage": 0.03137254901960785,
+    "priority": 2,
+    "reasoning": "Employer matches 50% of contributions up to 6% of salary",
+    "taxImpact": -25.040000000000006,
+    "category": "employer_match",
+    "monthlyEquivalent": 173.33333333333334,
+    "annualEquivalent": 2080,
+    "implementation": "Increase 401k from 4% to 6%"
+   },
+   {
+    "id": "hsa-contribution",
+    "account": "HSA Contribution",
+    "amount": 169.23076923076925,
+    "percentage": 0.06636500754147814,
+    "priority": 5,
+    "reasoning": "Triple tax advantage: deductible contributions, tax-free growth, tax-free medical withdrawals",
+    "taxImpact": -65.91538461538462,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 366.6666666666667,
+    "annualEquivalent": 4400,
+    "implementation": "Increase HSA by $169 per paycheck ($4,400/year toward the $4,400 limit)"
+   },
+   {
+    "id": "roth-ira",
+    "account": "Roth IRA",
+    "amount": 196.15384615384616,
+    "percentage": 0.07692307692307693,
+    "priority": 6,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional, the tax is paid partly now and partly in retirement.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 425,
+    "annualEquivalent": 5100,
+    "implementation": "Contribute $196 per paycheck to Roth IRA ($5,100 annually)"
+   },
+   {
+    "id": "additional-401k",
+    "account": "401k (Roth + Traditional)",
+    "amount": 581.5384615384612,
+    "percentage": 0.2280542986425338,
+    "priority": 7,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional 401k, the tax is paid partly now and partly in retirement.",
+    "taxImpact": -91.01076923076918,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 1259.999999999999,
+    "annualEquivalent": 15119.999999999989,
+    "implementation": "Increase 401k (Roth + Traditional) contribution by $582 per paycheck"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $1,040 on the table",
+    "opportunityCost": {
+     "monthly": 86.66666666666667,
+     "annual": 1040,
+     "tenYear": 11405.83741158115
+    },
+    "alternative": "Increase 401k contribution from 4% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 193889.05660552578,
+    "taxesOwed": 14050,
+    "fiAge": 67.74398476605276
+   },
+   "optimizedPath": {
+    "tenYear": 618683.4873865126,
+    "taxesOwed": 9318.880000000001,
+    "fiAge": 44.54616235287698
+   },
+   "improvement": {
+    "tenYear": 424794.4307809868,
+    "annualTaxSavings": 4731.119999999999,
+    "fiYearsEarlier": 23.19782241317578
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 1384.6153846153848,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "highInterestDebt": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 80.00000000000001,
+    "percentage": 0.03137254901960785,
+    "priority": 2,
+    "reasoning": "Employer matches 50% of contributions up to 6% of salary",
+    "taxImpact": -25.040000000000006,
+    "category": "employer_match",
+    "monthlyEquivalent": 173.33333333333334,
+    "annualEquivalent": 2080,
+    "implementation": "Increase 401k from 4% to 6%"
+   },
+   {
+    "id": "high-interest-debt",
+    "account": "Card (24%)",
+    "amount": 946.9230769230767,
+    "percentage": 0.3713423831070889,
+    "priority": 3,
+    "reasoning": "Paying off debt at 24% is a certain return at that rate, above typical long-run market assumptions. Clearing this balance avoids up to $1,200 of interest a year.",
+    "taxImpact": 0,
+    "category": "debt_payoff",
+    "monthlyEquivalent": 2051.666666666666,
+    "annualEquivalent": 24619.999999999993,
+    "implementation": "Pay extra $947 per paycheck toward Card (saves $1,200/year in interest)"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "low-interest-debt-prepayment",
+    "item": "Low-Interest Debt Prepayment",
+    "reason": "Paying extra on 5.0% debt instead of investing",
+    "opportunityCost": {
+     "monthly": 2.0000000000000004,
+     "annual": 24.000000000000004,
+     "tenYear": 405.9080766145496
+    },
+    "alternative": "Invest extra $100/month instead. Modeled spread: 2.0%/year",
+    "riskLevel": "medium",
+    "education": "Prepaying returns the debt's 5.0% with certainty; investing is modeled at 7%; the 10-year difference on this payment stream is shown above."
+   },
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $1,040 on the table",
+    "opportunityCost": {
+     "monthly": 86.66666666666667,
+     "annual": 1040,
+     "tenYear": 11405.83741158115
+    },
+    "alternative": "Increase 401k contribution from 4% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 160447.48353160318,
+    "taxesOwed": 14050,
+    "fiAge": 67.89208561948453
+   },
+   "optimizedPath": {
+    "tenYear": 527170.1547951403,
+    "taxesOwed": 13398.96,
+    "fiAge": 45.76867520419878
+   },
+   "improvement": {
+    "tenYear": 366722.6712635371,
+    "annualTaxSavings": 651.0400000000009,
+    "fiYearsEarlier": 22.123410415285754
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 1384.6153846153848,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "emergencyShort": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 80.00000000000001,
+    "percentage": 0.03137254901960785,
+    "priority": 2,
+    "reasoning": "Employer matches 50% of contributions up to 6% of salary",
+    "taxImpact": -25.040000000000006,
+    "category": "employer_match",
+    "monthlyEquivalent": 173.33333333333334,
+    "annualEquivalent": 2080,
+    "implementation": "Increase 401k from 4% to 6%"
+   },
+   {
+    "id": "emergency-fund-completion",
+    "account": "Emergency Fund",
+    "amount": 946.9230769230767,
+    "percentage": 0.3713423831070889,
+    "priority": 4,
+    "reasoning": "Builds cash from 0.6 to 6 months of necessary expenses, held at 1.0% APY.",
+    "taxImpact": 0,
+    "category": "emergency_fund",
+    "monthlyEquivalent": 2051.666666666666,
+    "annualEquivalent": 24619.999999999993,
+    "implementation": "Save $947 per paycheck toward the 6-month emergency fund ($15,053 more needed)"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "low-emergency-fund-apy",
+    "item": "Low Emergency Fund APY",
+    "reason": "Emergency fund earning 1.0% when high-yield savings offer 3.5-4.5%",
+    "opportunityCost": {
+     "monthly": 5,
+     "annual": 60,
+     "tenYear": 600
+    },
+    "alternative": "Move to high-yield savings account (Marcus, Ally, etc.) for extra $60/year",
+    "riskLevel": "low",
+    "education": "Cash at 1.0% APY; this model assumes high-yield savings pay 4.0% with the same deposit insurance."
+   },
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $1,040 on the table",
+    "opportunityCost": {
+     "monthly": 86.66666666666667,
+     "annual": 1040,
+     "tenYear": 11405.83741158115
+    },
+    "alternative": "Increase 401k contribution from 4% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 180118.99710449885,
+    "taxesOwed": 14050,
+    "fiAge": 67.80514730072164
+   },
+   "optimizedPath": {
+    "tenYear": 454571.6888821453,
+    "taxesOwed": 13398.96,
+    "fiAge": 45.66870189044427
+   },
+   "improvement": {
+    "tenYear": 274452.6917776464,
+    "annualTaxSavings": 651.0400000000009,
+    "fiYearsEarlier": 22.136445410277375
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 1384.6153846153848,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "incomeShortfall": {
+  "allocations": [],
+  "skippedItems": [
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $1,040 on the table",
+    "opportunityCost": {
+     "monthly": 86.66666666666667,
+     "annual": 1040,
+     "tenYear": 11405.83741158115
+    },
+    "alternative": "Increase 401k contribution from 4% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 155830.04640103568,
+    "taxesOwed": 14050,
+    "fiAge": 73.24652340013321
+   },
+   "optimizedPath": {
+    "tenYear": 155830.04640103568,
+    "taxesOwed": 14050,
+    "fiAge": 73.24652340013321
+   },
+   "improvement": {
+    "tenYear": 0,
+    "annualTaxSavings": 0,
+    "fiYearsEarlier": 0
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "incomeShortfall": 219.2307692307695,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 2769.2307692307695,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "no401k": {
+  "allocations": [
+   {
+    "id": "hsa-contribution",
+    "account": "HSA Contribution",
+    "amount": 290.3846153846154,
+    "percentage": 0.11387631975867271,
+    "priority": 5,
+    "reasoning": "Triple tax advantage: deductible contributions, tax-free growth, tax-free medical withdrawals",
+    "taxImpact": -113.1048076923077,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 629.1666666666667,
+    "annualEquivalent": 7550.000000000001,
+    "implementation": "Increase HSA by $290 per paycheck ($7,550/year toward the $9,750 limit)"
+   },
+   {
+    "id": "roth-ira",
+    "account": "Roth IRA",
+    "amount": 284.61538461538464,
+    "percentage": 0.11161387631975868,
+    "priority": 6,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional, the tax is paid partly now and partly in retirement.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 616.6666666666666,
+    "annualEquivalent": 7400,
+    "implementation": "Contribute $285 per paycheck to Roth IRA ($7,400 annually)"
+   },
+   {
+    "id": "taxable-investment",
+    "account": "Taxable Investment",
+    "amount": 451.92307692307656,
+    "percentage": 0.17722473604826533,
+    "priority": 9,
+    "reasoning": "Money left after the tax-advantaged steps above, invested in a taxable account.",
+    "taxImpact": 0,
+    "category": "investment",
+    "monthlyEquivalent": 979.1666666666658,
+    "annualEquivalent": 11749.999999999989,
+    "implementation": "Invest $452 per paycheck in a taxable account"
+   }
+  ],
+  "skippedItems": [],
+  "projections": {
+   "currentPath": {
+    "tenYear": 104942.15635233538,
+    "taxesOwed": 14050,
+    "fiAge": 99
+   },
+   "optimizedPath": {
+    "tenYear": 489391.2567259296,
+    "taxesOwed": 11109.275,
+    "fiAge": 73.1375628225415
+   },
+   "improvement": {
+    "tenYear": 384449.1003735942,
+    "annualTaxSavings": 2940.7250000000004,
+    "fiYearsEarlier": 25.862437177458503
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 1384.6153846153848,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "highEarnerMega": {
+  "allocations": [
+   {
+    "id": "hsa-contribution",
+    "account": "HSA Contribution",
+    "amount": 207.6923076923077,
+    "percentage": 0.029670329670329672,
+    "priority": 5,
+    "reasoning": "Triple tax advantage: deductible contributions, tax-free growth, tax-free medical withdrawals",
+    "taxImpact": -96.88846153846154,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 450,
+    "annualEquivalent": 5400,
+    "implementation": "Increase HSA by $208 per paycheck ($5,400/year toward the $5,400 limit)"
+   },
+   {
+    "id": "additional-401k",
+    "account": "Traditional 401k",
+    "amount": 175.00000000000003,
+    "percentage": 0.025000000000000005,
+    "priority": 7,
+    "reasoning": "35% bracket now, 22% expected in retirement. Traditional 401k defers the tax; Roth would pay it now.",
+    "taxImpact": -77.525,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 379.1666666666667,
+    "annualEquivalent": 4550,
+    "implementation": "Increase Traditional 401k contribution by $175 per paycheck"
+   },
+   {
+    "id": "mega-backdoor-roth",
+    "account": "Mega Backdoor Roth",
+    "amount": 1466.9230769230771,
+    "percentage": 0.2095604395604396,
+    "priority": 8,
+    "reasoning": "After-tax 401k contributions converted to Roth grow untaxed.",
+    "taxImpact": 0,
+    "category": "tax_optimization",
+    "monthlyEquivalent": 3178.3333333333335,
+    "annualEquivalent": 38140,
+    "implementation": "Make after-tax 401k contributions of $1,467 per paycheck, then convert to Roth"
+   },
+   {
+    "id": "taxable-investment",
+    "account": "Taxable Investment",
+    "amount": 1319.6153846153843,
+    "percentage": 0.18851648351648348,
+    "priority": 9,
+    "reasoning": "Money left after the tax-advantaged steps above, invested in a taxable account.",
+    "taxImpact": 0,
+    "category": "investment",
+    "monthlyEquivalent": 2859.1666666666656,
+    "annualEquivalent": 34309.999999999985,
+    "implementation": "Invest $1,320 per paycheck in a taxable account"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "excessive-emergency-fund",
+    "item": "Excessive Emergency Fund",
+    "reason": "You have $30,000 (3.7 months) but target 3 months",
+    "opportunityCost": {
+     "monthly": 15.000000000000002,
+     "annual": 180.00000000000003,
+     "tenYear": 2921.4424342273323
+    },
+    "alternative": "Invest excess $6,000 in taxable accounts. Keep 3 months + Roth IRA as backup emergency fund",
+    "riskLevel": "low",
+    "education": "The balance above target earns 4.0% APY against the 7% assumed for invested dollars; the 10-year cost is shown above."
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 803803.6984258768,
+    "taxesOwed": 52348,
+    "fiAge": 89.68294257988185
+   },
+   "optimizedPath": {
+    "tenYear": 1925543.1341149402,
+    "taxesOwed": 47813.25,
+    "fiAge": 73.28377091257241
+   },
+   "improvement": {
+    "tenYear": 1121739.4356890633,
+    "annualTaxSavings": 4534.75,
+    "fiYearsEarlier": 16.399171667309446
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 7000,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 3692.3076923076924,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ },
+ "weeklySplitPhaseout": {
+  "allocations": [
+   {
+    "id": "hsa-contribution",
+    "account": "HSA Contribution",
+    "amount": 84.61538461538463,
+    "percentage": 0.04453441295546559,
+    "priority": 5,
+    "reasoning": "Triple tax advantage: deductible contributions, tax-free growth, tax-free medical withdrawals",
+    "taxImpact": -32.95769230769231,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 366.6666666666667,
+    "annualEquivalent": 4400,
+    "implementation": "Increase HSA by $85 per paycheck ($4,400/year toward the $4,400 limit)"
+   },
+   {
+    "id": "roth-ira",
+    "account": "Roth IRA",
+    "amount": 86.15384615384616,
+    "percentage": 0.045344129554655874,
+    "priority": 6,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional, the tax is paid partly now and partly in retirement.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 373.3333333333333,
+    "annualEquivalent": 4480,
+    "implementation": "Contribute $86 per paycheck to Roth IRA ($4,480 annually)"
+   },
+   {
+    "id": "additional-401k",
+    "account": "401k (Roth + Traditional)",
+    "amount": 445,
+    "percentage": 0.23421052631578948,
+    "priority": 7,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional 401k, the tax is paid partly now and partly in retirement.",
+    "taxImpact": -69.6425,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 1928.3333333333333,
+    "annualEquivalent": 23140,
+    "implementation": "Increase 401k (Roth + Traditional) contribution by $445 per paycheck"
+   },
+   {
+    "id": "taxable-investment",
+    "account": "Taxable Investment",
+    "amount": 291.9230769230768,
+    "percentage": 0.1536437246963562,
+    "priority": 9,
+    "reasoning": "Money left after the tax-advantaged steps above, invested in a taxable account.",
+    "taxImpact": 0,
+    "category": "investment",
+    "monthlyEquivalent": 1264.9999999999993,
+    "annualEquivalent": 15179.999999999993,
+    "implementation": "Invest $292 per paycheck in a taxable account"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "excessive-emergency-fund",
+    "item": "Excessive Emergency Fund",
+    "reason": "You have $20,000 (5.0 months) but target 3 months",
+    "opportunityCost": {
+     "monthly": 20.000000000000004,
+     "annual": 240.00000000000006,
+     "tenYear": 3895.2565789697765
+    },
+    "alternative": "Invest excess $8,000 in taxable accounts. Keep 3 months + Roth IRA as backup emergency fund",
+    "riskLevel": "low",
+    "education": "The balance above target earns 4.0% APY against the 7% assumed for invested dollars; the 10-year cost is shown above."
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 355932.6842751222,
+    "taxesOwed": 26174,
+    "fiAge": 85.02920182605465
+   },
+   "optimizedPath": {
+    "tenYear": 1037505.5551814287,
+    "taxesOwed": 20838.79,
+    "fiAge": 64.10881890525258
+   },
+   "improvement": {
+    "tenYear": 681572.8709063064,
+    "annualTaxSavings": 5335.209999999999,
+    "fiYearsEarlier": 20.92038292080207
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 1900,
+   "frequency": "weekly",
+   "necessaryExpensesPerPaycheck": 923.0769230769231,
+   "funMoneyPerPaycheck": 69.23076923076924,
+   "availablePerPaycheck": 0
+  }
+ },
+ "monthlyFullMatchExcessCash": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 280,
+    "percentage": 0.056,
+    "priority": 2,
+    "reasoning": "Employer matches 100% of contributions up to 4% of salary",
+    "taxImpact": -87.64,
+    "category": "employer_match",
+    "monthlyEquivalent": 280,
+    "annualEquivalent": 3360,
+    "implementation": "Increase 401k from 0% to 4%"
+   },
+   {
+    "id": "roth-ira",
+    "account": "Roth IRA",
+    "amount": 425,
+    "percentage": 0.085,
+    "priority": 6,
+    "reasoning": "Age 27 (under 30); 22% bracket now, 12% expected in retirement. Roth pays the tax now; Traditional defers it.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 425,
+    "annualEquivalent": 5100,
+    "implementation": "Contribute $425 per paycheck to Roth IRA ($5,100 annually)"
+   },
+   {
+    "id": "additional-401k",
+    "account": "Roth 401k",
+    "amount": 995,
+    "percentage": 0.199,
+    "priority": 7,
+    "reasoning": "Age 27 (under 30); 22% bracket now, 12% expected in retirement. Roth 401k pays the tax now; Traditional defers it.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 995,
+    "annualEquivalent": 11940,
+    "implementation": "Increase Roth 401k contribution by $995 per paycheck"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "excessive-emergency-fund",
+    "item": "Excessive Emergency Fund",
+    "reason": "You have $50,000 (16.6 months) but target 3 months",
+    "opportunityCost": {
+     "monthly": 102.50000000000001,
+     "annual": 1230.0000000000002,
+     "tenYear": 19963.18996722011
+    },
+    "alternative": "Invest excess $41,000 in taxable accounts. Keep 3 months + Roth IRA as backup emergency fund",
+    "riskLevel": "low",
+    "education": "The balance above target earns 4.0% APY against the 7% assumed for invested dollars; the 10-year cost is shown above."
+   },
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $3,360 on the table",
+    "opportunityCost": {
+     "monthly": 280,
+     "annual": 3360,
+     "tenYear": 36849.62856049294
+    },
+    "alternative": "Increase 401k contribution from 0% to 4%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 176615.1461102605,
+    "taxesOwed": 9650,
+    "fiAge": 83.81045254633781
+   },
+   "optimizedPath": {
+    "tenYear": 501209.7534111533,
+    "taxesOwed": 8598.32,
+    "fiAge": 45.52500401542905
+   },
+   "improvement": {
+    "tenYear": 324594.60730089276,
+    "annualTaxSavings": 1051.6800000000003,
+    "fiYearsEarlier": 38.285448530908766
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 5000,
+   "frequency": "monthly",
+   "necessaryExpensesPerPaycheck": 3000,
+   "funMoneyPerPaycheck": 300,
+   "availablePerPaycheck": 0
+  }
+ },
+ "semiMonthlyMaxed": {
+  "allocations": [
+   {
+    "id": "taxable-investment",
+    "account": "Taxable Investment",
+    "amount": 1950,
+    "percentage": 0.5416666666666666,
+    "priority": 9,
+    "reasoning": "Money left after the tax-advantaged steps above, invested in a taxable account.",
+    "taxImpact": 0,
+    "category": "investment",
+    "monthlyEquivalent": 3900,
+    "annualEquivalent": 46800,
+    "implementation": "Invest $1,950 per paycheck in a taxable account"
+   }
+  ],
+  "skippedItems": [],
+  "projections": {
+   "currentPath": {
+    "tenYear": 708327.1383583529,
+    "taxesOwed": 23294,
+    "fiAge": 60.59672445003071
+   },
+   "optimizedPath": {
+    "tenYear": 1308718.7150673885,
+    "taxesOwed": 23294,
+    "fiAge": 48.224981250200436
+   },
+   "improvement": {
+    "tenYear": 600391.5767090356,
+    "annualTaxSavings": 0,
+    "fiYearsEarlier": 12.371743199830277
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 3600,
+   "frequency": "semi-monthly",
+   "necessaryExpensesPerPaycheck": 1500,
+   "funMoneyPerPaycheck": 150,
+   "availablePerPaycheck": 0
+  }
+ },
+ "zeroExpensesFunInverted": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 80.00000000000001,
+    "percentage": 0.03137254901960785,
+    "priority": 2,
+    "reasoning": "Employer matches 50% of contributions up to 6% of salary",
+    "taxImpact": -25.040000000000006,
+    "category": "employer_match",
+    "monthlyEquivalent": 173.33333333333334,
+    "annualEquivalent": 2080,
+    "implementation": "Increase 401k from 4% to 6%"
+   },
+   {
+    "id": "hsa-contribution",
+    "account": "HSA Contribution",
+    "amount": 169.23076923076925,
+    "percentage": 0.06636500754147814,
+    "priority": 5,
+    "reasoning": "Triple tax advantage: deductible contributions, tax-free growth, tax-free medical withdrawals",
+    "taxImpact": -65.91538461538462,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 366.6666666666667,
+    "annualEquivalent": 4400,
+    "implementation": "Increase HSA by $169 per paycheck ($4,400/year toward the $4,400 limit)"
+   },
+   {
+    "id": "roth-ira",
+    "account": "Roth IRA",
+    "amount": 196.15384615384616,
+    "percentage": 0.07692307692307693,
+    "priority": 6,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional, the tax is paid partly now and partly in retirement.",
+    "taxImpact": 0,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 425,
+    "annualEquivalent": 5100,
+    "implementation": "Contribute $196 per paycheck to Roth IRA ($5,100 annually)"
+   },
+   {
+    "id": "additional-401k",
+    "account": "401k (Roth + Traditional)",
+    "amount": 702.3076923076924,
+    "percentage": 0.27541478129713426,
+    "priority": 7,
+    "reasoning": "22% bracket now, 12% expected in retirement. Split between Roth and Traditional 401k, the tax is paid partly now and partly in retirement.",
+    "taxImpact": -109.91115384615385,
+    "category": "tax_advantaged",
+    "monthlyEquivalent": 1521.6666666666667,
+    "annualEquivalent": 18260,
+    "implementation": "Increase 401k (Roth + Traditional) contribution by $702 per paycheck"
+   },
+   {
+    "id": "taxable-investment",
+    "account": "Taxable Investment",
+    "amount": 1171.5384615384614,
+    "percentage": 0.45942684766214176,
+    "priority": 9,
+    "reasoning": "Money left after the tax-advantaged steps above, invested in a taxable account.",
+    "taxImpact": 0,
+    "category": "investment",
+    "monthlyEquivalent": 2538.333333333333,
+    "annualEquivalent": 30459.999999999996,
+    "implementation": "Invest $1,172 per paycheck in a taxable account"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $1,040 on the table",
+    "opportunityCost": {
+     "monthly": 86.66666666666667,
+     "annual": 1040,
+     "tenYear": 11405.83741158115
+    },
+    "alternative": "Increase 401k contribution from 4% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 224079.17914163764,
+    "taxesOwed": 14050,
+    "fiAge": 62.78982811646449
+   },
+   "optimizedPath": {
+    "tenYear": 1086928.6836261337,
+    "taxesOwed": 8827.47,
+    "fiAge": 31.62869627326675
+   },
+   "improvement": {
+    "tenYear": 862849.5044844961,
+    "annualTaxSavings": 5222.530000000001,
+    "fiYearsEarlier": 31.16113184319774
+   }
+  },
+  "funMoneyAllocated": 500,
+  "funMoneyRange": {
+   "min": 500,
+   "max": 500,
+   "difference": 0
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 0,
+   "funMoneyPerPaycheck": 230.76923076923077,
+   "availablePerPaycheck": 0
+  }
+ },
+ "rothMatchRoth401k": {
+  "allocations": [
+   {
+    "id": "employer-match",
+    "account": "401k Employer Match",
+    "amount": 160.00000000000003,
+    "percentage": 0.0627450980392157,
+    "priority": 2,
+    "reasoning": "Employer matches 50% of contributions up to 6% of salary",
+    "taxImpact": 0,
+    "category": "employer_match",
+    "monthlyEquivalent": 346.6666666666667,
+    "annualEquivalent": 4160,
+    "implementation": "Increase 401k from 2% to 6%"
+   },
+   {
+    "id": "emergency-fund-completion",
+    "account": "Emergency Fund",
+    "amount": 866.9230769230767,
+    "percentage": 0.33996983408748105,
+    "priority": 4,
+    "reasoning": "Builds cash from 1.3 to 3 months of necessary expenses, held at 4.0% APY.",
+    "taxImpact": 0,
+    "category": "emergency_fund",
+    "monthlyEquivalent": 1878.3333333333326,
+    "annualEquivalent": 22539.999999999993,
+    "implementation": "Save $867 per paycheck toward the 3-month emergency fund ($4,133 more needed)"
+   }
+  ],
+  "skippedItems": [
+   {
+    "id": "traditional-vs-roth",
+    "item": "Traditional vs Roth Strategy",
+    "reason": "Age 25, not peak earnings, 12% bracket: contributions are deducted at a low rate today",
+    "opportunityCost": {
+     "monthly": 0,
+     "annual": 0
+    },
+    "alternative": "Roth contributions are taxed at today's 12% and grow tax-free; Traditional defers the tax to whatever bracket applies at withdrawal",
+    "riskLevel": "low",
+    "education": "The comparison turns on today's 12% bracket versus the bracket at withdrawal, and on how long the balance compounds — no dollar difference is modeled here"
+   },
+   {
+    "id": "missed-employer-match",
+    "item": "Missed Employer Match",
+    "reason": "Not getting full employer 401k match - leaving $2,080 on the table",
+    "opportunityCost": {
+     "monthly": 173.33333333333334,
+     "annual": 2080,
+     "tenYear": 22811.6748231623
+    },
+    "alternative": "Increase 401k contribution from 2% to 6%",
+    "riskLevel": "low",
+    "education": "An employer match is an immediate return on contributions at the match rate; most allocation orderings place it ahead of unmatched investing"
+   }
+  ],
+  "projections": {
+   "currentPath": {
+    "tenYear": 139579.84969248276,
+    "taxesOwed": 14050,
+    "fiAge": 68.75155036395165
+   },
+   "optimizedPath": {
+    "tenYear": 466011.58516529156,
+    "taxesOwed": 14050,
+    "fiAge": 41.45277451677404
+   },
+   "improvement": {
+    "tenYear": 326431.7354728088,
+    "annualTaxSavings": 0,
+    "fiYearsEarlier": 27.29877584717761
+   }
+  },
+  "funMoneyAllocated": 300,
+  "funMoneyRange": {
+   "min": 300,
+   "max": 600,
+   "difference": 300
+  },
+  "remainingAmount": 0,
+  "paycheckContext": {
+   "netPaycheck": 2550,
+   "frequency": "bi-weekly",
+   "necessaryExpensesPerPaycheck": 1384.6153846153848,
+   "funMoneyPerPaycheck": 138.46153846153848,
+   "availablePerPaycheck": 0
+  }
+ }
+}
