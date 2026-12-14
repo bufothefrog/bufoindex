@@ -448,7 +448,7 @@ describe('Core Paycheck Optimization', () => {
     it('should report incomeShortfall when necessary expenses exceed take-home pay', () => {
       // $20,000/month of necessary expenses against a $2,200 bi-weekly
       // paycheck. Per paycheck the expenses are 20,000 * 12/26 = $9,230.77,
-      // i.e. $7,030.77 more than the paycheck itself.
+      // i.e. $7,030.77 more than the pay itself.
       const underwater = createPaycheckProfile({
         ...mockProfile,
         preferences: { ...mockProfile.preferences, necessaryExpenses: 20000 },

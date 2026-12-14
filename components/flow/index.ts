@@ -6,4 +6,3 @@ export { MathLines, type MathLine, type MathLinesProps } from './MathLines';
 export { MathPanel, type MathPanelProps } from './MathPanel';
 export { ShowMathToggle, type ShowMathToggleProps } from './ShowMathToggle';
 export { InfoPeek, type InfoPeekProps } from './InfoPeek';
-export { CheckIt, type CheckItItem, type CheckItProps } from './CheckIt';

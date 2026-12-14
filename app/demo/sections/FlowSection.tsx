@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Cable, Calculator, Info, ListOrdered, Sliders, SquareCheck, Workflow } from 'lucide-react';
+import { Cable, Calculator, Info, ListOrdered, Sliders, Workflow } from 'lucide-react';
 import {
-  CheckIt,
   Flow,
   FlowStep,
   FlowWire,
@@ -11,12 +10,9 @@ import {
   MathPanel,
   ShowMathToggle,
   SliderRow,
-  type CheckItItem,
   type MathLine,
 } from '@/components/flow';
 import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
-
-const REPO = 'https://github.com/bufothefrog/bufoindex/blob/main';
 
 /** Static figures copied from the approved rebalancer mockup; nothing here is computed. */
 const SHORTFALL_MATH: readonly MathLine[] = [
@@ -46,14 +42,6 @@ const VXUS_PEEK: readonly MathLine[] = [
   { expression: 'floor(min(500, 580) / 85)', result: '5' },
   { expression: '5 x $85', result: '$425' },
   'cash left $75',
-];
-
-const CHECK_IT: readonly CheckItItem[] = [
-  { label: 'Rule', value: 'portfolioRebalancing.ts', href: `${REPO}/lib/calculations/portfolioRebalancing.ts` },
-  { label: 'Tests', value: 'portfolioRebalancing.test.ts', href: `${REPO}/test/lib/calculations/portfolioRebalancing.test.ts` },
-  { label: 'Prices', value: 'yours' },
-  { label: 'Rounding', value: 'whole shares, down' },
-  { label: 'Selling', value: 'off' },
 ];
 
 /** A row of a step: a label and a mono figure. */
@@ -94,8 +82,8 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
         <h3 className="text-title-sm font-bold tracking-tight sm:text-title">What should my $500 buy?</h3>
         <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
-      <div className="flex flex-wrap items-start gap-8">
-        <Flow aria-label="Rebalancing steps" className="min-w-0 flex-[999_1_30rem]">
+      <div className="mx-auto w-full max-w-[720px]">
+        <Flow aria-label="Rebalancing steps" className="min-w-0">
           <FlowStep number={1} title="Target mix">
             <SliderRow name={`${idPrefix}-mix-us`} label="US stocks" value={mix.us} onChange={(us) => setMix({ ...mix, us })} min={0} max={100} suffix="%" />
             <SliderRow name={`${idPrefix}-mix-intl`} label="Intl stocks" value={mix.intl} onChange={(intl) => setMix({ ...mix, intl })} min={0} max={100} suffix="%" />
@@ -152,7 +140,6 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
             <MathPanel open={showMath} lines={AFTER_MATH} />
           </FlowStep>
         </Flow>
-        <CheckIt items={CHECK_IT} className="flex-[1_1_16rem]" />
       </div>
     </div>
   );
@@ -251,12 +238,6 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
               <InfoPeek label="Show the math for the edge sample" lines={VXUS_PEEK} />
             </span>
           </div>
-        </DemoEntry>
-      </DemoBlock>
-
-      <DemoBlock title="CheckIt" icon={SquareCheck}>
-        <DemoEntry name="Links to the code, the tests and the sources" description="External links open in a new tab with rel=&quot;noopener noreferrer&quot;.">
-          <CheckIt items={CHECK_IT} />
         </DemoEntry>
       </DemoBlock>
 

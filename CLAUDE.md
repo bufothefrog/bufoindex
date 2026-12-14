@@ -34,7 +34,7 @@ components/
   fields/                # FieldSpec renderers: FieldInput, FieldSection(s), FieldList,
                          #   ChoiceGroup, NullableField, ScreenNotes, SectionToggle
   flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
-                         #   MathPanel, ShowMathToggle, InfoPeek, CheckIt (props only)
+                         #   MathPanel, ShowMathToggle, InfoPeek (props only)
   calculators/shared/    # CalculatorPage (the one calculator shell), StatusAlert,
                          #   ExpandableListCard
   calculators/renderers/ # Per-calculator custom field renderers and intake hooks
@@ -90,7 +90,7 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 2. **Fields** - `@/components/fields`: any profile field renders from its FieldSpec through `FieldInput` / `FieldSections`; don't hand-build a form input a spec can describe.
 3. **Specialized inputs** - `@/components/shared/inputs/*`.
 4. **Results** - `@/components/ui/results` (tones from `@/lib/design-system/tone`), `StatusAlert`, `ExpandableListCard`; `DENSE_CARD_CLASSES` from `@/components/ui/cards/density` for result cards.
-5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `CheckIt`. They take what to show as props and compute nothing.
+5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`. They take what to show as props and compute nothing.
 6. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
 7. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`, `ShowMathToggle`.
 8. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
