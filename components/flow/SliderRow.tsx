@@ -22,6 +22,8 @@ export interface SliderRowProps {
   /** Marks the row invalid without a message (the caller shows it elsewhere). */
   invalid?: boolean;
   disabled?: boolean;
+  /** A small control after the typed value (a Remove button); the row gains a fourth column for it. */
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -52,6 +54,7 @@ export function SliderRow({
   error,
   invalid = false,
   disabled = false,
+  action,
   className,
 }: SliderRowProps) {
   const labelId = useId();
@@ -80,7 +83,10 @@ export function SliderRow({
     <div className={cn('py-1.5', className)}>
       <div
         className={cn(
-          'grid grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem] items-center gap-2 sm:grid-cols-[110px_minmax(0,1fr)_88px] sm:gap-3',
+          'grid items-center gap-2 sm:gap-3',
+          action
+            ? 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem_auto] sm:grid-cols-[110px_minmax(0,1fr)_88px_auto]'
+            : 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[110px_minmax(0,1fr)_88px]',
           disabled && 'opacity-50'
         )}
       >
@@ -125,6 +131,7 @@ export function SliderRow({
             className="h-full w-full min-w-0 rounded-none border-0 bg-transparent p-0 text-right font-mono text-row font-semibold focus:border-0 focus:shadow-none focus:outline-hidden focus:ring-0 disabled:cursor-not-allowed"
           />
         </div>
+        {action}
       </div>
       {error && (
         <p id={errorId} className="mt-1 text-chip text-negative">

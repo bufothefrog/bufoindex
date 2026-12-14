@@ -45,6 +45,18 @@ const LINE_SHAPES: readonly MathLine[] = [
   'Roth IRA: no tax on a sale',
 ];
 
+/** Lines grouped under heading lines, one group per trade in the engine's order. */
+const GROUPED_MATH: readonly MathLine[] = [
+  { heading: '1  Roth IRA  sell VTI' },
+  { expression: 'US over', result: '$3,860', equals: false },
+  { expression: 'floor( 3,860 / 375 )', result: '10' },
+  { expression: '10 x $375', result: '$3,750', after: 'freed' },
+  { heading: '2  Roth IRA  buy VXUS' },
+  { expression: 'Intl short', result: '$2,110', equals: false },
+  { expression: 'floor( min(4,250, 2,110) / 85 )', result: '13' },
+  { expression: '13 x $85', result: '$1,105' },
+];
+
 const VXUS_PEEK: readonly MathLine[] = [
   'Intl short $580, cash $500',
   { expression: 'floor(min(500, 580) / 85)', result: '5' },
@@ -235,6 +247,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry name="Line shapes" description={<>A plain line; <Code>expression = result</Code>; <Code>equals: false</Code> for a result without &quot;=&quot;; <Code>after</Code> for text after the result.</>}>
           <MathPanel open lines={LINE_SHAPES} />
+        </DemoEntry>
+        <DemoEntry name="Heading lines" description={<>A <Code>{'{ heading }'}</Code> line opens a group: semibold, its spaces kept, with room above it.</>}>
+          <MathPanel open lines={GROUPED_MATH} />
         </DemoEntry>
         <DemoEntry name="Disabled switch">
           <ShowMathToggle checked={false} onCheckedChange={() => undefined} disabled />

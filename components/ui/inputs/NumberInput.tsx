@@ -38,6 +38,8 @@ interface NumberInputProps extends BaseInputProps {
   textAlign?: 'left' | 'center' | 'right';
   /** Replaces the visible label as the input's accessible name (start it with the label). */
   ariaLabel?: string;
+  /** Classes for the input itself, merged last (a page's own field look). */
+  inputClassName?: string;
 }
 
 export function NumberInput({
@@ -65,6 +67,7 @@ export function NumberInput({
   textAlign = 'right',
   testId,
   ariaLabel,
+  inputClassName,
 }: NumberInputProps) {
   const value = valueOrNull ?? 0;
   // Empty: no value (null), or a 0 the field does not show.
@@ -280,7 +283,8 @@ export function NumberInput({
             paddingRight,
             wordUnit && "min-w-0 flex-1",
             "font-mono",
-            "focus:outline-hidden" // BaseInput handles focus styles
+            "focus:outline-hidden", // BaseInput handles focus styles
+            inputClassName
           )}
         />
 

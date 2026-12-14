@@ -5,13 +5,21 @@
  * preset to Custom) and the setClassTarget reducer the rest of the site uses.
  */
 
-import type { AssetClass, ClassTarget } from '@/lib/calculations/portfolioRebalancing';
+import { BUILTIN_ASSET_CLASSES, type AssetClass, type ClassTarget } from '@/lib/calculations/portfolioRebalancing';
 import { fieldWrites } from '@/lib/fields/runtime';
 import type { Get, Write } from '@/lib/fields/types';
 import type { TargetMixPreset } from '@/lib/profile/types';
 import { CLASS_TARGETS_PATH, TARGET_MIX_PATH, classTargetsFor, engineHoldings, engineSecurities } from './bindings';
 import { TARGET_MIX } from './fields';
-import { readPortfolio, setClassTarget } from './reducers';
+import {
+  addCustomAssetClass,
+  ensureAssetClassVisible,
+  portfolioWrites,
+  readPortfolio,
+  removeClassTarget,
+  setClassTarget,
+  type Portfolio,
+} from './reducers';
 import { classLabel, classOrder } from './traceLines';
 
 /** The preset chips, in order, with their short labels. */
@@ -27,6 +35,8 @@ export interface TargetSlider {
   label: string;
   /** The portfolio-wide target, 0..1. */
   fraction: number;
+  /** False while a rebalanced holding belongs to the class (removing it would hide where that holding counts). */
+  removable: boolean;
 }
 
 /** The target mix in effect ('80-20' when the stored value is not a known preset). */
@@ -50,16 +60,19 @@ export function targetSliders(get: Get): TargetSlider[] {
   const custom = targetMixOf(get) === 'custom';
   const classOfSecurity = new Map(engineSecurities(get).map((s) => [s.id, s.assetClass]));
   const used = new Set<AssetClass>();
+  const held = new Set<AssetClass>();
   for (const t of targets) if (t.target > 0 || custom) used.add(t.assetClass);
   for (const h of engineHoldings(get)) {
     const cls = classOfSecurity.get(h.securityId);
-    if (cls) used.add(cls);
+    if (cls) held.add(cls);
   }
+  for (const cls of held) used.add(cls);
   const customs = readPortfolio(get).customAssetClasses;
   return classOrder(Array.from(used), customs).map((assetClass) => ({
     assetClass,
     label: classLabel(assetClass, customs),
     fraction: targets.find((t) => t.assetClass === assetClass)?.target ?? 0,
+    removable: !held.has(assetClass),
   }));
 }
 
@@ -69,14 +82,49 @@ export function presetWrites(get: Get, mix: TargetMixPreset): Write[] {
 }
 
 /**
- * The writes for moving one class's slider. On a preset, the mix becomes
- * Custom first, starting from the preset's weights, so only the moved class
- * changes.
+ * The writes for one change to the portfolio-wide targets. On a preset, the
+ * mix becomes Custom first, starting from the preset's weights, so only what
+ * `reduce` changes differs from the targets in use.
  */
-export function targetWrites(get: Get, assetClass: AssetClass, fraction: number): Write[] {
+function customTargetWrites(get: Get, reduce: (portfolio: Portfolio) => Portfolio): Write[] {
   const switchToCustom = targetMixOf(get) === 'custom' ? [] : presetWrites(get, 'custom');
   const switched = switchToCustom.find((w) => w.path === CLASS_TARGETS_PATH)?.value as ClassTarget[] | undefined;
-  const portfolio = readPortfolio(get);
-  const next = setClassTarget({ ...portfolio, classTargets: switched ?? portfolio.classTargets }, assetClass, fraction);
-  return [...switchToCustom, { path: CLASS_TARGETS_PATH, value: next.classTargets }];
+  const before = readPortfolio(get);
+  const after = reduce({ ...before, classTargets: switched ?? before.classTargets });
+  return [...switchToCustom.filter((w) => w.path !== CLASS_TARGETS_PATH), ...portfolioWrites(before, after)];
+}
+
+/** The writes for moving one class's slider. */
+export function targetWrites(get: Get, assetClass: AssetClass, fraction: number): Write[] {
+  return customTargetWrites(get, (p) => setClassTarget(p, assetClass, fraction));
+}
+
+export interface AddableClass {
+  assetClass: AssetClass;
+  label: string;
+}
+
+/** The classes "Add class" offers: built-ins without a slider, then registered custom classes without one. */
+export function addableClasses(get: Get): AddableClass[] {
+  const shown = new Set(targetSliders(get).map((s) => s.assetClass));
+  const customs = readPortfolio(get).customAssetClasses;
+  return [...BUILTIN_ASSET_CLASSES, ...customs.map((c) => c.id)]
+    .filter((cls) => !shown.has(cls))
+    .map((assetClass) => ({ assetClass, label: classLabel(assetClass, customs) }));
+}
+
+/** The writes for adding a class at 0% (a slider appears for it). */
+export function addClassWrites(get: Get, assetClass: AssetClass): Write[] {
+  return customTargetWrites(get, (p) => ensureAssetClassVisible(p, assetClass));
+}
+
+/** The writes for registering a custom class at 0%; [] for a blank name. A name already registered reuses that class. */
+export function addCustomClassWrites(get: Get, label: string): Write[] {
+  if (!label.trim()) return [];
+  return customTargetWrites(get, (p) => addCustomAssetClass(p, label)[0]);
+}
+
+/** The writes for removing a class's target (a custom class is unregistered too). */
+export function removeClassWrites(get: Get, assetClass: AssetClass): Write[] {
+  return customTargetWrites(get, (p) => removeClassTarget(p, assetClass));
 }

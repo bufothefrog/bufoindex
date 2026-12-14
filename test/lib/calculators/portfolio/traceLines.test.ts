@@ -226,15 +226,34 @@ describe('the artboard example', () => {
     expect(rows[0].target).toBe(0.55);
   });
 
+  it('leaves a heading line alone when labelling', () => {
+    expect(labelled('US', [{ heading: 'h' }, 'x'])).toEqual([{ heading: 'h' }, 'x']);
+  });
+
   it('prints the drift header and its math', () => {
     expect(driftLabel(result)).toBe('off target 70.5% -> 2.2%');
     expect(driftLine(result)).toEqual({ expression: 'off target = sum of |share - target|', result: '70.5% -> 2.2%' });
   });
 
-  it('heads each trade block in the math panel', () => {
-    const lines = planMathLines(planAccounts(result));
-    expect(lines[0]).toBe('Roth IRA, SELL VTI X10');
-    expect(lines).toContain('Brokerage, BUY VXUS X11');
+  it('groups the math per trade in the order the engine made them, numbered', () => {
+    const lines = planMathLines(result, planAccounts(result));
+    const headings = lines.filter((l): l is { heading: string } => typeof l === 'object' && 'heading' in l).map((l) => l.heading);
+    // The trace's order: the sell phase, then the buys, the brokerage's VXUS between the Roth's.
+    expect(headings).toEqual([
+      '1  Roth IRA  sell VTI',
+      '2  Brokerage  buy VXUS',
+      '3  Roth IRA  buy VXUS',
+      '4  Roth IRA  buy BND',
+      '5  Roth IRA  buy VNQ',
+    ]);
+    expect(headings[0]).toBe('1  Roth IRA  sell VTI');
+    expect(lines.slice(0, 5)).toEqual([
+      { heading: '1  Roth IRA  sell VTI' },
+      { expression: 'US over', result: '$3,860', equals: false },
+      { expression: 'floor( 3,860 / 375 )', result: '10' },
+      { expression: '10 x $375', result: '$3,750', after: 'freed' },
+      'Roth IRA: no tax on a sale',
+    ]);
   });
 
   it('copies the plan as plain text', () => {
@@ -276,6 +295,7 @@ describe('other runs', () => {
     expect(sellLines(sell, 'Brokerage', 0)[3]).toBe('Brokerage: taxable sale');
     expect(taxableSalesText(result)).toBe('$1,125 of sales in taxable');
     expect(planText(planAccounts(result), result).split('\n').pop()).toBe('$1,125 of sales in taxable');
+    expect(planMathLines(result, planAccounts(result)).pop()).toEqual({ heading: '$1,125 of sales in taxable' });
   });
 
   it('words fractional rounding to four places', () => {
@@ -331,7 +351,7 @@ describe('other runs', () => {
     });
     const accounts = planAccounts(result);
     expect(accounts).toEqual([{ accountId: 'roth', name: 'Roth IRA', tag: 'tax-free', trades: [], cashLeft: '$50' }]);
-    expect(planMathLines(accounts)).toEqual(['Roth IRA: no trades, $50 left']);
+    expect(planMathLines(result, accounts)).toEqual([{ heading: 'Roth IRA  no trades, $50 left' }]);
     expect(afterRows(result.trace)[0].lines).toEqual(['nothing invested']);
     expect(investedLabel(result)).toBe('$0 invested, $50 cash');
   });

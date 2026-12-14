@@ -26,11 +26,12 @@ import { formatCount, formatCurrency, formatPercent, formatShares } from '@/lib/
 
 /**
  * One line of shown math, the shape components/flow/MathLines prints: a
- * plain line, or an expression and its result.
+ * plain line, an expression and its result, or a heading that opens a group.
  */
 export type TraceLine =
   | string
-  | { expression: string; result: string; tone?: 'default' | 'warning'; equals?: boolean; after?: string };
+  | { expression: string; result: string; tone?: 'default' | 'warning'; equals?: boolean; after?: string }
+  | { heading: string };
 
 // ---------------------------------------------------------------------------
 // Labels and number formats
@@ -118,7 +119,7 @@ export function allocationPercent(fraction: number): string {
 /** The lines with `label: ` before the first, so a panel of several rows reads row by row. */
 export function labelled(label: string, lines: readonly TraceLine[]): TraceLine[] {
   return lines.map((line, index) => {
-    if (index > 0) return line;
+    if (index > 0 || (typeof line !== 'string' && 'heading' in line)) return line;
     return typeof line === 'string' ? `${label}: ${line}` : { ...line, expression: `${label}: ${line.expression}` };
   });
 }
@@ -361,13 +362,29 @@ export function taxableSalesText(result: RebalanceResultV2): string | null {
   return result.taxEventDollars > 0 ? `${money(result.taxEventDollars)} of sales in taxable` : null;
 }
 
-/** Every trade's lines, each block headed by its account and trade, for the Show math panel. */
-export function planMathLines(accounts: readonly PlanAccount[]): TraceLine[] {
-  return accounts.flatMap((account) =>
-    account.trades.length === 0
-      ? [`${account.name}: no trades, ${account.cashLeft} left`]
-      : account.trades.flatMap((trade) => [`${account.name}, ${trade.label.toUpperCase()}`, ...trade.lines])
-  );
+/**
+ * The Show math panel of step 5: one group per trade in the order the engine
+ * made them (the trace's steps), each headed "1  Brokerage  buy VXUS", then a
+ * heading per account with new cash but no trade, then the taxable sales.
+ */
+export function planMathLines(result: RebalanceResultV2, accounts: readonly PlanAccount[]): TraceLine[] {
+  const byId = new Map(accounts.map((a) => [a.accountId, a]));
+  const seen = new Map<string, number>();
+  const lines: TraceLine[] = [];
+  steps(result.trace).forEach((step, index) => {
+    const account = byId.get(step.accountId);
+    const nth = seen.get(step.accountId) ?? 0;
+    seen.set(step.accountId, nth + 1);
+    const trade = account?.trades[nth];
+    if (!account || !trade) return;
+    lines.push({ heading: `${index + 1}  ${account.name}  ${trade.action} ${trade.ticker}` }, ...trade.lines);
+  });
+  for (const account of accounts) {
+    if (account.trades.length === 0) lines.push({ heading: `${account.name}  no trades, ${account.cashLeft} left` });
+  }
+  const taxable = taxableSalesText(result);
+  if (taxable) lines.push({ heading: taxable });
+  return lines;
 }
 
 /** The plan as plain text, for the Copy button. */

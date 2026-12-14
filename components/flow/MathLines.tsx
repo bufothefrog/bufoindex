@@ -5,10 +5,12 @@ import { cn } from '@/lib/utils';
  * One line of shown math: a plain line, or an expression and the result it
  * equals ("10 x $375 = $3,750"). With equals false the result follows the
  * expression without "=" ("US over $3,860"); `after` is plain text after the
- * result ("freed").
+ * result ("freed"). A heading opens a group of lines ("1  Brokerage  buy
+ * VXUS"): semibold, its spaces kept, with room above it unless it comes first.
  */
 export type MathLine =
   | string
+  | { heading: string }
   | {
       expression: string;
       result: string;
@@ -34,6 +36,13 @@ export function MathLines({ lines, appearance = 'panel' }: MathLinesProps) {
           return (
             <div key={index} className="whitespace-nowrap">
               {line}
+            </div>
+          );
+        }
+        if ('heading' in line) {
+          return (
+            <div key={index} className={cn('font-semibold whitespace-pre', index > 0 && 'mt-3')}>
+              {line.heading}
             </div>
           );
         }
