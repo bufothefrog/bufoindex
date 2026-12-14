@@ -1,8 +1,8 @@
 import { calculatorMetadata } from '@/lib/calculators/registry';
-import { PortfolioRebalancingCalculator } from './components/PortfolioRebalancingCalculator';
+import Rebalancer from './components/Rebalancer';
 
 export const metadata = calculatorMetadata('portfolio');
 
 export default function PortfolioRebalancingCalculatorPage() {
-  return <PortfolioRebalancingCalculator />;
+  return <Rebalancer />;
 }

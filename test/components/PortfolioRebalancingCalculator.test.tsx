@@ -1,5 +1,10 @@
 /**
- * The portfolio rebalancer on the shared calculator page: default inputs on
+ * The legacy portfolio rebalancer component (no longer routed: the page at
+ * /tools/portfolio-rebalancing-calculator is the rebuilt flow in app/(site),
+ * tested in test/components/rebalancer). Kept, with this file, until the
+ * holdings and accounts editing moves to the new page.
+ *
+ * The component on the shared calculator page: default inputs on
  * the server and before hydration, with no results until the profile store
  * has hydrated (plan section 5); live results from the profile (an old
  * share-link hash is stripped and ignored); edits written through to the
@@ -15,7 +20,7 @@ import { renderToString } from 'react-dom/server';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PortfolioRebalancingCalculatorPage, { metadata } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/page';
+import { PortfolioRebalancingCalculator as PortfolioRebalancingCalculatorPage } from '@/app/(legacy)/tools/portfolio-rebalancing-calculator/components/PortfolioRebalancingCalculator';
 import { NO_REBALANCED_ACCOUNT_MESSAGE } from '@/lib/calculators/portfolio/definition';
 import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
 import { migrateProfile } from '@/lib/profile/migrate';
@@ -51,14 +56,6 @@ afterEach(() => {
 });
 
 describe('PortfolioRebalancingCalculator page', () => {
-  it('takes its title and description from the registry', () => {
-    expect(metadata).toEqual({
-      title: 'Portfolio Rebalancer',
-      description:
-        'Compute the trades needed to bring a multi-account portfolio back to its target allocation, with custom asset classes and account-placement guidance.',
-    });
-  });
-
   it('renders the default inputs on the server, with no results', () => {
     resetProfileStore({ hydrated: false });
     const html = renderToString(<PortfolioRebalancingCalculatorPage />);
