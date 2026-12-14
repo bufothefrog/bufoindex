@@ -1,6 +1,6 @@
 # BufoIndex Developer Guide
 
-BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/tools/`, financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
+BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/(legacy)/tools/` (URL `/tools/...`; each moves to `app/(site)/` when rebuilt), financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
 
 Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, shared profile and run stores, theming), `docs/redesign-guided-flow.md` (what remains of the guided-flow design: the visitor's path, the intake wizard, calculator page tiers), `docs/rebuild-plan.md` (the finished rebuild plan, kept as history; code comments cite its sections, and where it differs from the code the code is right), `docs/open-items.md` (likely defects, open questions with the defaults built, known limits), `docs/agents.md` (process and multi-agent coordination), `CONTRIBUTING.md`.
 
@@ -9,20 +9,29 @@ Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, share
 Interactive calculators for people who want to pressure-test financial decisions with math. The tone is sober and quantitative; calculators show their work (the retirement calculator has a public methodology page at `/tools/retirement-calculator/methodology`). State is client-side only: one shared financial profile in localStorage feeds every calculator, the guided intake at `/start` and the `/overview` dashboard. There is no URL-hash sharing and no backend.
 
 Current calculators:
-- **Paycheck Allocator** (`app/tools/paycheck-allocator/`, UI in `components/paycheck-allocator/`) - monthly allocation across fixed costs, tax-advantaged accounts, and flex spending, with bracket-aware tax math.
-- **Retirement Calculator** (`app/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path, scenario comparison, and a today's/nominal-dollars display toggle.
-- **Portfolio Rebalancer** (`app/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with custom asset classes and placement advice.
-- **Leverage Comparison** (`app/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker).
+- **Paycheck Allocator** (`app/(legacy)/tools/paycheck-allocator/`, UI in `components/paycheck-allocator/`) - monthly allocation across fixed costs, tax-advantaged accounts, and flex spending, with bracket-aware tax math.
+- **Retirement Calculator** (`app/(legacy)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path, scenario comparison, and a today's/nominal-dollars display toggle.
+- **Portfolio Rebalancer** (`app/(legacy)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with custom asset classes and placement advice.
+- **Leverage Comparison** (`app/(legacy)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker).
 
 ## Project layout
 
 ```
-app/                     # App Router routes
-  tools/                 # Calculator pages and their bespoke components and charts
-  start/                 # Guided intake: /start, /start/[intent], /start/choose, /start/review
-  overview/              # Dashboard built from the shared profile
-  demo/                  # PUBLIC component gallery (sections/ holds one file per tab)
+app/                     # App Router routes; layout.tsx holds only html/body, fonts, theme
+                         #   init, ThemeProvider and the skip link; not-found.tsx wraps itself
+                         #   in the legacy shell
+  (site)/                # Rebuilt pages in the new shell (layout.tsx: SiteHeader, SiteFooter)
+    page.tsx             # Home: headline, four question tiles, components/MoneyFlowDiagram
+  (legacy)/              # Pages not yet rebuilt, in the old chrome (layout.tsx, LegacyShell.tsx);
+                         #   each moves to (site)/ when it is rebuilt. URLs carry no group name.
+    tools/               # Calculator pages and their bespoke components and charts
+    start/               # Guided intake: /start, /start/[intent], /start/choose, /start/review
+    overview/            # Dashboard built from the shared profile
+    demo/                # PUBLIC component gallery (sections/ holds one file per tab)
+    playlist-sync/       # Standalone page and its privacy page
 components/
+  site/                  # The new shell: SiteHeader (logo, calculator nav, aria-current),
+                         #   SiteFooter. No theme toggle: the theme follows the system.
   ui/                    # Canonical primitives: button, card, input, slider, checkbox,
                          #   segmented-control, progress-bar, ThemeToggle, FieldMessages,
                          #   inputs/ (BaseInput, MoneyInput, PercentInput, NumberInput,
@@ -91,13 +100,13 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 3. **Specialized inputs** - `@/components/shared/inputs/*`.
 4. **Results** - `@/components/ui/results` (tones from `@/lib/design-system/tone`), `StatusAlert`, `ExpandableListCard`; `DENSE_CARD_CLASSES` from `@/components/ui/cards/density` for result cards.
 5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`. They take what to show as props and compute nothing.
-6. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
+6. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/(legacy)/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
 7. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`, `ShowMathToggle`.
 8. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
 
 ### Marigold
 
-The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps and the primary button (yellow fill, ink text, 2px ink border); cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-figure`, `text-result`, `text-title`) is documented in `app/globals.css`; `cn` knows it. Calculator pages move to `components/flow/` one PR at a time.
+The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (yellow fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-result`, `text-title`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Calculator pages move to `components/flow/` one PR at a time.
 
 ### Theming - non-negotiable
 
@@ -123,7 +132,7 @@ Tailwind 4 is configured via `@tailwindcss/postcss`; theme tokens live in `app/g
 
 1. Check `/demo` and search `components/` - does it already exist? Compose, don't fork.
 2. Confirm light + dark theme support and mobile layout (390px and 360px, no sideways scroll).
-3. Add reusable components to the matching `/demo` section (`app/demo/sections/`) so they stay discoverable.
+3. Add reusable components to the matching `/demo` section (`app/(legacy)/demo/sections/`) so they stay discoverable.
 
 Forbidden: hardcoded color literals (`#fff`, `bg-blue-500`, `text-gray-600`), charts without `useChartTheme()`, custom CSS where a Tailwind utility exists, duplicate components.
 
