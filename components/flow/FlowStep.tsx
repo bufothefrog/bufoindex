@@ -22,7 +22,8 @@ const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4' } as const;
 /**
  * One step of a Flow: an <li> with a 2px ink border and the hard shadow.
  * The result variant scopes its body to the light theme so muted text and
- * links stay readable on the yellow fill in dark mode too.
+ * links stay readable on the yellow fill in dark mode too; secondary text
+ * becomes ink at 80% because the grey is only 4.2:1 on the yellow.
  */
 export function FlowStep({
   number,
@@ -49,7 +50,7 @@ export function FlowStep({
         className
       )}
     >
-      <div className={cn(isResult && 'light')}>
+      <div className={cn(isResult && 'light [&_.text-muted-foreground]:text-highlight-foreground/80')}>
         <div className="mb-3 flex items-center justify-between gap-2.5">
           <Heading id={titleId} className="flex min-w-0 items-center gap-2.5 text-step font-semibold">
             <span

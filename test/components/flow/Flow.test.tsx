@@ -53,6 +53,18 @@ describe('Flow', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Buy this' })).toBeInTheDocument();
   });
 
+  it('turns secondary text in a result step into ink so it passes 4.5:1 on the yellow', () => {
+    render(
+      <Flow>
+        <FlowStep number={1} title="Buy this" variant="result">
+          <p className="text-muted-foreground">$425</p>
+        </FlowStep>
+      </Flow>
+    );
+    const body = screen.getByText('$425').parentElement as HTMLElement;
+    expect(body.className).toContain('[&_.text-muted-foreground]:text-highlight-foreground/80');
+  });
+
   it('hides a wire without a label and shows a labelled one', () => {
     const { container } = render(
       <ol>
