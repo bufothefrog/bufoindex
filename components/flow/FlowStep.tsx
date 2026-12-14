@@ -1,0 +1,77 @@
+import React, { useId } from 'react';
+import { cn } from '@/lib/utils';
+
+export type FlowStepVariant = 'default' | 'selected' | 'result';
+
+export interface FlowStepProps {
+  /** The number in the badge. */
+  number: number | string;
+  title: React.ReactNode;
+  /** Right side of the header, e.g. an Edit or Copy link. */
+  right?: React.ReactNode;
+  /** result fills the step yellow with ink text in both themes. */
+  variant?: FlowStepVariant;
+  /** The title's heading level (default 3). */
+  headingLevel?: 2 | 3 | 4;
+  children?: React.ReactNode;
+  className?: string;
+}
+
+const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4' } as const;
+
+/**
+ * One step of a Flow: an <li> with a 2px ink border and the hard shadow.
+ * The result variant scopes its body to the light theme so muted text and
+ * links stay readable on the yellow fill in dark mode too.
+ */
+export function FlowStep({
+  number,
+  title,
+  right,
+  variant = 'default',
+  headingLevel = 3,
+  children,
+  className,
+}: FlowStepProps) {
+  const titleId = useId();
+  const Heading = HEADINGS[headingLevel];
+  const isResult = variant === 'result';
+
+  return (
+    <li
+      aria-labelledby={titleId}
+      aria-current={variant === 'selected' ? 'step' : undefined}
+      data-variant={variant}
+      className={cn(
+        'min-w-0 rounded-lg border-2 border-ink px-4 py-4 shadow-hard sm:px-5 sm:py-[18px]',
+        isResult ? 'bg-highlight text-highlight-foreground' : 'bg-background text-foreground',
+        variant === 'selected' && 'ring-4 ring-highlight',
+        className
+      )}
+    >
+      <div className={cn(isResult && 'light')}>
+        <div className="mb-3 flex items-center justify-between gap-2.5">
+          <Heading id={titleId} className="flex min-w-0 items-center gap-2.5 text-step font-semibold">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'inline-flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full font-mono text-badge font-semibold',
+                // An ink badge with yellow digits; on the dark page ink is light, so the colors swap.
+                isResult
+                  ? 'bg-highlight-foreground text-highlight'
+                  : 'bg-ink text-highlight dark:bg-highlight dark:text-highlight-foreground'
+              )}
+            >
+              {number}
+            </span>
+            <span className="min-w-0">{title}</span>
+          </Heading>
+          {right && <div className="flex-none">{right}</div>}
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+export default FlowStep;

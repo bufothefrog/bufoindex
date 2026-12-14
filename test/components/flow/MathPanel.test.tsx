@@ -1,0 +1,77 @@
+/**
+ * MathPanel renders the lines it is given only while open; ShowMathToggle is
+ * a controlled switch that shows and hides it.
+ */
+
+import React, { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
+import { MathPanel, ShowMathToggle, type MathLine } from '@/components/flow';
+
+const LINES: readonly MathLine[] = [
+  'shares = floor(min(cash, shortfall) / price)',
+  { expression: 'floor(min(500, 580) / 85)', result: '5' },
+  { expression: 'US 60% x 9,275 = 5,565 - 7,500', result: '-1,935', tone: 'warning' },
+];
+
+describe('MathPanel', () => {
+  it('renders every line, a pair as "expression = result", while open', () => {
+    render(<MathPanel open lines={LINES} id="panel" />);
+    const panel = screen.getByTestId('math-panel');
+    expect(panel).toHaveAttribute('id', 'panel');
+    expect(panel).toHaveTextContent('shares = floor(min(cash, shortfall) / price)');
+    expect(panel).toHaveTextContent('floor(min(500, 580) / 85) = 5');
+    expect(screen.getByText('-1,935')).toHaveClass('text-warning');
+  });
+
+  it('renders nothing while closed', () => {
+    const { container } = render(<MathPanel open={false} lines={LINES} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ShowMathToggle', () => {
+  it('is a switch named by its label that reports its state', async () => {
+    const user = userEvent.setup();
+    const onCheckedChange = vi.fn();
+    const { rerender } = render(<ShowMathToggle checked={false} onCheckedChange={onCheckedChange} />);
+    const toggle = screen.getByRole('switch', { name: 'Show math' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await user.click(toggle);
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    rerender(<ShowMathToggle checked onCheckedChange={onCheckedChange} />);
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await user.click(toggle);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('does nothing while disabled', async () => {
+    const user = userEvent.setup();
+    const onCheckedChange = vi.fn();
+    render(<ShowMathToggle checked={false} onCheckedChange={onCheckedChange} disabled />);
+    await user.click(screen.getByRole('switch', { name: 'Show math' }));
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
+  it('shows and hides a panel, by click and by keyboard', async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <ShowMathToggle checked={open} onCheckedChange={setOpen} aria-controls="m" />
+          <MathPanel id="m" open={open} lines={LINES} />
+        </>
+      );
+    }
+    render(<Harness />);
+    const toggle = screen.getByRole('switch', { name: 'Show math' });
+    expect(toggle).toHaveAttribute('aria-controls', 'm');
+    expect(screen.queryByTestId('math-panel')).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByTestId('math-panel')).toBeInTheDocument();
+    await user.keyboard(' ');
+    expect(screen.queryByTestId('math-panel')).not.toBeInTheDocument();
+  });
+});
