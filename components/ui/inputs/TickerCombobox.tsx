@@ -55,7 +55,7 @@ export function TickerCombobox({
   placeholder = 'VTI',
   ariaLabel,
   inputClassName,
-  highlightClassName = 'bg-sage-100 text-sage-800 dark:bg-sage-700/40 dark:text-sage-100',
+  highlightClassName = 'bg-muted text-foreground',
 }: TickerComboboxProps) {
   const generatedId = useId();
   const inputId = id ?? `ticker-combobox-${generatedId}`;

@@ -30,17 +30,6 @@
 }
 
 @theme {
-  --color-sage-50: #f6f7f6;
-  --color-sage-100: #e3e8e3;
-  --color-sage-200: #c7d1c7;
-  --color-sage-300: #9fb09f;
-  --color-sage-400: #7fb069;
-  --color-sage-500: #5e8b4e;
-  --color-sage-600: #4a6d3c;
-  --color-sage-700: #3d5732;
-  --color-sage-800: #334729;
-  --color-sage-900: #2d3d24;
-
   /* Instrument Sans for words, IBM Plex Mono for every number and formula.
      --font-instrument-sans and --font-plex-mono come from next/font in
      app/layout.tsx; the mono stack also feeds the chart theme (lib/chart-theme.ts). */

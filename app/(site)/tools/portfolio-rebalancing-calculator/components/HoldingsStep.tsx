@@ -111,7 +111,6 @@ function HoldingEditRow({ holding, account, index, tickerOptions, classOptions, 
         onSelectExisting={(securityId) => actions.linkSecurity(holding.id, securityId)}
         onCommitNewTicker={(ticker) => actions.commitTicker(holding.id, ticker)}
         inputClassName={cn(FIELD, 'px-2 focus:border-ink focus:ring-ink')}
-        highlightClassName="bg-muted text-foreground"
       />
       <NumberInput
         name={`shares-${holding.id}`}

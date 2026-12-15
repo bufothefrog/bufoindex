@@ -97,7 +97,7 @@ There is no editorial-language grep gate, no orchestration shell script wrapping
 
 ## Design System Rules
 
-The `/demo` page is the public visual catalog of every reusable component. Skim it before building new UI.
+The `/demo` page (titled Components) is the public visual catalog of every reusable component, in the Marigold look itself: chip tabs, hairline blocks, no hard shadow. Its Colors tab lists every semantic token in `app/globals.css` with its light and dark values read from the CSS variables. Skim it before building new UI.
 
 Component hierarchy - use the highest level that fits, with `components/ui/` as the canonical base layer:
 
@@ -128,7 +128,7 @@ Use semantic Tailwind classes; never hardcode colors.
 "text-gray-600"
 ```
 
-The fixed `sage-*` scale is legacy from the previous identity: don't use it in new code; a few live components and the /demo gallery still carry it, and it is due to go.
+There is one identity and one set of tokens (ink, highlight, border, muted and the semantic pairs in `app/globals.css`); a new color is a new token there, never a palette class.
 
 Tailwind 4 is configured via `@tailwindcss/postcss`; theme tokens live in `app/globals.css` (`@theme`) - there is no `tailwind.config.js`.
 
@@ -138,7 +138,7 @@ Tailwind 4 is configured via `@tailwindcss/postcss`; theme tokens live in `app/g
 2. Confirm light + dark theme support and mobile layout (390px and 360px, no sideways scroll).
 3. Add reusable components to the matching `/demo` section (`app/(site)/demo/sections/`) so they stay discoverable.
 
-Forbidden: hardcoded color literals (`#fff`, `bg-blue-500`, `text-gray-600`), charts without `useChartTheme()`, custom CSS where a Tailwind utility exists, duplicate components.
+Forbidden: hardcoded color literals (`#fff`, `bg-blue-500`, `text-gray-600`) and palette scales, charts without `useChartTheme()`, custom CSS where a Tailwind utility exists, duplicate components.
 
 ## Conventions
 

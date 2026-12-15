@@ -8,16 +8,12 @@ describe('getChartTheme', () => {
     root.removeAttribute('style');
   });
 
-  it('wraps the CSS custom properties in hsl() and keeps the brand scale fixed', () => {
-    root.style.setProperty('--primary', '106 29% 32%');
-    root.style.setProperty('--border', '214.3 31.8% 91.4%');
-    root.style.setProperty('--muted-foreground', '0 0% 65%');
+  it('wraps the CSS custom properties in hsl()', () => {
+    root.style.setProperty('--border', '0 0% 89.8%');
+    root.style.setProperty('--muted-foreground', '0 0% 42%');
     const theme = getChartTheme();
-    expect(theme.primary).toBe('hsl(106 29% 32%)');
-    expect(theme.grid).toBe('hsl(214.3 31.8% 91.4%)');
-    expect(theme.muted).toBe('hsl(0 0% 65%)');
-    expect(theme.tertiary).toBe('#5e8b4e');
-    expect(theme.accent).toBe('#7fb069');
+    expect(theme.grid).toBe('hsl(0 0% 89.8%)');
+    expect(theme.muted).toBe('hsl(0 0% 42%)');
   });
 
   it('reads the Marigold ink and yellow', () => {
