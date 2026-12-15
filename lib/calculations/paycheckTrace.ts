@@ -29,7 +29,9 @@ export type PaycheckSkipReason =
   /** The amount came to no more than the step's minimum. */
   | 'below-minimum'
   /** Roth IRA: the Roth-vs-Traditional rule chose Traditional. */
-  | 'traditional-preferred';
+  | 'traditional-preferred'
+  /** No cash to place; only when a step function is called directly, since the engine stops at $0. */
+  | 'no-cash';
 
 export interface EmployerMatchFigures {
   kind: 'employer-match';

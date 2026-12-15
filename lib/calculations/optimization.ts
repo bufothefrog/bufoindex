@@ -28,13 +28,13 @@ export interface StepRun<F extends PaycheckStepFigures = PaycheckStepFigures> {
   /** The figures computed before the step stopped or allocated; null when it stopped at once. */
   figures: F | null;
   /** Why no allocation was made; null when one was. */
-  skipReason: PaycheckSkipReason | 'no-cash' | null;
+  skipReason: PaycheckSkipReason | null;
   /** Which side of the step's min() set the amount; null without an allocation. */
   binding: 'room' | 'cash' | null;
 }
 
 function stopped<F extends PaycheckStepFigures>(
-  skipReason: PaycheckSkipReason | 'no-cash',
+  skipReason: PaycheckSkipReason,
   figures: F | null = null
 ): StepRun<F> {
   return { allocation: null, figures, skipReason, binding: null };

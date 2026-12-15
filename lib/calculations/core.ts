@@ -18,7 +18,7 @@ import {
 import { identifySkippedOptimizations, skippedItemStep } from './analysis';
 import { calculateProjectionsTraced } from './projections';
 import { paycheckSummary } from './paycheckSummary';
-import { stepCondition, type PaycheckStepId } from './stepStatus';
+import { PAYCHECK_STEP_IDS, stepCondition, type PaycheckStepId } from './stepStatus';
 import type { PaycheckTraceStep } from './paycheckTrace';
 import { PAY_FREQUENCY_META } from '../constants/frequency';
 
@@ -191,10 +191,7 @@ export function calculateOptimalAllocation(profile: PaycheckProfile): Allocation
       allocations.push(allocation);
       availableAmount -= allocation.amount;
     } else {
-      // 'no-cash' cannot happen here: a step runs only with money left.
-      traceStep.skipReason = outcome.skipReason === 'no-cash' || outcome.skipReason === null
-        ? 'no-room'
-        : outcome.skipReason;
+      traceStep.skipReason = outcome.skipReason;
     }
     traceStep.cashAfter = availableAmount;
   }
@@ -204,8 +201,7 @@ export function calculateOptimalAllocation(profile: PaycheckProfile): Allocation
   const otherNoteIds: string[] = [];
   for (const item of skippedItems) {
     const stepId = skippedItemStep(item.id);
-    const owner = stepId ? traceSteps.find((step) => step.id === stepId) : undefined;
-    if (owner) owner.noteIds.push(item.id);
+    if (stepId) traceSteps[PAYCHECK_STEP_IDS.indexOf(stepId)].noteIds.push(item.id);
     else otherNoteIds.push(item.id);
   }
 
