@@ -15,6 +15,7 @@ import { ResultsSection } from '@/app/(legacy)/tools/retirement-calculator/compo
 import type { RetirementInputs, RetirementResults } from '@/lib/calculations/retirement';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { clearBrowserState } from '@/test/utils/stores';
+import { createRetirementTrace } from '@/test/factories/test-data-factory';
 
 // jsdom lays nothing out, so ResponsiveContainer would measure zero and draw
 // nothing; a fixed size lets the charts render their axes.
@@ -95,6 +96,7 @@ const RESULTS: RetirementResults = {
   netWorthByAge: { 25: 10000, 60: 2_500_000, 61: 2_450_000 },
   withdrawalsByAge: { 61: 100_000 },
   initialWithdrawalRate: 0.032,
+  trace: createRetirementTrace(),
 };
 
 function stubMatchMedia() {

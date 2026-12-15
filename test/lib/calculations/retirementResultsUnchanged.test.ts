@@ -3,7 +3,7 @@
  * case, every field but `trace` equals what the engine returned before the
  * trace existed (fixtures/retirement-results-before.json, generated from the
  * engine at 4cafa9b). Both sides go through JSON so the comparison is the
- * stored precision.
+ * stored precision; the serialized strings must match as well, key order included.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -24,6 +24,8 @@ describe('retirement results are unchanged by the trace', () => {
       const result: Record<string, unknown> = { ...calculateRetirementAnalysis(inputs) };
       delete result.trace;
       expect(JSON.parse(JSON.stringify(result))).toEqual(BEFORE[name]);
+      // Key order too: the serialized result is the same string.
+      expect(JSON.stringify(result)).toBe(JSON.stringify(BEFORE[name]));
     });
   }
 });

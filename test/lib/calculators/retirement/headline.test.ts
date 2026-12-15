@@ -21,6 +21,7 @@ import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor } from '@/lib/calculators/runtime';
 import { getDefaultFinancialProfile, normalizeProfile } from '@/lib/profile/defaults';
 import { ownerRaw, ownerYearStartRaw } from '@/test/factories/accountsFixtures';
+import { createRetirementTrace } from '@/test/factories/test-data-factory';
 
 const INPUTS = {
   startingAge: 25,
@@ -45,6 +46,7 @@ const results = (scenarios: RetirementScenario[], initialWithdrawalRate = 0.032)
   netWorthByAge: {},
   withdrawalsByAge: {},
   initialWithdrawalRate,
+  trace: createRetirementTrace(),
 });
 
 const OTHER = scenario({

@@ -18,6 +18,7 @@ import { applyProfileWrites, getDefaultFinancialProfile } from '@/lib/profile/de
 import type { Write } from '@/lib/fields/types';
 import type { FinancialProfile } from '@/lib/profile/types';
 import { retirementRunner, useRetirementStore } from '@/lib/store/retirementStore';
+import { createRetirementTrace } from '@/test/factories/test-data-factory';
 
 vi.mock('@/lib/calculations/retirement', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/calculations/retirement')>();
@@ -38,6 +39,7 @@ const fakeResults = (marker: number): RetirementResults => ({
   netWorthByAge: { 0: marker },
   withdrawalsByAge: {},
   initialWithdrawalRate: 0.04,
+  trace: createRetirementTrace(),
 });
 
 const getState = () => useRetirementStore.getState();
