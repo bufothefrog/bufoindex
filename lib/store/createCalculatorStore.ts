@@ -48,6 +48,8 @@ export interface CalculatorRunState<E, R> {
   /** True while the results on display do not reflect the latest valid values because of an error. */
   stale: boolean;
   hasCalculatedOnce: boolean;
+  /** True from a submit that will run until that run settles (debounce and the run itself). */
+  pending: boolean;
   /** stableKey(inputs); the memo key. */
   resultsKey: string | null;
   /** Validate, memo, debounce, run. */
@@ -75,6 +77,7 @@ function initialRunData<E, R>(): RunData<E, R> {
     errors: {},
     stale: false,
     hasCalculatedOnce: false,
+    pending: false,
     resultsKey: null,
   };
 }
@@ -118,10 +121,11 @@ export function createCalculatorStore<E, R>({
           errors: NO_ERRORS,
           stale: false,
           hasCalculatedOnce: true,
+          pending: false,
         });
 
       const fail = (error: unknown): void =>
-        set({ errors: { calculation: calculationErrorMessage(error) }, stale: true });
+        set({ errors: { calculation: calculationErrorMessage(error) }, stale: true, pending: false });
 
       const dispatch = (job: Job<E>): void => {
         const id = ++seq;
@@ -172,7 +176,7 @@ export function createCalculatorStore<E, R>({
           const { inputs, errors } = prepareRun(definition, values);
           if (Object.keys(errors).length > 0) {
             abandon();
-            set({ errors, stale: true });
+            set({ errors, stale: true, pending: false });
             return;
           }
 
@@ -180,7 +184,7 @@ export function createCalculatorStore<E, R>({
           const state = get();
           if (state.results !== null && key === state.resultsKey) {
             abandon();
-            set({ errors: NO_ERRORS, stale: false });
+            set({ errors: NO_ERRORS, stale: false, pending: false });
             return;
           }
           if (Object.keys(state.errors).length > 0) set({ errors: NO_ERRORS });
@@ -191,6 +195,7 @@ export function createCalculatorStore<E, R>({
           }
 
           queued = { inputs, key };
+          if (!state.pending) set({ pending: true });
           if (opts.immediate || definition.debounceMs <= 0) {
             dispatchQueued();
             return;

@@ -119,7 +119,7 @@ export function allocationPercent(fraction: number): string {
 /** The lines with `label: ` before the first, so a panel of several rows reads row by row. */
 export function labelled(label: string, lines: readonly TraceLine[]): TraceLine[] {
   return lines.map((line, index) => {
-    if (index > 0 || (typeof line !== 'string' && 'heading' in line)) return line;
+    if (index > 0 || (typeof line !== 'string' && ('heading' in line || 'note' in line))) return line;
     return typeof line === 'string' ? `${label}: ${line}` : { ...line, expression: `${label}: ${line.expression}` };
   });
 }

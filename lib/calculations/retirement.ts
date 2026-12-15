@@ -13,6 +13,20 @@ import {
   scheduleFutureValue,
   splitSchedule,
 } from './contributionSchedule';
+import type {
+  RetirementScenarioChange,
+  RetirementScenarioKind,
+  RetirementTrace,
+  RetirementTraceAfterTax,
+  RetirementTraceMonteCarlo,
+  RetirementTraceProjection,
+  RetirementTraceReturnSpread,
+  RetirementTraceRow,
+  RetirementTraceScenario,
+  RetirementTraceWithdrawal,
+} from './retirementTrace';
+
+export type * from './retirementTrace';
 
 // TDF building-block assumptions (long-run capital market estimates):
 // stocks ~10% return / 18% volatility, bonds ~4% return / 6% volatility.
@@ -20,6 +34,10 @@ const TDF_STOCK_RETURN = 0.10;
 const TDF_BOND_RETURN = 0.04;
 const TDF_STOCK_VOLATILITY = 0.18;
 const TDF_BOND_VOLATILITY = 0.06;
+
+// The healthcare model's cost rises by this share per year of age from this age on.
+const HEALTHCARE_AGE_STEP_FROM = 65;
+const HEALTHCARE_AGE_STEP = 0.02;
 
 // Fixed default seed keeps Monte Carlo results reproducible across runs.
 const DEFAULT_MONTE_CARLO_SEED = 20260812;
@@ -160,6 +178,8 @@ export interface RetirementResults {
    * of the plan, not a recommendation — compare it against the 4% guideline.
    */
   initialWithdrawalRate: number;
+  /** The figures this run used, for a page that prints the math (lib/calculations/retirementTrace.ts). */
+  trace: RetirementTrace;
 }
 
 /**
@@ -269,6 +289,11 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
   if (inputs.riskProfile === 'tdf') {
     return calculateProjectedBalanceTDF(inputs);
   }
+  return customProjection(inputs).projectedBalance;
+}
+
+/** The custom-profile projection with its two parts, in the engine's own arithmetic. */
+function customProjection(inputs: RetirementInputs): Extract<RetirementTraceProjection, { kind: 'custom' }> {
 
   // Standard calculation for custom risk profile
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;
@@ -289,7 +314,14 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
     monthsToRetirement
   );
 
-  return growthOfStartingBalance + growthOfContributions;
+  return {
+    kind: 'custom',
+    accumulationReturn: inputs.accumulationReturn,
+    months: monthsToRetirement,
+    startingBalanceGrowth: growthOfStartingBalance,
+    contributionGrowth: growthOfContributions,
+    projectedBalance: growthOfStartingBalance + growthOfContributions,
+  };
 }
 
 /**
@@ -299,11 +331,15 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
  * rate" name suggests — compare it against the 4% guideline.
  */
 export function calculateInitialWithdrawalRate(inputs: RetirementInputs): number {
+  return initialWithdrawalParts(inputs).rate;
+}
+
+function initialWithdrawalParts(inputs: RetirementInputs): RetirementTrace['initialWithdrawal'] {
   const projectedBalance = calculateProjectedBalance(inputs);
   const adjustedIncome = inputs.targetIncome * Math.pow(1 + inputs.inflationRate, inputs.retirementAge - inputs.startingAge);
 
-  if (projectedBalance <= 0) return 0;
-  return adjustedIncome / projectedBalance;
+  const rate = projectedBalance <= 0 ? 0 : adjustedIncome / projectedBalance;
+  return { numerator: adjustedIncome, denominator: projectedBalance, rate };
 }
 
 /**
@@ -352,8 +388,8 @@ export function calculateHealthcareCosts(
 ): number {
   const baseCost = baseAnnualCost * multiplier;
   const inflatedCost = baseCost * Math.pow(1 + RetirementConstants.HEALTHCARE_INFLATION_RATE, yearsOfInflation);
-  if (age >= 65) {
-    const ageMultiplier = 1 + ((age - 65) * 0.02);
+  if (age >= HEALTHCARE_AGE_STEP_FROM) {
+    const ageMultiplier = 1 + ((age - HEALTHCARE_AGE_STEP_FROM) * HEALTHCARE_AGE_STEP);
     return inflatedCost * ageMultiplier;
   }
   return inflatedCost;
@@ -393,6 +429,10 @@ export function calculateEffectiveTaxRate(
  * Security in excess of spending does not grow the portfolio in this model.
  */
 function calculateNetAnnualWithdrawal(inputs: RetirementInputs, yearsSinceRetirement: number): number {
+  return netAnnualWithdrawalParts(inputs, yearsSinceRetirement).net;
+}
+
+function netAnnualWithdrawalParts(inputs: RetirementInputs, yearsSinceRetirement: number): RetirementTraceWithdrawal {
   const age = inputs.retirementAge + yearsSinceRetirement;
   const yearsFromToday = (inputs.retirementAge - inputs.startingAge) + yearsSinceRetirement;
 
@@ -412,7 +452,12 @@ function calculateNetAnnualWithdrawal(inputs: RetirementInputs, yearsSinceRetire
       Math.pow(1 + inputs.inflationRate, yearsFromToday);
   }
 
-  return Math.max(0, incomeNeed + healthcareCost - socialSecurityIncome);
+  return {
+    incomeNeed,
+    healthcare: healthcareCost,
+    socialSecurity: socialSecurityIncome,
+    net: Math.max(0, incomeNeed + healthcareCost - socialSecurityIncome),
+  };
 }
 
 /**
@@ -424,7 +469,16 @@ export function runMonteCarloSimulation(
   runs: number = RetirementConstants.DEFAULT_MONTE_CARLO_RUNS,
   seed: number = DEFAULT_MONTE_CARLO_SEED
 ): number {
-  if (runs <= 0) return 0;
+  return monteCarloBatch(inputs, runs, seed).successProbability;
+}
+
+/** runMonteCarloSimulation with its counts and the return spread of each spending year. */
+function monteCarloBatch(
+  inputs: RetirementInputs,
+  runs: number,
+  seed: number = DEFAULT_MONTE_CARLO_SEED
+): RetirementTraceMonteCarlo & { years: RetirementTraceReturnSpread[] } {
+  if (runs <= 0) return { runs, successes: 0, successProbability: 0, seed, years: [] };
   const rng = createSeededRng(seed);
   const retirementYears = Math.max(0, inputs.lifeExpectancy - inputs.retirementAge);
 
@@ -450,7 +504,18 @@ export function runMonteCarloSimulation(
     }
   }
 
-  return successfulRuns / runs;
+  const years = meanReturns.map((meanReturn, year) => ({
+    age: inputs.retirementAge + year,
+    meanReturn,
+    volatility: volatilities[year],
+  }));
+  return { runs, successes: successfulRuns, successProbability: successfulRuns / runs, seed, years };
+}
+
+/** The batch's counts without the per-year spread (what a scenario's trace keeps). */
+function monteCarloCounts(inputs: RetirementInputs, runs: number): RetirementTraceMonteCarlo {
+  const batch = monteCarloBatch(inputs, runs);
+  return { runs: batch.runs, successes: batch.successes, successProbability: batch.successProbability, seed: batch.seed };
 }
 
 /**
@@ -496,21 +561,29 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
   const scenarios: RetirementScenario[] = [];
   const netWorthByAge: { [age: number]: number } = {};
   const withdrawalsByAge: { [age: number]: number } = {};
+  const rows: RetirementTraceRow[] = [];
 
   // Generate sophisticated scenarios based on user's trajectory
-  const baseProjectedBalance = calculateProjectedBalance(inputs);
+  const projection: RetirementTraceProjection =
+    inputs.riskProfile === 'tdf'
+      ? { kind: 'tdf', projectedBalance: calculateProjectedBalanceTDF(inputs), firstReturn: 0, lastReturn: 0 }
+      : customProjection(inputs);
+  const baseProjectedBalance = projection.projectedBalance;
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;
-  const inflatedTargetIncome = inputs.targetIncome * Math.pow(1 + inputs.inflationRate, yearsToRetirement);
+  const inflationFactor = Math.pow(1 + inputs.inflationRate, yearsToRetirement);
+  const inflatedTargetIncome = inputs.targetIncome * inflationFactor;
   const baseRequiredBalance = calculateRequiredBalance(inflatedTargetIncome);
   const balanceRatio = baseProjectedBalance / baseRequiredBalance;
   // Computed once and reused for every "Your Current Plan" scenario below.
-  const baseSuccessRate = runMonteCarloSimulation(inputs, 1000);
+  const baseMonteCarlo = monteCarloBatch(inputs, 1000);
+  const baseSuccessRate = baseMonteCarlo.successProbability;
 
   // Determine user's status using unified thresholds
   const userStatus = determineRetirementStatus(balanceRatio, baseSuccessRate);
 
   // Generate scenarios based on status
-  scenarios.push(...generateSophisticatedScenarios(inputs, userStatus, baseProjectedBalance, baseRequiredBalance, baseSuccessRate));
+  const generated = generateSophisticatedScenarios(inputs, userStatus, baseProjectedBalance, baseRequiredBalance, baseMonteCarlo);
+  scenarios.push(...generated.map((entry) => entry.scenario));
 
   // Net worth progression. netWorthByAge[retirementAge] is the balance at the
   // moment of retirement (pre-withdrawal); growth + withdrawals run from
@@ -522,6 +595,7 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
     // TDF calculation with year-by-year glide path
     let currentBalance = inputs.startingBalance;
     netWorthByAge[inputs.startingAge] = currentBalance;
+    rows.push(startRow(inputs));
 
     for (let age = inputs.startingAge + 1; age <= inputs.lifeExpectancy; age++) {
       // Glide-path return for the year that just elapsed (start-of-year age)
@@ -530,8 +604,10 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
         // Accumulation phase with monthly compounding (matches calculateProjectedBalanceTDF)
         currentBalance = growOneYear(currentBalance, annualReturn, schedule);
         netWorthByAge[age] = currentBalance;
+        rows.push(savingRow(inputs, age, annualReturn, schedule, currentBalance));
       } else {
-        const yearWithdrawal = calculateNetAnnualWithdrawal(inputs, age - inputs.retirementAge - 1);
+        const withdrawal = netAnnualWithdrawalParts(inputs, age - inputs.retirementAge - 1);
+        const yearWithdrawal = withdrawal.net;
 
         // Growth first, then withdraw (Trinity Study standard)
         currentBalance = currentBalance * (1 + annualReturn);
@@ -539,12 +615,14 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
 
         netWorthByAge[age] = currentBalance;
         withdrawalsByAge[age] = yearWithdrawal;
+        rows.push(spendingRow(inputs, age, annualReturn, withdrawal, currentBalance));
       }
     }
   } else {
     // Standard calculation for custom risk profile
     let currentBalance = inputs.startingBalance;
     netWorthByAge[inputs.startingAge] = currentBalance;
+    rows.push(startRow(inputs));
 
     for (let age = inputs.startingAge + 1; age <= inputs.lifeExpectancy; age++) {
       if (age <= inputs.retirementAge) {
@@ -554,8 +632,10 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
           futureValue(inputs.startingBalance, inputs.accumulationReturn, yearsFromStart) +
           scheduleFutureValue(schedule, inputs.accumulationReturn, yearsFromStart * 12);
         netWorthByAge[age] = currentBalance;
+        rows.push(savingRow(inputs, age, inputs.accumulationReturn, schedule, currentBalance));
       } else {
-        const yearWithdrawal = calculateNetAnnualWithdrawal(inputs, age - inputs.retirementAge - 1);
+        const withdrawal = netAnnualWithdrawalParts(inputs, age - inputs.retirementAge - 1);
+        const yearWithdrawal = withdrawal.net;
 
         // Growth first, then withdraw (Trinity Study standard)
         currentBalance = currentBalance * (1 + inputs.retirementReturn);
@@ -563,17 +643,144 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
 
         netWorthByAge[age] = currentBalance;
         withdrawalsByAge[age] = yearWithdrawal;
+        rows.push(spendingRow(inputs, age, inputs.retirementReturn, withdrawal, currentBalance));
       }
     }
   }
 
-  const initialWithdrawalRate = calculateInitialWithdrawalRate(inputs);
+  const initialWithdrawal = initialWithdrawalParts(inputs);
+  const initialWithdrawalRate = initialWithdrawal.rate;
+
+  if (projection.kind === 'tdf') {
+    // rows[1] is the first savings year and rows[yearsToRetirement] the last (validation keeps yearsToRetirement >= 1).
+    projection.firstReturn = rows[1].returnUsed ?? 0;
+    projection.lastReturn = rows[yearsToRetirement].returnUsed ?? 0;
+  }
+
+  const trace: RetirementTrace = {
+    startingAge: inputs.startingAge,
+    retirementAge: inputs.retirementAge,
+    lifeExpectancy: inputs.lifeExpectancy,
+    yearsSaving: yearsToRetirement,
+    yearsSpending: inputs.lifeExpectancy - inputs.retirementAge,
+    inflationRate: inputs.inflationRate,
+    riskProfile: inputs.riskProfile,
+    startingBalance: inputs.startingBalance,
+    monthlySavings: inputs.monthlySavings,
+    schedule: { monthly: schedule.monthly, yearStart: schedule.yearStart },
+    currentIncome: inputs.currentIncome,
+    targetIncome: inputs.targetIncome,
+    inflationFactor,
+    inflatedTargetIncome,
+    withdrawalRate: RetirementConstants.WITHDRAWAL_RATE,
+    requiredBalance: baseRequiredBalance,
+    projection,
+    projectedBalance: baseProjectedBalance,
+    balanceGap: baseProjectedBalance - baseRequiredBalance,
+    balanceRatio,
+    status: userStatus,
+    initialWithdrawal,
+    monteCarlo: baseMonteCarlo,
+    afterTax: generated[0].trace.afterTax,
+    socialSecurity: socialSecurityTrace(inputs),
+    healthcare: {
+      source: inputs.estimatedAnnualHealthcareCost === null ? 'model' : 'own',
+      baseCost: inputs.estimatedAnnualHealthcareCost ?? RetirementConstants.HEALTHCARE_BASE_COST,
+      multiplier: inputs.healthcareCostMultiplier,
+      inflationRate: RetirementConstants.HEALTHCARE_INFLATION_RATE,
+      ageStepFrom: HEALTHCARE_AGE_STEP_FROM,
+      ageStep: HEALTHCARE_AGE_STEP,
+    },
+    scenarios: generated.map((entry) => entry.trace),
+    rows,
+    keyPoints: keyPointsOf(inputs, rows),
+  };
 
   return {
     scenarios,
     netWorthByAge,
     withdrawalsByAge,
     initialWithdrawalRate,
+    trace,
+  };
+}
+
+function startRow(inputs: RetirementInputs): RetirementTraceRow {
+  return {
+    age: inputs.startingAge,
+    yearsFromNow: 0,
+    phase: 'start',
+    returnUsed: null,
+    contribution: null,
+    withdrawal: null,
+    balance: inputs.startingBalance,
+  };
+}
+
+function savingRow(
+  inputs: RetirementInputs,
+  age: number,
+  returnUsed: number,
+  schedule: { monthly: number; yearStart: number },
+  balance: number
+): RetirementTraceRow {
+  return {
+    age,
+    yearsFromNow: age - inputs.startingAge,
+    phase: 'saving',
+    returnUsed,
+    contribution: schedule.yearStart + 12 * schedule.monthly,
+    withdrawal: null,
+    balance,
+  };
+}
+
+function spendingRow(
+  inputs: RetirementInputs,
+  age: number,
+  returnUsed: number,
+  withdrawal: RetirementTraceWithdrawal,
+  balance: number
+): RetirementTraceRow {
+  return { age, yearsFromNow: age - inputs.startingAge, phase: 'spending', returnUsed, contribution: null, withdrawal, balance };
+}
+
+/** The benefit as claimed, and at each claiming age the page offers. */
+function socialSecurityTrace(inputs: RetirementInputs): RetirementTrace['socialSecurity'] {
+  const choice = (age: number) => ({
+    age,
+    factor: calculateSocialSecurityBenefit(1, age),
+    yearlyBenefit: calculateSocialSecurityBenefit(inputs.socialSecurityBenefit, age),
+  });
+  return {
+    baseBenefit: inputs.socialSecurityBenefit,
+    fullRetirementAge: RetirementConstants.SS_FULL_RETIREMENT_AGE,
+    claimingAge: inputs.socialSecurityAge,
+    factor: calculateSocialSecurityBenefit(1, inputs.socialSecurityAge),
+    adjustedBenefit: calculateSocialSecurityBenefit(inputs.socialSecurityBenefit, inputs.socialSecurityAge),
+    choices: [
+      RetirementConstants.SS_MIN_AGE,
+      RetirementConstants.SS_FULL_RETIREMENT_AGE,
+      RetirementConstants.SS_MAX_AGE,
+    ].map(choice),
+  };
+}
+
+/**
+ * The year-by-year chart's named points. Social Security first offsets the
+ * withdrawal of the year that starts at the claiming age, so it is named only
+ * when that year is a spending year inside the plan.
+ */
+function keyPointsOf(inputs: RetirementInputs, rows: readonly RetirementTraceRow[]): RetirementTrace['keyPoints'] {
+  const at = (age: number) => rows[age - inputs.startingAge];
+  const last = rows[rows.length - 1];
+  const depleted = rows.find((row) => row.phase === 'spending' && row.balance <= 0);
+  const ssAge = inputs.socialSecurityAge;
+  return {
+    retirement: { age: inputs.retirementAge, balance: at(inputs.retirementAge).balance },
+    socialSecurityStartAge: ssAge > inputs.retirementAge && ssAge < inputs.lifeExpectancy ? ssAge : null,
+    end: { age: last.age, balance: last.balance },
+    depletionAge: depleted ? depleted.age : null,
   };
 }
 
@@ -595,6 +802,12 @@ export function determineRetirementStatus(
   return 'falling';
 }
 
+/** A generated scenario and its trace, kept together until the filter. */
+interface TracedScenario {
+  scenario: RetirementScenario;
+  trace: RetirementTraceScenario;
+}
+
 /**
  * Generate sophisticated scenarios based on user's financial trajectory
  */
@@ -603,17 +816,23 @@ function generateSophisticatedScenarios(
   status: 'exceeding' | 'onTrack' | 'falling',
   baseProjectedBalance: number,
   baseRequiredBalance: number,
-  baseSuccessRate: number
-): RetirementScenario[] {
-  const scenarios: RetirementScenario[] = [];
+  baseMonteCarlo: RetirementTraceMonteCarlo
+): TracedScenario[] {
+  const scenarios: TracedScenario[] = [];
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;
   const inflationFactor = Math.pow(1 + inputs.inflationRate, yearsToRetirement);
+  const baseSuccessRate = baseMonteCarlo.successProbability;
 
   // Helper to compute after-tax monthly withdrawal for a given annual
   // withdrawal. Inputs are today's dollars, so the result is too.
-  const afterTaxMonthly = (annualWithdrawal: number): number => {
+  const afterTaxMonthly = (annualWithdrawal: number): RetirementTraceAfterTax => {
     const effectiveTaxRate = inputs.effectiveTaxRate ?? calculateEffectiveTaxRate(annualWithdrawal, inputs.filingStatus);
-    return (annualWithdrawal / 12) * (1 - effectiveTaxRate);
+    return {
+      annual: annualWithdrawal,
+      taxRate: effectiveTaxRate,
+      taxRateSource: inputs.effectiveTaxRate === null ? 'brackets' : 'entered',
+      monthly: (annualWithdrawal / 12) * (1 - effectiveTaxRate),
+    };
   };
 
   // Required balance for the plan's target income at a given retirement age:
@@ -626,18 +845,77 @@ function generateSophisticatedScenarios(
       inputs.targetIncome * Math.pow(1 + inputs.inflationRate, retirementAge - inputs.startingAge)
     );
 
+  /**
+   * Records one scenario: `simulated` is what its Monte Carlo batch ran on,
+   * `projectedAtAge` the age its projected balance is dated to.
+   */
+  const add = (
+    scenario: Omit<RetirementScenario, 'monthlyWithdrawal' | 'successProbability'>,
+    kind: RetirementScenarioKind,
+    simulated: RetirementInputs,
+    afterTax: RetirementTraceAfterTax,
+    monteCarlo: RetirementTraceMonteCarlo,
+    projectedAtAge: number,
+    extra: Pick<RetirementTraceScenario, 'affordableIncomeAtRetirement' | 'minimumSavingsNeeded'> = {}
+  ): void => {
+    // Same key order as before the trace, so the serialized result is unchanged.
+    const full: RetirementScenario = {
+      id: scenario.id,
+      name: scenario.name,
+      ...(scenario.title ? { title: scenario.title } : {}),
+      retirementAge: scenario.retirementAge,
+      requiredBalance: scenario.requiredBalance,
+      projectedBalance: scenario.projectedBalance,
+      monthlyWithdrawal: afterTax.monthly,
+      successProbability: monteCarlo.successProbability,
+      yearsOfIncome: scenario.yearsOfIncome,
+    };
+    const changes: RetirementScenarioChange[] = [];
+    if (simulated.retirementAge !== inputs.retirementAge) changes.push('retirementAge');
+    if (simulated.monthlySavings !== inputs.monthlySavings) changes.push('monthlySavings');
+    if (simulated.targetIncome !== inputs.targetIncome) changes.push('targetIncome');
+    scenarios.push({
+      scenario: full,
+      trace: {
+        id: scenario.id,
+        kind,
+        changes,
+        retirementAge: simulated.retirementAge,
+        monthlySavings: simulated.monthlySavings,
+        yearStartSavings: splitSchedule(simulated.monthlySavings, simulated.yearStartSavings).yearStart,
+        targetIncome: simulated.targetIncome,
+        requiredBalance: scenario.requiredBalance,
+        requiredAtAge: scenario.retirementAge,
+        projectedBalance: scenario.projectedBalance,
+        projectedAtAge,
+        afterTax,
+        yearsOfIncome: scenario.yearsOfIncome,
+        monteCarlo,
+        ...extra,
+      },
+    });
+  };
+
+  const currentPlan = (id: string) =>
+    add(
+      {
+        id,
+        name: 'Your Current Plan',
+        retirementAge: inputs.retirementAge,
+        requiredBalance: baseRequiredBalance,
+        projectedBalance: baseProjectedBalance,
+        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+      },
+      'plan',
+      inputs,
+      afterTaxMonthly(inputs.targetIncome),
+      { runs: baseMonteCarlo.runs, successes: baseMonteCarlo.successes, successProbability: baseSuccessRate, seed: baseMonteCarlo.seed },
+      inputs.retirementAge
+    );
+
   if (status === 'exceeding') {
     // SCENARIO 1: Current Plan (Baseline)
-    scenarios.push({
-      id: 'current-plan-exceeding',
-      name: 'Your Current Plan',
-      retirementAge: inputs.retirementAge,
-      requiredBalance: baseRequiredBalance,
-      projectedBalance: baseProjectedBalance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: baseSuccessRate,
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    currentPlan('current-plan-exceeding');
 
     // SCENARIO 2: Early Retirement Option
     const earliestAge = Math.max(inputs.startingAge + 10, inputs.retirementAge - 5);
@@ -646,35 +924,46 @@ function generateSophisticatedScenarios(
     const yearsDifference = inputs.retirementAge - earliestAge;
 
     if (yearsDifference > 0) {
-      scenarios.push({
-        id: 'early-retirement',
-        name: `Retire ${yearsDifference} ${yearsDifference === 1 ? 'year' : 'years'} early at ${earliestAge}`,
-        retirementAge: earliestAge,
-        requiredBalance: requiredBalanceAtAge(earliestAge),
-        projectedBalance: earlyBalance,
-        monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-        successProbability: runMonteCarloSimulation(earlyInputs, 1000),
-        yearsOfIncome: inputs.lifeExpectancy - earliestAge
-      });
+      add(
+        {
+          id: 'early-retirement',
+          name: `Retire ${yearsDifference} ${yearsDifference === 1 ? 'year' : 'years'} early at ${earliestAge}`,
+          retirementAge: earliestAge,
+          requiredBalance: requiredBalanceAtAge(earliestAge),
+          projectedBalance: earlyBalance,
+          yearsOfIncome: inputs.lifeExpectancy - earliestAge,
+        },
+        'retire-earlier',
+        earlyInputs,
+        afterTaxMonthly(inputs.targetIncome),
+        monteCarloCounts(earlyInputs, 1000),
+        earliestAge
+      );
     } else {
       // If can't retire early, show increased lifestyle option
       const enhancedIncome = inputs.targetIncome * 1.25;
       const enhancedInflated = enhancedIncome * inflationFactor;
-      scenarios.push({
-        id: 'enhanced-lifestyle',
-        name: `Enhanced lifestyle: ${formatCurrency(Math.round(enhancedIncome / 12 / 100) * 100)}/month`,
-        title: [
-          'Enhanced lifestyle: ',
-          { amount: enhancedIncome / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
-          '/month',
-        ],
-        retirementAge: inputs.retirementAge,
-        requiredBalance: calculateRequiredBalance(enhancedInflated),
-        projectedBalance: baseProjectedBalance,
-        monthlyWithdrawal: afterTaxMonthly(enhancedIncome),
-        successProbability: runMonteCarloSimulation({ ...inputs, targetIncome: enhancedIncome }, 1000),
-        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-      });
+      const enhancedInputs = { ...inputs, targetIncome: enhancedIncome };
+      add(
+        {
+          id: 'enhanced-lifestyle',
+          name: `Enhanced lifestyle: ${formatCurrency(Math.round(enhancedIncome / 12 / 100) * 100)}/month`,
+          title: [
+            'Enhanced lifestyle: ',
+            { amount: enhancedIncome / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+            '/month',
+          ],
+          retirementAge: inputs.retirementAge,
+          requiredBalance: calculateRequiredBalance(enhancedInflated),
+          projectedBalance: baseProjectedBalance,
+          yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+        },
+        'spend-more',
+        enhancedInputs,
+        afterTaxMonthly(enhancedIncome),
+        monteCarloCounts(enhancedInputs, 1000),
+        inputs.retirementAge
+      );
     }
 
     // SCENARIO 3: Conservative spending with wealth building
@@ -688,29 +977,35 @@ function generateSophisticatedScenarios(
     const totalExtraWealth = extraWealth > 0
       ? futureValueOfAnnuity(extraWealth, retirementReturn, retirementYears)
       : 0;
+    const conservativeInputs = { ...inputs, targetIncome: conservativeWithdrawal };
 
-    scenarios.push({
-      id: 'conservative-wealth-building',
-      name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month, leave ${formatCurrency(Math.round(Math.max(0, totalExtraWealth) / 1000) * 1000)} legacy`,
-      title: [
-        'Conservative: ',
-        { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
-        '/month, leave ',
-        {
-          amount: Math.max(0, totalExtraWealth),
-          basis: 'nominal',
-          yearsFromNow: inputs.lifeExpectancy - inputs.startingAge,
-          roundTo: 1000,
-        },
-        ' legacy',
-      ],
-      retirementAge: inputs.retirementAge,
-      requiredBalance: calculateRequiredBalance(conservativeInflated),
-      projectedBalance: baseProjectedBalance,
-      monthlyWithdrawal: afterTaxMonthly(conservativeWithdrawal),
-      successProbability: runMonteCarloSimulation({ ...inputs, targetIncome: conservativeWithdrawal }, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    add(
+      {
+        id: 'conservative-wealth-building',
+        name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month, leave ${formatCurrency(Math.round(Math.max(0, totalExtraWealth) / 1000) * 1000)} legacy`,
+        title: [
+          'Conservative: ',
+          { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+          '/month, leave ',
+          {
+            amount: Math.max(0, totalExtraWealth),
+            basis: 'nominal',
+            yearsFromNow: inputs.lifeExpectancy - inputs.startingAge,
+            roundTo: 1000,
+          },
+          ' legacy',
+        ],
+        retirementAge: inputs.retirementAge,
+        requiredBalance: calculateRequiredBalance(conservativeInflated),
+        projectedBalance: baseProjectedBalance,
+        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+      },
+      'spend-less',
+      conservativeInputs,
+      afterTaxMonthly(conservativeWithdrawal),
+      monteCarloCounts(conservativeInputs, 1000),
+      inputs.retirementAge
+    );
 
     // SCENARIO 4: Coast option - reduce current savings
     const reducedSavings = Math.max(500, inputs.monthlySavings * 0.5); // Cut savings in half, minimum $500
@@ -725,29 +1020,25 @@ function generateSophisticatedScenarios(
     const coastBalance = calculateProjectedBalance(coastInputs);
     const monthlySavingsReduction = inputs.monthlySavings - reducedSavings;
 
-    scenarios.push({
-      id: 'coast-mode',
-      name: `Coast: Save only ${formatCurrency(reducedSavings)}/month (enjoy extra ${formatCurrency(monthlySavingsReduction)}/month now)`,
-      retirementAge: inputs.retirementAge,
-      requiredBalance: baseRequiredBalance,
-      projectedBalance: coastBalance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: runMonteCarloSimulation(coastInputs, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    add(
+      {
+        id: 'coast-mode',
+        name: `Coast: Save only ${formatCurrency(reducedSavings)}/month (enjoy extra ${formatCurrency(monthlySavingsReduction)}/month now)`,
+        retirementAge: inputs.retirementAge,
+        requiredBalance: baseRequiredBalance,
+        projectedBalance: coastBalance,
+        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+      },
+      'save-less',
+      coastInputs,
+      afterTaxMonthly(inputs.targetIncome),
+      monteCarloCounts(coastInputs, 1000),
+      inputs.retirementAge
+    );
 
   } else if (status === 'onTrack') {
     // SCENARIO 1: Current Plan (Baseline)
-    scenarios.push({
-      id: 'current-plan-baseline',
-      name: 'Your Current Plan',
-      retirementAge: inputs.retirementAge,
-      requiredBalance: baseRequiredBalance,
-      projectedBalance: baseProjectedBalance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: baseSuccessRate,
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    currentPlan('current-plan-baseline');
 
     // SCENARIO 2: Small Improvement (+$500/month)
     const plus500Inputs = { ...inputs, monthlySavings: inputs.monthlySavings + 500 };
@@ -755,68 +1046,76 @@ function generateSophisticatedScenarios(
     const plus500EarlyAge = findEarliestRetirementAge(plus500Inputs, inputs.targetIncome);
     const yearsDifference = Math.abs(inputs.retirementAge - plus500EarlyAge);
     const isEarlier = plus500EarlyAge < inputs.retirementAge;
+    const plus500EarlyInputs = { ...plus500Inputs, retirementAge: plus500EarlyAge };
 
-    scenarios.push({
-      id: 'small-improvement',
-      name: `Save extra $500/month → Retire ${yearsDifference} ${yearsDifference === 1 ? 'year' : 'years'} ${isEarlier ? 'early' : 'later'}`,
-      retirementAge: plus500EarlyAge,
-      requiredBalance: requiredBalanceAtAge(plus500EarlyAge),
-      projectedBalance: plus500Balance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: runMonteCarloSimulation({ ...plus500Inputs, retirementAge: plus500EarlyAge }, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - plus500EarlyAge
-    });
+    add(
+      {
+        id: 'small-improvement',
+        name: `Save extra $500/month → Retire ${yearsDifference} ${yearsDifference === 1 ? 'year' : 'years'} ${isEarlier ? 'early' : 'later'}`,
+        retirementAge: plus500EarlyAge,
+        requiredBalance: requiredBalanceAtAge(plus500EarlyAge),
+        projectedBalance: plus500Balance,
+        yearsOfIncome: inputs.lifeExpectancy - plus500EarlyAge,
+      },
+      'save-more',
+      plus500EarlyInputs,
+      afterTaxMonthly(inputs.targetIncome),
+      monteCarloCounts(plus500EarlyInputs, 1000),
+      inputs.retirementAge
+    );
 
     // SCENARIO 3: Conservative buffer approach
     const conservativeWithdrawal = inputs.targetIncome * 0.90; // 90% of target for safety buffer
     const conservativeInflated = conservativeWithdrawal * inflationFactor;
     const bufferAmount = inputs.targetIncome - conservativeWithdrawal;
+    const conservativeInputs = { ...inputs, targetIncome: conservativeWithdrawal };
 
-    scenarios.push({
-      id: 'conservative-buffer',
-      name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month with ${formatCurrency(bufferAmount)} annual buffer`,
-      title: [
-        'Conservative: ',
-        { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
-        '/month with ',
-        { amount: bufferAmount, basis: 'today', yearsFromNow: yearsToRetirement },
-        ' annual buffer',
-      ],
-      retirementAge: inputs.retirementAge,
-      requiredBalance: calculateRequiredBalance(conservativeInflated),
-      projectedBalance: baseProjectedBalance,
-      monthlyWithdrawal: afterTaxMonthly(conservativeWithdrawal),
-      successProbability: runMonteCarloSimulation({ ...inputs, targetIncome: conservativeWithdrawal }, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    add(
+      {
+        id: 'conservative-buffer',
+        name: `Conservative: ${formatCurrency(Math.round(conservativeWithdrawal / 12 / 100) * 100)}/month with ${formatCurrency(bufferAmount)} annual buffer`,
+        title: [
+          'Conservative: ',
+          { amount: conservativeWithdrawal / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+          '/month with ',
+          { amount: bufferAmount, basis: 'today', yearsFromNow: yearsToRetirement },
+          ' annual buffer',
+        ],
+        retirementAge: inputs.retirementAge,
+        requiredBalance: calculateRequiredBalance(conservativeInflated),
+        projectedBalance: baseProjectedBalance,
+        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+      },
+      'spend-less',
+      conservativeInputs,
+      afterTaxMonthly(conservativeWithdrawal),
+      monteCarloCounts(conservativeInputs, 1000),
+      inputs.retirementAge
+    );
 
   } else { // falling short
     // SCENARIO 1: Current Plan (Baseline)
-    scenarios.push({
-      id: 'current-plan-falling-short',
-      name: 'Your Current Plan',
-      retirementAge: inputs.retirementAge,
-      requiredBalance: baseRequiredBalance,
-      projectedBalance: baseProjectedBalance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: baseSuccessRate,
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    currentPlan('current-plan-falling-short');
 
     // SCENARIO 2: Reality Check - Age
     const actualRetirementAge = findActualRetirementAge(inputs, inputs.targetIncome);
     const realityAgeInputs = { ...inputs, retirementAge: actualRetirementAge };
     const realityAgeBalance = calculateProjectedBalance(realityAgeInputs);
-    scenarios.push({
-      id: 'reality-age',
-      name: `Work until age ${actualRetirementAge}`,
-      retirementAge: actualRetirementAge,
-      requiredBalance: requiredBalanceAtAge(actualRetirementAge),
-      projectedBalance: realityAgeBalance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: runMonteCarloSimulation(realityAgeInputs, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - actualRetirementAge
-    });
+    add(
+      {
+        id: 'reality-age',
+        name: `Work until age ${actualRetirementAge}`,
+        retirementAge: actualRetirementAge,
+        requiredBalance: requiredBalanceAtAge(actualRetirementAge),
+        projectedBalance: realityAgeBalance,
+        yearsOfIncome: inputs.lifeExpectancy - actualRetirementAge,
+      },
+      'work-longer',
+      realityAgeInputs,
+      afterTaxMonthly(inputs.targetIncome),
+      monteCarloCounts(realityAgeInputs, 1000),
+      actualRetirementAge
+    );
 
     // SCENARIO 3: Reality Check - Income
     // affordableIncome is in retirement-date dollars (4% of the balance at
@@ -827,37 +1126,49 @@ function generateSophisticatedScenarios(
     const affordableIncomeAtRetirement = calculateAffordableIncome(baseProjectedBalance);
     const affordableIncomeToday = affordableIncomeAtRetirement / inflationFactor;
     const realityIncomeInputs = { ...inputs, targetIncome: affordableIncomeToday };
-    scenarios.push({
-      id: 'reality-income',
-      name: `Live on ${formatCurrency(Math.round(affordableIncomeToday / 12 / 100) * 100)}/month (today's dollars) at ${inputs.retirementAge}`,
-      title: [
-        'Live on ',
-        { amount: affordableIncomeToday / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
-        `/month at ${inputs.retirementAge}`,
-      ],
-      retirementAge: inputs.retirementAge,
-      requiredBalance: calculateRequiredBalance(affordableIncomeAtRetirement),
-      projectedBalance: baseProjectedBalance, // This stays the same - it's what we can afford with current balance
-      monthlyWithdrawal: afterTaxMonthly(affordableIncomeToday),
-      successProbability: runMonteCarloSimulation(realityIncomeInputs, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-    });
+    add(
+      {
+        id: 'reality-income',
+        name: `Live on ${formatCurrency(Math.round(affordableIncomeToday / 12 / 100) * 100)}/month (today's dollars) at ${inputs.retirementAge}`,
+        title: [
+          'Live on ',
+          { amount: affordableIncomeToday / 12, basis: 'today', yearsFromNow: yearsToRetirement, roundTo: 100 },
+          `/month at ${inputs.retirementAge}`,
+        ],
+        retirementAge: inputs.retirementAge,
+        requiredBalance: calculateRequiredBalance(affordableIncomeAtRetirement),
+        projectedBalance: baseProjectedBalance, // This stays the same - it's what we can afford with current balance
+        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+      },
+      'spend-affordable',
+      realityIncomeInputs,
+      afterTaxMonthly(affordableIncomeToday),
+      monteCarloCounts(realityIncomeInputs, 1000),
+      inputs.retirementAge,
+      { affordableIncomeAtRetirement }
+    );
 
     // SCENARIO 4: Modest Fix (+$500/month)
     const plus500Inputs = { ...inputs, monthlySavings: inputs.monthlySavings + 500 };
     const plus500Balance = calculateProjectedBalance(plus500Inputs);
     const plus500RetirementAge = findActualRetirementAge(plus500Inputs, inputs.targetIncome);
+    const plus500AgeInputs = { ...plus500Inputs, retirementAge: plus500RetirementAge };
 
-    scenarios.push({
-      id: 'modest-fix',
-      name: `Save extra $500/month → Retire at ${plus500RetirementAge}`,
-      retirementAge: plus500RetirementAge,
-      requiredBalance: requiredBalanceAtAge(plus500RetirementAge),
-      projectedBalance: plus500Balance,
-      monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-      successProbability: runMonteCarloSimulation({ ...plus500Inputs, retirementAge: plus500RetirementAge }, 1000),
-      yearsOfIncome: inputs.lifeExpectancy - plus500RetirementAge
-    });
+    add(
+      {
+        id: 'modest-fix',
+        name: `Save extra $500/month → Retire at ${plus500RetirementAge}`,
+        retirementAge: plus500RetirementAge,
+        requiredBalance: requiredBalanceAtAge(plus500RetirementAge),
+        projectedBalance: plus500Balance,
+        yearsOfIncome: inputs.lifeExpectancy - plus500RetirementAge,
+      },
+      'save-more',
+      plus500AgeInputs,
+      afterTaxMonthly(inputs.targetIncome),
+      monteCarloCounts(plus500AgeInputs, 1000),
+      inputs.retirementAge
+    );
 
     // SCENARIO 5: Full Solution (only if reasonable)
     const fullAmountNeeded = calculateMinimumSavingsNeeded(inputs, baseRequiredBalance);
@@ -868,16 +1179,22 @@ function generateSophisticatedScenarios(
       const fullSolutionInputs = { ...inputs, monthlySavings: inputs.monthlySavings + additionalSavingsNeeded };
       const fullSolutionBalance = calculateProjectedBalance(fullSolutionInputs);
 
-      scenarios.push({
-        id: 'full-solution',
-        name: `Save extra ${formatCurrency(additionalSavingsNeeded)}/month → Meet goal`,
-        retirementAge: inputs.retirementAge,
-        requiredBalance: baseRequiredBalance,
-        projectedBalance: fullSolutionBalance,
-        monthlyWithdrawal: afterTaxMonthly(inputs.targetIncome),
-        successProbability: runMonteCarloSimulation(fullSolutionInputs, 1000),
-        yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge
-      });
+      add(
+        {
+          id: 'full-solution',
+          name: `Save extra ${formatCurrency(additionalSavingsNeeded)}/month → Meet goal`,
+          retirementAge: inputs.retirementAge,
+          requiredBalance: baseRequiredBalance,
+          projectedBalance: fullSolutionBalance,
+          yearsOfIncome: inputs.lifeExpectancy - inputs.retirementAge,
+        },
+        'save-to-goal',
+        fullSolutionInputs,
+        afterTaxMonthly(inputs.targetIncome),
+        monteCarloCounts(fullSolutionInputs, 1000),
+        inputs.retirementAge,
+        { minimumSavingsNeeded: fullAmountNeeded }
+      );
     }
   }
 
@@ -885,7 +1202,7 @@ function generateSophisticatedScenarios(
   // For "exceeding" and "onTrack": only show scenarios with ≥70% success rate
   // For "falling short": show all scenarios to illustrate the problem
   if (status !== 'falling') {
-    return scenarios.filter(scenario =>
+    return scenarios.filter(({ scenario }) =>
       scenario.id.includes('current-plan') || // Always show current plan
       scenario.successProbability >= 0.7      // Only show viable alternatives
     );

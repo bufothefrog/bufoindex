@@ -1,5 +1,5 @@
 /**
- * Fixture data for the /demo gallery's production chart (DcaPathChart in a
+ * Fixture data for the /demo gallery's Recharts sample (DcaPathChart in a
  * ChartFrame). Deterministic and engine-free: the curves are smooth
  * compounding paths, not simulation output, so the gallery renders the same
  * picture on every load.

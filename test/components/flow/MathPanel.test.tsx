@@ -25,6 +25,17 @@ describe('MathPanel', () => {
     expect(rows[2]).toHaveClass('mt-3');
   });
 
+  it('wraps a note and keeps equations on one line', () => {
+    const sentence = 'a percentile between two balances is interpolated from the two nearest';
+    render(<MathPanel open lines={['a = b', { note: sentence }, { expression: 'x', result: '1' }]} />);
+    const rows = Array.from(screen.getByTestId('math-panel').children);
+    expect(rows.map((r) => r.textContent)).toEqual(['a = b', sentence, 'x = 1']);
+    expect(rows[1]).toHaveClass('break-words');
+    expect(rows[1]).not.toHaveClass('whitespace-nowrap');
+    expect(rows[0]).toHaveClass('whitespace-nowrap');
+    expect(rows[2]).toHaveClass('whitespace-nowrap');
+  });
+
   it('renders every line, a pair as "expression = result", while open', () => {
     render(<MathPanel open lines={LINES} id="panel" />);
     const panel = screen.getByTestId('math-panel');

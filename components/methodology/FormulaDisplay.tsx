@@ -54,7 +54,7 @@ export function FormulaDisplay({
 
   if (compact) {
     return (
-      <div className="border rounded-lg p-4 hover:shadow-md transition-shadow">
+      <div className="border border-border rounded-lg p-4">
         <div className="flex items-start justify-between mb-2">
           <h4 className="font-semibold text-lg">{formula.name}</h4>
           <div className="flex items-center space-x-2">
@@ -68,7 +68,7 @@ export function FormulaDisplay({
             {onMiniCalculatorOpen && (
               <button
                 onClick={() => onMiniCalculatorOpen(formula)}
-                className="px-2 py-1 text-xs bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors"
+                className="px-2 py-1 text-xs border border-ink rounded-full text-foreground hover:bg-muted"
               >
                 Calculate
               </button>
@@ -84,7 +84,7 @@ export function FormulaDisplay({
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden">
+    <div className="border border-border rounded-lg overflow-hidden">
       {/* Header */}
       <div className="bg-muted/50 p-4 border-b">
         <div className="flex items-start justify-between">
@@ -111,7 +111,7 @@ export function FormulaDisplay({
             {onMiniCalculatorOpen && (
               <button
                 onClick={() => onMiniCalculatorOpen(formula)}
-                className="px-3 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors"
+                className="px-3 py-2 border border-ink rounded-full text-foreground hover:bg-muted"
               >
                 Try Calculator
               </button>
@@ -307,7 +307,7 @@ function ExampleDisplay({ example }: { example: ExampleData }) {
       
       <div>
         <h5 className="font-medium mb-2">Result:</h5>
-        <div className="text-lg font-semibold text-primary">
+        <div className="text-lg font-semibold font-mono text-foreground">
           {typeof example.output === 'number' ? example.output.toLocaleString() : example.output}
         </div>
       </div>

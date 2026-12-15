@@ -13,10 +13,10 @@
 
 import React from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CashBufferCard } from '@/components/dashboard/CashBufferCard';
 import OverviewDashboard from '@/components/dashboard/OverviewDashboard';
-import { LeverageResults } from '@/app/(legacy)/tools/leverage-comparison/components/LeverageResults';
+import { typicalRows } from '@/lib/calculators/leverage/traceLines';
 import { LEVERAGE_CALCULATOR } from '@/lib/calculators/leverage/definition';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor } from '@/lib/calculators/runtime';
@@ -341,15 +341,13 @@ describe('LeverageCard', () => {
   it('shows the same formatted medians as the comparison page for the same profile', async () => {
     await renderOverview('rich');
     const [, median] = tableRows(card('leverage'));
-    cleanup();
 
     const profile = useProfileStore.getState().profile;
     const inputs = engineInputsFor(LEVERAGE_CALCULATOR, profile);
-    render(<LeverageResults inputs={inputs} result={LEVERAGE_CALCULATOR.calculate(inputs)} />);
-    const index = screen.getByRole('group', { name: 'Index fund, median ending balance' });
-    const leveraged = screen.getByRole('group', { name: '3x fund, median ending balance' });
-    expect(index).toHaveTextContent(median[1]);
-    expect(leveraged).toHaveTextContent(median[2]);
+    // The page's Typical ending balance rows, from the formatter over the same run.
+    const rows = typicalRows(LEVERAGE_CALCULATOR.calculate(inputs).trace, 'today');
+    expect(rows.map((row) => row.label)).toEqual(['Index fund', '3x fund']);
+    expect(rows.map((row) => row.value)).toEqual(median.slice(1));
     expect(median.slice(1)).toEqual(['$882,389', '$752,747']);
   });
 

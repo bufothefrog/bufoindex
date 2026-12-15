@@ -4,10 +4,11 @@ import { engineInputsFor } from '@/lib/calculators/runtime';
 import { getDefaultFinancialProfile, normalizeProfile } from '@/lib/profile/defaults';
 import { ownerYearStartRaw } from '@/test/factories/accountsFixtures';
 import {
-  savingsRateLabelPositions,
+  savingsRateKeyPoints,
+  savingsRateLines,
   savingsRateMarkers,
   type SavingsRateMarkerInputs,
-} from '@/app/(legacy)/tools/retirement-calculator/components/savingsRateMarkers';
+} from '@/app/(site)/tools/retirement-calculator/components/savingsRateMarkers';
 
 // Zero return keeps the curve hand-computable: the required balance is
 // target / 4% = $1,000,000, and with no starting balance the level monthly
@@ -127,124 +128,27 @@ describe('savingsRateMarkers: contribution timing (PR 5)', () => {
   });
 });
 
-describe('savingsRateLabelPositions', () => {
-  // A 326 px chart with the labeled margins and a 60 px y axis: the plot runs
-  // from x 80 to 296 and from y 20 down to the x-axis line at 324.
-  const GEOMETRY = {
-    svgWidth: 326,
-    plot: { x: 80, y: 20, width: 216, height: 304 },
-    dotText: 'Retire at 60',
-    rateText: 'Your savings rate: 24%',
-  };
-  const AXIS_Y = 324;
-  const place = (dot: { x: number; y: number } | null, lineY: number | null) =>
-    savingsRateLabelPositions({ ...GEOMETRY, dot, lineY });
-  const below = (box: { top: number }, y: number) => box.top >= y;
-  const above = (box: { bottom: number }, y: number) => box.bottom <= y;
-
-  it('puts the labels on opposite sides of the line, the dot label away from it', () => {
-    // A dot under the line: its label below it, the rate label above the line.
-    const under = place({ x: 200, y: 200 }, 150);
-    expect(under.dotLabel?.textAnchor).toBe('middle');
-    expect(below(under.dotLabel!.box, 200)).toBe(true);
-    expect(above(under.rateLabel!.box, 150)).toBe(true);
-
-    // A dot over the line: its label above it, the rate label below the line.
-    const over = place({ x: 200, y: 100 }, 150);
-    expect(above(over.dotLabel!.box, 100)).toBe(true);
-    expect(below(over.rateLabel!.box, 150)).toBe(true);
-
-    // A dot a few pixels under the line: the line still separates the labels.
-    const near = place({ x: 200, y: 155 }, 150);
-    expect(below(near.dotLabel!.box, 150)).toBe(true);
-    expect(above(near.rateLabel!.box, 150)).toBe(true);
+describe('savingsRateKeyPoints and savingsRateLines', () => {
+  it('names the current rate and the planned age; the curve prints one line per age', () => {
+    const m = savingsRateMarkers(ZERO_RETURN);
+    expect(savingsRateKeyPoints(m)).toEqual([
+      { id: 'rate', age: null, rate: 12, label: 'saving 12% of pay now' },
+      { id: 'planned', age: 65, rate: m.plannedPoint?.requiredSavingsRate, label: '65: needs about 57%' },
+    ]);
+    const lines = savingsRateLines(m);
+    expect(lines).toHaveLength(m.curve.length + 1);
+    expect(lines[lines.length - 1]).toBe('retire at 70: 2,083 a month = 50% of pay');
   });
 
-  it('puts the label above a dot on the x axis at the right edge, anchored inward', () => {
-    // Retiring at 70 on a nearly flat late curve: the dot sits on the axis at
-    // the plot's right edge, under the line. Below it there is no room.
-    const { dotLabel, rateLabel } = place({ x: 296, y: 320 }, 250);
-    expect(dotLabel!.box.bottom).toBeLessThanOrEqual(AXIS_Y - 2);
-    expect(above(dotLabel!.box, 320)).toBe(true);
-    expect(dotLabel!.textAnchor).toBe('end');
-    expect(dotLabel!.box.right).toBeLessThanOrEqual(326);
-    expect(dotLabel!.box.left).toBeGreaterThanOrEqual(0);
-    // The label is under the line, so the rate label goes above it.
-    expect(below(dotLabel!.box, 250)).toBe(true);
-    expect(above(rateLabel!.box, 250)).toBe(true);
-  });
-
-  it('anchors the label inward at the first plotted age near the left edge', () => {
-    // The first plotted age sits on the y-axis line (plot.x = 80): a label
-    // centered on it would run over the axis and its tick labels, so it
-    // starts at the plot edge plus the 4 px gap.
-    const { dotLabel } = place({ x: 80, y: 100 }, 250);
-    expect(dotLabel!.textAnchor).toBe('start');
-    expect(dotLabel!.box.left).toBeGreaterThanOrEqual(84);
-  });
-
-  it('keeps the label right of the y-axis line for a dot on it, below the dot or lifted over the line', () => {
-    // Under the line: the label goes below the dot.
-    const under = place({ x: 80, y: 200 }, 150);
-    expect(below(under.dotLabel!.box, 200)).toBe(true);
-    expect(under.dotLabel!.box.left).toBeGreaterThanOrEqual(84);
-    // On the axis with the line just over it: the lifted candidate.
-    const lifted = place({ x: 80, y: AXIS_Y }, 314);
-    expect(above(lifted.dotLabel!.box, 312)).toBe(true);
-    expect(lifted.dotLabel!.box.left).toBeGreaterThanOrEqual(84);
-  });
-
-  it('never accepts a label left of the plot, even where only beside-left would fit', () => {
-    // A narrow chart with a 100 px y axis and a dot on the y-axis line just
-    // over the x axis, with the line 12 px over it: below meets the axis,
-    // above meets the line, beside-right and the lifted label run past the
-    // SVG's right edge. Beside-left would start at x 3.6, inside the SVG but
-    // over the y axis and its tick labels, so no candidate fits and the
-    // label keeps its first choice, which starts right of the plot edge.
-    const { dotLabel } = savingsRateLabelPositions({
-      ...GEOMETRY,
-      svgWidth: 180,
-      plot: { x: 100, y: 20, width: 76, height: 304 },
-      dot: { x: 100, y: 304 },
-      lineY: 292,
-    });
-    expect(dotLabel!.box.left).toBeGreaterThanOrEqual(100);
-  });
-
-  it('puts the label beside a dot near the axis when the line leaves no room above it', () => {
-    // A dot 20 px over the axis at mid-plot with the line 12 px over it:
-    // below meets the axis and above meets the line, so the label goes to the
-    // right of the dot.
-    const { dotLabel, rateLabel } = place({ x: 150, y: 304 }, 292);
-    expect(dotLabel!.textAnchor).toBe('start');
-    expect(dotLabel!.box.left).toBeGreaterThan(150);
-    expect(below(dotLabel!.box, 294)).toBe(true);
-    expect(dotLabel!.box.bottom).toBeLessThanOrEqual(AXIS_Y - 2);
-    expect(above(rateLabel!.box, 292)).toBe(true);
-  });
-
-  it('lifts the label over the line when a dot on the axis has the line just over it', () => {
-    // At the right edge, with the line 10 px over a dot on the axis, no spot
-    // next to the dot fits: the label goes above the line, and the rate label,
-    // with no room below the line, above that.
-    const { dotLabel, rateLabel } = place({ x: 296, y: AXIS_Y }, 314);
-    expect(dotLabel!.textAnchor).toBe('end');
-    expect(dotLabel!.box.right).toBeLessThanOrEqual(326);
-    expect(above(dotLabel!.box, 312)).toBe(true);
-    expect(above(rateLabel!.box, dotLabel!.box.top)).toBe(true);
-    expect(rateLabel!.box.top).toBeGreaterThanOrEqual(0);
-  });
-
-  it('keeps the rate label inside the plot when there is no dot', () => {
-    expect(place(null, 150).dotLabel).toBeNull();
-    expect(below(place(null, 150).rateLabel!.box, 150)).toBe(true);
-    // A line on the axis has no room below it.
-    expect(above(place(null, AXIS_Y).rateLabel!.box, AXIS_Y)).toBe(true);
-  });
-
-  it('draws no rate label without a line', () => {
-    const { rateLabel, dotLabel } = place({ x: 200, y: 200 }, null);
-    expect(rateLabel).toBeNull();
-    expect(above(dotLabel!.box, 200)).toBe(true);
+  it('a planned age past what the start covers, an age off the curve, and no income', () => {
+    const funded = savingsRateMarkers({ ...ZERO_RETURN, startingBalance: 2_000_000 });
+    expect(savingsRateKeyPoints(funded)[1].label).toBe('65: needs nothing more');
+    const capped = savingsRateMarkers({ ...ZERO_RETURN, retirementAge: 45, currentIncome: 10_000 });
+    expect(savingsRateKeyPoints(capped)[1].label).toBe('45: needs 100% of pay or more');
+    expect(savingsRateKeyPoints(savingsRateMarkers({ ...ZERO_RETURN, retirementAge: 72 })).map((k) => k.id)).toEqual(['rate']);
+    expect(savingsRateKeyPoints(savingsRateMarkers({ ...ZERO_RETURN, currentIncome: 0 }))).toEqual([]);
+    expect(savingsRateLines(savingsRateMarkers({ ...ZERO_RETURN, startingAge: 65, retirementAge: 67 }))).toEqual([
+      'no retirement age from 45 to 70 is ten years away',
+    ]);
   });
 });

@@ -20,7 +20,7 @@ import {
   leverageHeadline,
   leverageHorizonYears,
 } from '@/lib/calculators/leverage/headline';
-import { dragParts, recoveryGain, relativeGap, yearsText } from '@/lib/calculators/leverage/narrative';
+import { yearsText } from '@/lib/calculators/leverage/narrative';
 import { formatStatValue } from '@/lib/design-system/stat';
 import type { DollarDisplayMode } from '@/lib/utils/displayDollars';
 
@@ -139,34 +139,9 @@ describe('leverageHeadline in the two dollar display modes', () => {
 });
 
 describe('leverage narrative figures', () => {
-  it('prints the gain that recovers a drawdown as a whole percent', () => {
-    // 1 / (1 - 0.5) - 1 = 100%; 1 / (1 - 0.3409) - 1 = 51.7% -> "52%".
-    expect(recoveryGain(0.5)).toBe('100%');
-    expect(recoveryGain(0.3409159201764608)).toBe('52%');
-    expect(recoveryGain(0)).toBe('0%');
-    expect(recoveryGain(0.999)).toBe('more than 100,000%');
-    expect(recoveryGain(1)).toBe('more than 100,000%');
-  });
-
-  it('splits the drag into volatility drag and financing', () => {
-    // 2x, 16% volatility: (4 - 2) / 2 x 0.0256 = 0.0256; (2 - 1) x 4.5% = 0.045.
-    const parts = dragParts({ leverageRatio: 2, indexVolatility: 0.16, financingRate: 0.045 });
-    expect(parts.volatilityDrag).toBeCloseTo(0.0256, 12);
-    expect(parts.financing).toBeCloseTo(0.045, 12);
-    // 3x: (9 - 3) / 2 x 0.0256 = 0.0768; a negative volatility counts as 0.
-    expect(dragParts({ leverageRatio: 3, indexVolatility: 0.16, financingRate: 0.045 }).volatilityDrag).toBeCloseTo(0.0768, 12);
-    expect(dragParts({ leverageRatio: 3, indexVolatility: -0.1, financingRate: 0 })).toEqual({ volatilityDrag: 0, financing: 0 });
-  });
-
   it('prints the horizon in whole years, or to one decimal', () => {
     expect(yearsText(240)).toBe('20');
     expect(yearsText(90)).toBe('7.5');
     expect(yearsText(13)).toBe('1.1');
-  });
-
-  it('measures a gap against its base, and as 0 without a positive base', () => {
-    expect(relativeGap(50, 200)).toBe(0.25);
-    expect(relativeGap(50, 0)).toBe(0);
-    expect(relativeGap(-50, -10)).toBe(0);
   });
 });

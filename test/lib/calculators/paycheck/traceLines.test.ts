@@ -42,6 +42,7 @@ import { CARD_24, EXAMPLE, PAYCHECK_CASES, exampleWith } from '../../calculation
 function text(line: TraceLine): string {
   if (typeof line === 'string') return line;
   if ('heading' in line) return `# ${line.heading}`;
+  if ('note' in line) return line.note;
   const joiner = line.equals === false ? ' ' : ' = ';
   return `${line.expression}${joiner}${line.result}${line.after ? ` ${line.after}` : ''}`;
 }

@@ -30,6 +30,9 @@
  * step captures it on average but understates the extra decay of daily resets
  * in violent months.
  *
+ * The result carries `trace` (LeverageTrace, leverageTrace.ts): the figures
+ * this run used, so a page prints the engine's math instead of redoing it.
+ *
  * Pure module: no React, DOM, or storage imports.
  */
 
@@ -44,6 +47,14 @@ import {
   SP500_LONG_RUN_NOMINAL_RETURN,
   SP500_LONG_RUN_VOLATILITY,
 } from '@/lib/constants/leverage';
+import {
+  gapOf,
+  recoveryGainOf,
+  seriesMonths,
+  type LeverageTrace,
+  type LeverageTraceDrag,
+  type LeverageTracePoint,
+} from './leverageTrace';
 
 export interface DcaComparisonInputs {
   /** Dollars added at the start of every month. */
@@ -107,6 +118,8 @@ export interface DcaComparisonResult {
   medianPath: MedianPathPoint[];
   /** ((L^2 - L) / 2) sigma^2 + (L - 1) financingRate + expenseRatio. */
   annualDragEstimate: number;
+  /** The figures this run used, for a page that prints the math (lib/calculations/leverageTrace.ts). */
+  trace: LeverageTrace;
 }
 
 export const DEFAULT_DCA_COMPARISON_INPUTS: DcaComparisonInputs = {
@@ -140,8 +153,20 @@ export function estimateAnnualDrag(
   financingRate: number,
   expenseRatio: number,
 ): number {
+  return annualDragParts(leverageRatio, indexVolatility, financingRate, expenseRatio).total;
+}
+
+/** The three parts of estimateAnnualDrag and their sum, added in that order. */
+export function annualDragParts(
+  leverageRatio: number,
+  indexVolatility: number,
+  financingRate: number,
+  expenseRatio: number,
+): LeverageTraceDrag {
   const L = leverageRatio;
-  return ((L * L - L) / 2) * indexVolatility * indexVolatility + (L - 1) * financingRate + expenseRatio;
+  const volatility = ((L * L - L) / 2) * indexVolatility * indexVolatility;
+  const financing = (L - 1) * financingRate;
+  return { volatility, financing, expenseRatio, total: volatility + financing + expenseRatio };
 }
 
 /**
@@ -307,6 +332,74 @@ export function simulateDcaComparison(inputs: DcaComparisonInputs): DcaCompariso
 
   const index = { dca: pathStats(indexDcaEnd), yearStart: pathStats(indexYearStartEnd) };
   const leveraged = { dca: pathStats(leveragedDcaEnd), yearStart: pathStats(leveragedYearStartEnd) };
+  const medianMaxDrawdown = {
+    index: median(indexMaxDrawdown),
+    leveraged: median(leveragedMaxDrawdown),
+  };
+  const medianMonthsBehind = median(monthsBehind);
+  const dcaEffect = {
+    dcaGap: leveraged.dca.p50 - index.dca.p50,
+    yearStartGap: leveraged.yearStart.p50 - index.yearStart.p50,
+  };
+  const drag = annualDragParts(L, sigma, inputs.financingRate, inputs.expenseRatio);
+
+  const yearsStarted = Math.ceil(months / 12);
+  const lastYearStart = 12 * (yearsStarted - 1);
+  const point = (m: number): LeverageTracePoint => ({
+    month: m,
+    years: m / 12,
+    indexMedian: medianPath[m].indexDca,
+    leveragedMedian: medianPath[m].leveragedDca,
+    leveragedP10: medianPath[m].leveragedDcaP10,
+  });
+  const trace: LeverageTrace = {
+    months,
+    years: months / 12,
+    leverageRatio: L,
+    paths,
+    seed: inputs.seed,
+    contributions: {
+      startingBalance,
+      monthly: contribution,
+      yearly: yearlyContribution,
+      monthlyTotal: contribution * months,
+      total: totalContributed,
+      yearStartDeposits: yearlyContribution > 0 ? yearsStarted : 0,
+      lastYearMonths: months - lastYearStart,
+      lastYearStartDeposit: yearStartDeposit(yearlyContribution, lastYearStart, months),
+    },
+    model: {
+      meanReturn: inputs.indexMeanReturn,
+      volatility: sigma,
+      sigmaMonthly,
+      driftMonthly: muMonthly,
+      indexCostMonthly: indexCost,
+      leveragedVolatilityMonthly: leveragedConvexity,
+      leveragedCostMonthly: leveragedCost,
+      leveragedFixedMonthly: leveragedConvexity - leveragedCost,
+      financingRate: inputs.financingRate,
+      expenseRatio: inputs.expenseRatio,
+      indexExpenseRatio: inputs.indexExpenseRatio,
+    },
+    drag,
+    index,
+    leveraged,
+    behind: {
+      dca: { count: leveragedBehindDcaCount, share: leveragedBehindDcaCount / paths },
+      yearStart: { count: leveragedBehindYearStartCount, share: leveragedBehindYearStartCount / paths },
+    },
+    gaps: {
+      dca: gapOf(dcaEffect.dcaGap, index.dca.p50),
+      yearStart: gapOf(dcaEffect.yearStartGap, index.yearStart.p50),
+    },
+    drawdown: {
+      index: { median: medianMaxDrawdown.index, recoveryGain: recoveryGainOf(medianMaxDrawdown.index) },
+      leveraged: { median: medianMaxDrawdown.leveraged, recoveryGain: recoveryGainOf(medianMaxDrawdown.leveraged) },
+    },
+    monthsBehind: { median: medianMonthsBehind, months },
+    series: seriesMonths(months).map(point),
+    end: point(months),
+  };
 
   return {
     totalContributed,
@@ -314,16 +407,11 @@ export function simulateDcaComparison(inputs: DcaComparisonInputs): DcaCompariso
     leveraged,
     probLeveragedBehindDca: leveragedBehindDcaCount / paths,
     probLeveragedBehindYearStart: leveragedBehindYearStartCount / paths,
-    medianMaxDrawdown: {
-      index: median(indexMaxDrawdown),
-      leveraged: median(leveragedMaxDrawdown),
-    },
-    medianMonthsBehind: median(monthsBehind),
-    dcaEffect: {
-      dcaGap: leveraged.dca.p50 - index.dca.p50,
-      yearStartGap: leveraged.yearStart.p50 - index.yearStart.p50,
-    },
+    medianMaxDrawdown,
+    medianMonthsBehind,
+    dcaEffect,
     medianPath,
-    annualDragEstimate: estimateAnnualDrag(L, sigma, inputs.financingRate, inputs.expenseRatio),
+    annualDragEstimate: drag.total,
+    trace,
   };
 }

@@ -16,3 +16,5 @@ export {
   thinPoints,
 } from '@/lib/chart-theme';
 export type { ChartTheme } from '@/lib/chart-theme';
+export { KeyPointChart, KeyPointList } from './KeyPointChart';
+export type { ChartMarker, ChartPoint, ChartSeries, ChartSeriesStyle, KeyPointChartProps, KeyPointListProps } from './KeyPointChart';

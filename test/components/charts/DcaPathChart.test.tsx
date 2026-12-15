@@ -1,5 +1,5 @@
 /**
- * The leverage comparison's balance-path chart follows the shared dollar
+ * The /demo gallery's balance-path chart (the old leverage page's) follows the shared dollar
  * display mode: the rows it plots are converted at each point's own month
  * (3% a year in today's mode, as entered in future mode), and the legend
  * names the basis.
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import type { MedianPathPoint } from '@/lib/calculations/leverageComparison';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
-import type { ChartRow } from '@/app/(legacy)/tools/leverage-comparison/components/DcaPathChart';
+import type { ChartRow } from '@/app/(legacy)/demo/sections/DcaPathChart';
 
 // The rows the chart hands to Recharts, captured from its ComposedChart.
 const plotted = vi.hoisted(() => ({ rows: [] as unknown[] }));
@@ -25,7 +25,7 @@ vi.mock('recharts', async (importOriginal) => {
   return { ...actual, ComposedChart };
 });
 
-const { default: DcaPathChart } = await import('@/app/(legacy)/tools/leverage-comparison/components/DcaPathChart');
+const { default: DcaPathChart } = await import('@/app/(legacy)/demo/sections/DcaPathChart');
 const { ResponsiveContainer } = await import('recharts');
 
 // Two points: today and ten years out (month 120), where 3% a year divides by

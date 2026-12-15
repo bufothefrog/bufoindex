@@ -1,0 +1,2662 @@
+{
+ "example": {
+  "totalContributed": 265000,
+  "index": {
+   "dca": {
+    "p10": 1025373.1480083336,
+    "p50": 2533597.5967643997,
+    "p90": 7916993.070988794,
+    "mean": 3772792.131937432
+   },
+   "yearStart": {
+    "p10": 1043893.2908456818,
+    "p50": 2595327.256646754,
+    "p90": 8115777.532516528,
+    "mean": 3889346.1997695975
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 530895.3720385887,
+    "p50": 3008809.2754472755,
+    "p90": 29466998.99180678,
+    "mean": 14770605.475430474
+   },
+   "yearStart": {
+    "p10": 538134.1300819461,
+    "p50": 3096306.821326349,
+    "p90": 30463147.543193534,
+    "mean": 15343877.973673504
+   }
+  },
+  "probLeveragedBehindDca": 0.404,
+  "probLeveragedBehindYearStart": 0.404,
+  "medianMaxDrawdown": {
+   "index": 0.38671055295749973,
+   "leveraged": 0.735252721828463
+  },
+  "medianMonthsBehind": 193.5,
+  "dcaEffect": {
+   "dcaGap": 475211.6786828758,
+   "yearStartGap": 500979.5646795947
+  },
+  "medianPath": {
+   "length": 481,
+   "sha256": "c77c784c6e0baca3496818492e329d10bed4e720bbc5d7f2b94f2cedb19b4235",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 151955.93450440263,
+     "leveragedDca": 160519.74755588872,
+     "indexDcaP10": 96720.72447609379,
+     "indexDcaP90": 257924.28398409084,
+     "leveragedDcaP10": 67172.34101193375,
+     "leveragedDcaP90": 469163.61367978796
+    },
+    {
+     "month": 240,
+     "indexDca": 454918.96092941996,
+     "leveragedDca": 518565.89805683505,
+     "indexDcaP10": 231261.38092097506,
+     "indexDcaP90": 863506.9408245786,
+     "leveragedDcaP10": 139866.8756664325,
+     "leveragedDcaP90": 2017028.258228325
+    },
+    {
+     "month": 480,
+     "indexDca": 2533597.5967643997,
+     "leveragedDca": 3008809.2754472755,
+     "indexDcaP10": 1025373.1480083336,
+     "indexDcaP90": 7916993.070988794,
+     "leveragedDcaP10": 530895.3720385887,
+     "leveragedDcaP90": 29466998.99180678
+    }
+   ]
+  },
+  "annualDragEstimate": 0.0795
+ },
+ "engineDefaults": {
+  "totalContributed": 221000,
+  "index": {
+   "dca": {
+    "p10": 303237.15018788166,
+    "p50": 552521.4764462897,
+    "p90": 937345.3628399823,
+    "mean": 605430.7819054243
+   },
+   "yearStart": {
+    "p10": 308053.3726247422,
+    "p50": 573381.1068926988,
+    "p90": 978652.4087832721,
+    "mean": 628107.4308603293
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 198213.4381759999,
+    "p50": 576826.0837270031,
+    "p90": 1690684.529272593,
+    "mean": 924814.0224077184
+   },
+   "yearStart": {
+    "p10": 202779.21235226316,
+    "p50": 605314.0676587875,
+    "p90": 1833666.9226461696,
+    "mean": 969152.5930936256
+   }
+  },
+  "probLeveragedBehindDca": 0.46,
+  "probLeveragedBehindYearStart": 0.46,
+  "medianMaxDrawdown": {
+   "index": 0.35395220342235634,
+   "leveraged": 0.6803864974983327
+  },
+  "medianMonthsBehind": 117.5,
+  "dcaEffect": {
+   "dcaGap": 24304.60728071339,
+   "yearStartGap": 31932.960766088683
+  },
+  "medianPath": {
+   "length": 241,
+   "sha256": "74faf93aa437e7be434178c71158e99a9e01320b91fabc8ec6803b8b32e2bf3c",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 5000,
+     "leveragedDca": 5000,
+     "indexDcaP10": 5000,
+     "indexDcaP90": 5000,
+     "leveragedDcaP10": 5000,
+     "leveragedDcaP90": 5000
+    },
+    {
+     "month": 120,
+     "indexDca": 169422.63913142873,
+     "leveragedDca": 167387.02847427322,
+     "indexDcaP10": 118505.53528638672,
+     "indexDcaP90": 263486.50535641564,
+     "leveragedDcaP10": 84747.99467045326,
+     "leveragedDcaP90": 403776.90805137565
+    },
+    {
+     "month": 240,
+     "indexDca": 552521.4764462897,
+     "leveragedDca": 576826.0837270031,
+     "indexDcaP10": 303237.15018788166,
+     "indexDcaP90": 937345.3628399823,
+     "leveragedDcaP10": 198213.4381759999,
+     "leveragedDcaP90": 1690684.529272593
+    }
+   ]
+  },
+  "annualDragEstimate": 0.0795
+ },
+ "leverage1": {
+  "totalContributed": 85000,
+  "index": {
+   "dca": {
+    "p10": 97605.15828154594,
+    "p50": 151225.50497033604,
+    "p90": 246755.08869199664,
+    "mean": 162227.8422617702
+   },
+   "yearStart": {
+    "p10": 98337.24156303995,
+    "p50": 156141.5515434862,
+    "p90": 254117.37959051374,
+    "mean": 166535.40000197783
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 92242.16952737364,
+    "p50": 142000.5948487717,
+    "p90": 230770.33604104348,
+    "mean": 152275.9846986817
+   },
+   "yearStart": {
+    "p10": 92435.21595457858,
+    "p50": 146295.77769350572,
+    "p90": 237183.26496124582,
+    "mean": 155992.2125522417
+   }
+  },
+  "probLeveragedBehindDca": 1,
+  "probLeveragedBehindYearStart": 1,
+  "medianMaxDrawdown": {
+   "index": 0.2941972284241521,
+   "leveraged": 0.3013722541528263
+  },
+  "medianMonthsBehind": 120,
+  "dcaEffect": {
+   "dcaGap": -9224.910121564346,
+   "yearStartGap": -9845.77384998047
+  },
+  "medianPath": {
+   "length": 121,
+   "sha256": "d71a114a4af97e189c4e844bed0a934d213b43c8202e9329091662b3ef61b3ac",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 151225.50497033604,
+     "leveragedDca": 142000.5948487717,
+     "indexDcaP10": 97605.15828154594,
+     "indexDcaP90": 246755.08869199664,
+     "leveragedDcaP10": 92242.16952737364,
+     "leveragedDcaP90": 230770.33604104348
+    }
+   ]
+  },
+  "annualDragEstimate": 0.0089
+ },
+ "leverage3": {
+  "totalContributed": 115000,
+  "index": {
+   "dca": {
+    "p10": 144222.84959446097,
+    "p50": 250676.98779594526,
+    "p90": 508995.1788368896,
+    "mean": 296305.15123003477
+   },
+   "yearStart": {
+    "p10": 144702.88579643547,
+    "p50": 254643.93268305025,
+    "p90": 523126.7420569614,
+    "mean": 303657.1981158948
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 53428.80444293505,
+    "p50": 220169.7934023019,
+    "p90": 1943830.8287472161,
+    "mean": 789697.6978856097
+   },
+   "yearStart": {
+    "p10": 49582.23925852368,
+    "p50": 219175.22973425558,
+    "p90": 1922035.0450543219,
+    "mean": 803724.7249944591
+   }
+  },
+  "probLeveragedBehindDca": 0.5666666666666667,
+  "probLeveragedBehindYearStart": 0.5666666666666667,
+  "medianMaxDrawdown": {
+   "index": 0.31693483985768656,
+   "leveraged": 0.8000117401932558
+  },
+  "medianMonthsBehind": 96.5,
+  "dcaEffect": {
+   "dcaGap": -30507.194393643353,
+   "yearStartGap": -35468.70294879467
+  },
+  "medianPath": {
+   "length": 181,
+   "sha256": "5158608081f37dea394ac3dceebfad23570c78000623cac07b92ecdb79757d69",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 165378.21163683885,
+     "leveragedDca": 199084.52555916866,
+     "indexDcaP10": 97827.4646585292,
+     "indexDcaP90": 238671.91909055572,
+     "leveragedDcaP10": 50169.12443629454,
+     "leveragedDcaP90": 590313.7529092585
+    },
+    {
+     "month": 180,
+     "indexDca": 250676.98779594526,
+     "leveragedDca": 220169.7934023019,
+     "indexDcaP10": 144222.84959446097,
+     "indexDcaP90": 508995.1788368896,
+     "leveragedDcaP10": 53428.80444293505,
+     "leveragedDcaP90": 1943830.8287472161
+    }
+   ]
+  },
+  "annualDragEstimate": 0.1757
+ },
+ "leverage1point5": {
+  "totalContributed": 73000,
+  "index": {
+   "dca": {
+    "p10": 78286.91446797084,
+    "p50": 112770.80687836741,
+    "p90": 170354.05582936294,
+    "mean": 120954.14551928239
+   },
+   "yearStart": {
+    "p10": 78099.69751631712,
+    "p50": 115221.03737206018,
+    "p90": 176676.6435948864,
+    "mean": 123954.93103630934
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 65167.4059460648,
+    "p50": 111906.67249457506,
+    "p90": 209355.0822592272,
+    "mean": 130437.50049222307
+   },
+   "yearStart": {
+    "p10": 65016.709795972325,
+    "p50": 114261.16581072504,
+    "p90": 217009.2860057634,
+    "mean": 134122.8066077748
+   }
+  },
+  "probLeveragedBehindDca": 0.5125,
+  "probLeveragedBehindYearStart": 0.5125,
+  "medianMaxDrawdown": {
+   "index": 0.26705517110877836,
+   "leveraged": 0.4190075446271332
+  },
+  "medianMonthsBehind": 50.5,
+  "dcaEffect": {
+   "dcaGap": -864.1343837923487,
+   "yearStartGap": -959.8715613351378
+  },
+  "medianPath": {
+   "length": 97,
+   "sha256": "3268b63486e61e92b9f93e42c676af9efc1ceaf4f1485bdfd9985a5547f81ded",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 96,
+     "indexDca": 112770.80687836741,
+     "leveragedDca": 111906.67249457506,
+     "indexDcaP10": 78286.91446797084,
+     "indexDcaP90": 170354.05582936294,
+     "leveragedDcaP10": 65167.4059460648,
+     "leveragedDcaP90": 209355.0822592272
+    }
+   ]
+  },
+  "annualDragEstimate": 0.040999999999999995
+ },
+ "noMonthly": {
+  "totalContributed": 25000,
+  "index": {
+   "dca": {
+    "p10": 25992.810296804993,
+    "p50": 34332.603827533254,
+    "p90": 63559.68238432618,
+    "mean": 40480.405450763385
+   },
+   "yearStart": {
+    "p10": 25992.810296804993,
+    "p50": 34332.603827533254,
+    "p90": 63559.68238432618,
+    "mean": 40480.405450763385
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 18229.336027294612,
+    "p50": 31779.977186820986,
+    "p90": 108944.019375758,
+    "mean": 51526.47556897212
+   },
+   "yearStart": {
+    "p10": 18229.336027294612,
+    "p50": 31779.977186820986,
+    "p90": 108944.019375758,
+    "mean": 51526.47556897212
+   }
+  },
+  "probLeveragedBehindDca": 0.58,
+  "probLeveragedBehindYearStart": 0.58,
+  "medianMaxDrawdown": {
+   "index": 0.21846164113891053,
+   "leveraged": 0.4440612176556632
+  },
+  "medianMonthsBehind": 32,
+  "dcaEffect": {
+   "dcaGap": -2552.6266407122675,
+   "yearStartGap": -2552.6266407122675
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 25000,
+    "leveragedDca": 25000,
+    "indexDcaP10": 25000,
+    "indexDcaP90": 25000,
+    "leveragedDcaP10": 25000,
+    "leveragedDcaP90": 25000
+   },
+   {
+    "month": 1,
+    "indexDca": 24944.753029921703,
+    "leveragedDca": 24726.518988746968,
+    "indexDcaP10": 23950.75379414738,
+    "indexDcaP90": 26456.67758692951,
+    "leveragedDcaP10": 22795.240700186234,
+    "leveragedDcaP90": 27814.779484949348
+   },
+   {
+    "month": 2,
+    "indexDca": 25481.31397165836,
+    "leveragedDca": 25632.601310963386,
+    "indexDcaP10": 23912.915716392134,
+    "indexDcaP90": 27334.67372180675,
+    "leveragedDcaP10": 22574.76980179614,
+    "leveragedDcaP90": 29497.696599393646
+   },
+   {
+    "month": 3,
+    "indexDca": 25699.570710338623,
+    "leveragedDca": 25902.908355382882,
+    "indexDcaP10": 22791.949830099697,
+    "indexDcaP90": 28171.537766503232,
+    "leveragedDcaP10": 20373.071961702095,
+    "leveragedDcaP90": 31126.31959739821
+   },
+   {
+    "month": 4,
+    "indexDca": 25504.8020468587,
+    "leveragedDca": 25344.406229393422,
+    "indexDcaP10": 22350.400535905468,
+    "indexDcaP90": 27546.70797385107,
+    "leveragedDcaP10": 19463.25663696745,
+    "leveragedDcaP90": 29564.98333819831
+   },
+   {
+    "month": 5,
+    "indexDca": 25769.340950550315,
+    "leveragedDca": 25703.903907500928,
+    "indexDcaP10": 22199.673681064764,
+    "indexDcaP90": 27749.838703955567,
+    "leveragedDcaP10": 19076.893838601372,
+    "leveragedDcaP90": 29806.040920084004
+   },
+   {
+    "month": 6,
+    "indexDca": 25565.626601927033,
+    "leveragedDca": 25132.747304512508,
+    "indexDcaP10": 22096.925505987234,
+    "indexDcaP90": 28384.994546806847,
+    "leveragedDcaP10": 18775.913833474093,
+    "leveragedDcaP90": 30982.025516726077
+   },
+   {
+    "month": 7,
+    "indexDca": 25431.66611902356,
+    "leveragedDca": 24707.08950549016,
+    "indexDcaP10": 22328.401859500173,
+    "indexDcaP90": 28914.011736448727,
+    "leveragedDcaP10": 19045.258589046225,
+    "leveragedDcaP90": 31936.593199518527
+   },
+   {
+    "month": 8,
+    "indexDca": 25251.258767594016,
+    "leveragedDca": 24198.162201732972,
+    "indexDcaP10": 21975.82709184775,
+    "indexDcaP90": 29642.671349857217,
+    "leveragedDcaP10": 18327.683071721174,
+    "leveragedDcaP90": 33348.79429162118
+   },
+   {
+    "month": 9,
+    "indexDca": 25510.392714730446,
+    "leveragedDca": 24537.601607451692,
+    "indexDcaP10": 22240.334252326982,
+    "indexDcaP90": 30877.554892664964,
+    "leveragedDcaP10": 18649.235684960877,
+    "leveragedDcaP90": 35945.76765269227
+   },
+   {
+    "month": 10,
+    "indexDca": 25674.918346221326,
+    "leveragedDca": 24690.130462697154,
+    "indexDcaP10": 21847.1479864609,
+    "indexDcaP90": 30049.597256154375,
+    "leveragedDcaP10": 17877.000187990183,
+    "leveragedDcaP90": 33829.50231917801
+   },
+   {
+    "month": 11,
+    "indexDca": 25997.417897950763,
+    "leveragedDca": 25150.871115129026,
+    "indexDcaP10": 21757.327575840052,
+    "indexDcaP90": 31021.65820088624,
+    "leveragedDcaP10": 17614.181946969366,
+    "leveragedDcaP90": 35809.74449087658
+   },
+   {
+    "month": 12,
+    "indexDca": 25955.297023305044,
+    "leveragedDca": 24902.712777015367,
+    "indexDcaP10": 21764.125336011948,
+    "indexDcaP90": 32516.61165288224,
+    "leveragedDcaP10": 17509.643423383157,
+    "leveragedDcaP90": 39084.92878060552
+   },
+   {
+    "month": 13,
+    "indexDca": 25756.75571292321,
+    "leveragedDca": 24362.587764873104,
+    "indexDcaP10": 21665.28970168092,
+    "indexDcaP90": 33775.44690008429,
+    "leveragedDcaP10": 17238.083134776814,
+    "leveragedDcaP90": 41894.52137988279
+   },
+   {
+    "month": 14,
+    "indexDca": 26347.063794501973,
+    "leveragedDca": 25324.898400334987,
+    "indexDcaP10": 21883.452967275043,
+    "indexDcaP90": 34153.27928726436,
+    "leveragedDcaP10": 17472.910935094358,
+    "leveragedDcaP90": 42554.74954621236
+   },
+   {
+    "month": 15,
+    "indexDca": 27202.391053308827,
+    "leveragedDca": 26819.24596424359,
+    "indexDcaP10": 21876.48221018862,
+    "indexDcaP90": 34609.48655988067,
+    "leveragedDcaP10": 17346.958866469224,
+    "leveragedDcaP90": 43413.01256433498
+   },
+   {
+    "month": 16,
+    "indexDca": 27137.216883732952,
+    "leveragedDca": 26515.93935533097,
+    "indexDcaP10": 22641.00000051745,
+    "indexDcaP90": 34641.67126072987,
+    "leveragedDcaP10": 18457.10110657329,
+    "leveragedDcaP90": 43249.9165158342
+   },
+   {
+    "month": 17,
+    "indexDca": 27742.66852533043,
+    "leveragedDca": 27530.894217829493,
+    "indexDcaP10": 22469.792300323785,
+    "indexDcaP90": 36943.25171825627,
+    "leveragedDcaP10": 18060.034088897843,
+    "leveragedDcaP90": 48822.1626598904
+   },
+   {
+    "month": 18,
+    "indexDca": 28374.772476603583,
+    "leveragedDca": 28616.51266291899,
+    "indexDcaP10": 22634.147514212473,
+    "indexDcaP90": 36665.73878760697,
+    "leveragedDcaP10": 18204.95399709528,
+    "leveragedDcaP90": 47792.36342838405
+   },
+   {
+    "month": 19,
+    "indexDca": 28698.428219205467,
+    "leveragedDca": 29075.626025431415,
+    "indexDcaP10": 21737.361470612097,
+    "indexDcaP90": 36696.98561616465,
+    "leveragedDcaP10": 16680.95593936648,
+    "leveragedDcaP90": 47544.90426644936
+   },
+   {
+    "month": 20,
+    "indexDca": 28440.530403022654,
+    "leveragedDca": 28367.986870239212,
+    "indexDcaP10": 22185.54084421281,
+    "indexDcaP90": 38343.027551397034,
+    "leveragedDcaP10": 17265.631903421392,
+    "leveragedDcaP90": 51571.87193241974
+   },
+   {
+    "month": 21,
+    "indexDca": 28806.071721116103,
+    "leveragedDca": 28914.095807888174,
+    "indexDcaP10": 21851.593208503196,
+    "indexDcaP90": 37333.523878061955,
+    "leveragedDcaP10": 16636.75988575628,
+    "leveragedDcaP90": 48562.190538474824
+   },
+   {
+    "month": 22,
+    "indexDca": 29457.539953217973,
+    "leveragedDca": 30035.44635444021,
+    "indexDcaP10": 21570.29864647385,
+    "indexDcaP90": 36576.16415203802,
+    "leveragedDcaP10": 16105.15056963959,
+    "leveragedDcaP90": 46306.01739525025
+   },
+   {
+    "month": 23,
+    "indexDca": 29347.236240010367,
+    "leveragedDca": 29615.552430237447,
+    "indexDcaP10": 21437.923872356987,
+    "indexDcaP90": 37761.85372279347,
+    "leveragedDcaP10": 15803.482746086964,
+    "leveragedDcaP90": 49033.48936219036
+   },
+   {
+    "month": 24,
+    "indexDca": 28605.39874554496,
+    "leveragedDca": 27952.758022905502,
+    "indexDcaP10": 21420.606139937052,
+    "indexDcaP90": 37380.89421006325,
+    "leveragedDcaP10": 15674.483674009154,
+    "leveragedDcaP90": 47780.42025338771
+   },
+   {
+    "month": 25,
+    "indexDca": 28755.496693737783,
+    "leveragedDca": 28061.73919080568,
+    "indexDcaP10": 20448.422065927698,
+    "indexDcaP90": 37833.639472037605,
+    "leveragedDcaP10": 14190.750111421448,
+    "leveragedDcaP90": 48623.4349778306
+   },
+   {
+    "month": 26,
+    "indexDca": 28105.473568610996,
+    "leveragedDca": 26632.716213352393,
+    "indexDcaP10": 21858.184173193997,
+    "indexDcaP90": 39695.84597599861,
+    "leveragedDcaP10": 16108.446464494737,
+    "leveragedDcaP90": 53126.04411211906
+   },
+   {
+    "month": 27,
+    "indexDca": 28886.99558268633,
+    "leveragedDca": 27967.739195772767,
+    "indexDcaP10": 22814.089912281925,
+    "indexDcaP90": 41608.97501752392,
+    "leveragedDcaP10": 17432.8803497298,
+    "leveragedDcaP90": 58010.47797207564
+   },
+   {
+    "month": 28,
+    "indexDca": 29013.044954087283,
+    "leveragedDca": 28011.512103115405,
+    "indexDcaP10": 23137.545761281952,
+    "indexDcaP90": 42640.012205068226,
+    "leveragedDcaP10": 17818.049476043383,
+    "leveragedDcaP90": 60554.74404865945
+   },
+   {
+    "month": 29,
+    "indexDca": 29190.52209110414,
+    "leveragedDca": 28167.027256598583,
+    "indexDcaP10": 22397.30900197557,
+    "indexDcaP90": 41688.52405630683,
+    "leveragedDcaP10": 16582.290668324247,
+    "leveragedDcaP90": 57514.320106179184
+   },
+   {
+    "month": 30,
+    "indexDca": 29600.49834911601,
+    "leveragedDca": 28773.57271853696,
+    "indexDcaP10": 22137.40921125044,
+    "indexDcaP90": 45983.03330840238,
+    "leveragedDcaP10": 16093.468023145926,
+    "leveragedDcaP90": 69450.00030173024
+   },
+   {
+    "month": 31,
+    "indexDca": 30053.528064835045,
+    "leveragedDca": 29466.666275003787,
+    "indexDcaP10": 22473.365255507488,
+    "indexDcaP90": 46582.67776874787,
+    "leveragedDcaP10": 16482.46748773962,
+    "leveragedDcaP90": 70796.69093242058
+   },
+   {
+    "month": 32,
+    "indexDca": 30178.6037068101,
+    "leveragedDca": 29521.07711207244,
+    "indexDcaP10": 22986.14404206019,
+    "indexDcaP90": 47959.87167570997,
+    "leveragedDcaP10": 17124.45213171006,
+    "leveragedDcaP90": 74548.7688603265
+   },
+   {
+    "month": 33,
+    "indexDca": 30358.655676062386,
+    "leveragedDca": 29675.232776765588,
+    "indexDcaP10": 24138.568699918324,
+    "indexDcaP90": 49351.41566064338,
+    "leveragedDcaP10": 18767.11190417304,
+    "leveragedDcaP90": 78427.47435409641
+   },
+   {
+    "month": 34,
+    "indexDca": 30191.48789656278,
+    "leveragedDca": 29157.049675582202,
+    "indexDcaP10": 25058.90832389377,
+    "indexDcaP90": 49716.30042924111,
+    "leveragedDcaP10": 20086.340529671328,
+    "leveragedDcaP90": 79083.04617847233
+   },
+   {
+    "month": 35,
+    "indexDca": 31277.888742471623,
+    "leveragedDca": 31088.150889811466,
+    "indexDcaP10": 24229.47444802874,
+    "indexDcaP90": 50756.73585034677,
+    "leveragedDcaP10": 18659.5234576306,
+    "leveragedDcaP90": 81952.13990443267
+   },
+   {
+    "month": 36,
+    "indexDca": 31469.3891737525,
+    "leveragedDca": 31263.820882938497,
+    "indexDcaP10": 23458.020279424112,
+    "indexDcaP90": 50183.97379107993,
+    "leveragedDcaP10": 17373.006971481555,
+    "leveragedDcaP90": 79600.49591615367
+   },
+   {
+    "month": 37,
+    "indexDca": 31106.206543495253,
+    "leveragedDca": 30347.35580887983,
+    "indexDcaP10": 24052.25486879106,
+    "indexDcaP90": 51123.2075422812,
+    "leveragedDcaP10": 18143.43555812109,
+    "leveragedDcaP90": 81972.7174622409
+   },
+   {
+    "month": 38,
+    "indexDca": 30793.217647235324,
+    "leveragedDca": 29549.128707314325,
+    "indexDcaP10": 23657.68991569321,
+    "indexDcaP90": 50418.957259586954,
+    "leveragedDcaP10": 17438.328106285,
+    "leveragedDcaP90": 79235.63915178574
+   },
+   {
+    "month": 39,
+    "indexDca": 32163.952289391455,
+    "leveragedDca": 32021.691382983732,
+    "indexDcaP10": 23589.983279441596,
+    "indexDcaP90": 50484.21408636849,
+    "leveragedDcaP10": 17224.842423989085,
+    "leveragedDcaP90": 78887.3260566946
+   },
+   {
+    "month": 40,
+    "indexDca": 31392.637202417856,
+    "leveragedDca": 30304.282347417422,
+    "indexDcaP10": 23210.558019281343,
+    "indexDcaP90": 50898.306649172555,
+    "leveragedDcaP10": 16567.99059446851,
+    "leveragedDcaP90": 79664.84665481871
+   },
+   {
+    "month": 41,
+    "indexDca": 31747.40352806198,
+    "leveragedDca": 30789.45417533108,
+    "indexDcaP10": 23231.454029075205,
+    "indexDcaP90": 51857.67664959324,
+    "leveragedDcaP10": 16486.856906498953,
+    "leveragedDcaP90": 82210.3239773882
+   },
+   {
+    "month": 42,
+    "indexDca": 32411.71180869185,
+    "leveragedDca": 31881.242054904622,
+    "indexDcaP10": 24065.39063064193,
+    "indexDcaP90": 52221.48413937797,
+    "leveragedDcaP10": 17576.734793617936,
+    "leveragedDcaP90": 82805.90464873001
+   },
+   {
+    "month": 43,
+    "indexDca": 32965.17441029874,
+    "leveragedDca": 32766.13811472162,
+    "indexDcaP10": 23607.53840593143,
+    "indexDcaP90": 54647.40061315779,
+    "leveragedDcaP10": 16802.940146382145,
+    "leveragedDcaP90": 90044.70785221277
+   },
+   {
+    "month": 44,
+    "indexDca": 32454.63574408052,
+    "leveragedDca": 31548.180512308296,
+    "indexDcaP10": 24072.63672334218,
+    "indexDcaP90": 54500.84206166179,
+    "leveragedDcaP10": 17357.09802637957,
+    "leveragedDcaP90": 88969.11224430104
+   },
+   {
+    "month": 45,
+    "indexDca": 32270.185663204276,
+    "leveragedDca": 30986.363842125298,
+    "indexDcaP10": 23817.591477298418,
+    "indexDcaP90": 54645.8364530583,
+    "leveragedDcaP10": 16879.735226756373,
+    "leveragedDcaP90": 88877.08966927521
+   },
+   {
+    "month": 46,
+    "indexDca": 32141.15804664242,
+    "leveragedDca": 30544.052963141134,
+    "indexDcaP10": 24044.70249446727,
+    "indexDcaP90": 56986.6773156736,
+    "leveragedDcaP10": 17090.19187706661,
+    "leveragedDcaP90": 95996.26072169574
+   },
+   {
+    "month": 47,
+    "indexDca": 32875.013850723946,
+    "leveragedDca": 31739.222442649647,
+    "indexDcaP10": 24126.773969247115,
+    "indexDcaP90": 57953.16518133615,
+    "leveragedDcaP10": 17094.275500722848,
+    "leveragedDcaP90": 98629.618880508
+   },
+   {
+    "month": 48,
+    "indexDca": 34026.81936757313,
+    "leveragedDca": 33778.81662312757,
+    "indexDcaP10": 24337.808232237905,
+    "indexDcaP90": 57243.98926805168,
+    "leveragedDcaP10": 17280.6886950635,
+    "leveragedDcaP90": 95600.84442312752
+   },
+   {
+    "month": 49,
+    "indexDca": 33514.667395220764,
+    "leveragedDca": 32554.85260990743,
+    "indexDcaP10": 25123.398262104416,
+    "indexDcaP90": 58038.79959944225,
+    "leveragedDcaP10": 18294.03767992796,
+    "leveragedDcaP90": 97629.56274928748
+   },
+   {
+    "month": 50,
+    "indexDca": 33904.5136606719,
+    "leveragedDca": 33097.92890809517,
+    "indexDcaP10": 25025.940412312797,
+    "indexDcaP90": 61791.442001845884,
+    "leveragedDcaP10": 18032.96634292105,
+    "leveragedDcaP90": 109958.78458090805
+   },
+   {
+    "month": 51,
+    "indexDca": 34031.49149937609,
+    "leveragedDca": 33127.76941103534,
+    "indexDcaP10": 25949.69814635796,
+    "indexDcaP90": 60830.330338648004,
+    "leveragedDcaP10": 19267.948437352945,
+    "leveragedDcaP90": 105865.98729569705
+   },
+   {
+    "month": 52,
+    "indexDca": 34095.52331573893,
+    "leveragedDca": 33035.90914904867,
+    "indexDcaP10": 25751.83534591232,
+    "indexDcaP90": 60998.23490226889,
+    "leveragedDcaP10": 18845.19444434865,
+    "leveragedDcaP90": 105734.90987368781
+   },
+   {
+    "month": 53,
+    "indexDca": 34062.913769463026,
+    "leveragedDca": 32755.510129291375,
+    "indexDcaP10": 24998.760054667273,
+    "indexDcaP90": 59748.95151585842,
+    "leveragedDcaP10": 17642.977337542485,
+    "leveragedDcaP90": 100830.83546613868
+   },
+   {
+    "month": 54,
+    "indexDca": 34335.95529164307,
+    "leveragedDca": 33064.6542201461,
+    "indexDcaP10": 25198.108236697157,
+    "indexDcaP90": 56878.046149745445,
+    "leveragedDcaP10": 17808.280693786957,
+    "leveragedDcaP90": 90845.44646631666
+   },
+   {
+    "month": 55,
+    "indexDca": 34330.75151913242,
+    "leveragedDca": 32838.47404617493,
+    "indexDcaP10": 25347.957665962876,
+    "indexDcaP90": 59878.21458869422,
+    "leveragedDcaP10": 17902.05586976849,
+    "leveragedDcaP90": 99928.7512138286
+   },
+   {
+    "month": 56,
+    "indexDca": 34102.18268266969,
+    "leveragedDca": 32190.18656748724,
+    "indexDcaP10": 25898.78901800564,
+    "indexDcaP90": 60888.7142474966,
+    "leveragedDcaP10": 18566.028968487368,
+    "leveragedDcaP90": 102618.98986742218
+   },
+   {
+    "month": 57,
+    "indexDca": 33707.12179725465,
+    "leveragedDca": 31242.24494336557,
+    "indexDcaP10": 26270.259470499095,
+    "indexDcaP90": 60992.95488662035,
+    "leveragedDcaP10": 18977.16424171318,
+    "leveragedDcaP90": 102295.79339505307
+   },
+   {
+    "month": 58,
+    "indexDca": 34469.990014371564,
+    "leveragedDca": 32474.454595910116,
+    "indexDcaP10": 26379.250208561745,
+    "indexDcaP90": 61901.380238012134,
+    "leveragedDcaP10": 19009.32456543103,
+    "leveragedDcaP90": 104674.88324743413
+   },
+   {
+    "month": 59,
+    "indexDca": 34460.06668949243,
+    "leveragedDca": 32227.54912162107,
+    "indexDcaP10": 25702.649831199342,
+    "indexDcaP90": 63996.83289144897,
+    "leveragedDcaP10": 17934.155917816468,
+    "leveragedDcaP90": 111148.5603566237
+   },
+   {
+    "month": 60,
+    "indexDca": 34332.603827533254,
+    "leveragedDca": 31779.977186820986,
+    "indexDcaP10": 25992.810296804993,
+    "indexDcaP90": 63559.68238432618,
+    "leveragedDcaP10": 18229.336027294612,
+    "leveragedDcaP90": 108944.019375758
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ },
+ "noStart": {
+  "totalContributed": 18000,
+  "index": {
+   "dca": {
+    "p10": 16062.595275916256,
+    "p50": 20622.71100287199,
+    "p90": 23668.180953478062,
+    "mean": 20729.89014615211
+   },
+   "yearStart": {
+    "p10": 16499.122510423993,
+    "p50": 21094.743957124345,
+    "p90": 26295.9394948667,
+    "mean": 21479.26326524762
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 12897.036012722372,
+    "p50": 20976.987414878146,
+    "p90": 27693.21279725429,
+    "mean": 21970.687524091853
+   },
+   "yearStart": {
+    "p10": 12967.418724336892,
+    "p50": 21130.706040509278,
+    "p90": 33041.99785475145,
+    "mean": 23048.78157464618
+   }
+  },
+  "probLeveragedBehindDca": 0.4,
+  "probLeveragedBehindYearStart": 0.5,
+  "medianMaxDrawdown": {
+   "index": 0.15984956938902634,
+   "leveraged": 0.3579746720573372
+  },
+  "medianMonthsBehind": 19,
+  "dcaEffect": {
+   "dcaGap": 354.2764120061547,
+   "yearStartGap": 35.96208338493307
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 0,
+    "leveragedDca": 0,
+    "indexDcaP10": 0,
+    "indexDcaP90": 0,
+    "leveragedDcaP10": 0,
+    "leveragedDcaP90": 0
+   },
+   {
+    "month": 1,
+    "indexDca": 497.78980274705066,
+    "leveragedDca": 492.3415837764064,
+    "indexDcaP10": 471.8893356795231,
+    "indexDcaP90": 521.4560032519398,
+    "leveragedDcaP10": 442.4404923299011,
+    "leveragedDcaP90": 540.2787544134144
+   },
+   {
+    "month": 2,
+    "indexDca": 1002.661540745662,
+    "leveragedDca": 996.0550283506966,
+    "indexDcaP10": 947.0501246589997,
+    "indexDcaP90": 1081.7049331044,
+    "leveragedDcaP10": 888.3238230978103,
+    "leveragedDcaP90": 1159.31822071678
+   },
+   {
+    "month": 3,
+    "indexDca": 1527.09351678938,
+    "leveragedDca": 1535.612281165931,
+    "indexDcaP10": 1387.36880922263,
+    "indexDcaP90": 1609.3876675837355,
+    "leveragedDcaP10": 1267.9522972721788,
+    "leveragedDcaP90": 1704.4568962723588
+   },
+   {
+    "month": 4,
+    "indexDca": 2020.9867056606017,
+    "leveragedDca": 2009.3361920827901,
+    "indexDcaP10": 1909.0948337693908,
+    "indexDcaP90": 2171.635818208109,
+    "leveragedDcaP10": 1793.4816443225918,
+    "leveragedDcaP90": 2321.5151534305824
+   },
+   {
+    "month": 5,
+    "indexDca": 2512.1011352219693,
+    "leveragedDca": 2478.5521436008703,
+    "indexDcaP10": 2296.263783985083,
+    "indexDcaP90": 2723.0568462772253,
+    "leveragedDcaP10": 2069.4969941780632,
+    "leveragedDcaP90": 2910.0456395061
+   },
+   {
+    "month": 6,
+    "indexDca": 3023.145326910353,
+    "leveragedDca": 2985.8388882822483,
+    "indexDcaP10": 2798.1070291114224,
+    "indexDcaP90": 3386.9065600574936,
+    "leveragedDcaP10": 2557.652375357326,
+    "leveragedDcaP90": 3748.031295073027
+   },
+   {
+    "month": 7,
+    "indexDca": 3546.028163275925,
+    "leveragedDca": 3508.1610680506888,
+    "indexDcaP10": 3236.6223902405986,
+    "indexDcaP90": 4005.90716797278,
+    "leveragedDcaP10": 2928.3581639451468,
+    "leveragedDcaP90": 4477.57004007813
+   },
+   {
+    "month": 8,
+    "indexDca": 3998.0009971272107,
+    "leveragedDca": 3886.181690172367,
+    "indexDcaP10": 3761.139415728442,
+    "indexDcaP90": 4607.9757171580995,
+    "leveragedDcaP10": 3434.6896800083305,
+    "leveragedDcaP90": 5174.792228234316
+   },
+   {
+    "month": 9,
+    "indexDca": 4671.362855204059,
+    "leveragedDca": 4700.9122042972485,
+    "indexDcaP10": 4130.942155802977,
+    "indexDcaP90": 5234.598461714707,
+    "leveragedDcaP10": 3688.667805757032,
+    "leveragedDcaP90": 5913.053261761137
+   },
+   {
+    "month": 10,
+    "indexDca": 5145.686653316675,
+    "leveragedDca": 5125.980512517512,
+    "indexDcaP10": 4509.712059201823,
+    "indexDcaP90": 5717.1353034123085,
+    "leveragedDcaP10": 3939.533146396822,
+    "leveragedDcaP90": 6315.161962389048
+   },
+   {
+    "month": 11,
+    "indexDca": 5756.646349410283,
+    "leveragedDca": 5813.847152991189,
+    "indexDcaP10": 5156.480485749206,
+    "indexDcaP90": 6423.283873205027,
+    "leveragedDcaP10": 4667.510788061987,
+    "leveragedDcaP90": 7246.075980610173
+   },
+   {
+    "month": 12,
+    "indexDca": 6301.536991373921,
+    "leveragedDca": 6353.072325216279,
+    "indexDcaP10": 5733.945662970014,
+    "indexDcaP90": 7088.55780588294,
+    "leveragedDcaP10": 5280.824373375016,
+    "leveragedDcaP90": 8058.309709687316
+   },
+   {
+    "month": 13,
+    "indexDca": 6822.971608814469,
+    "leveragedDca": 6855.779246755095,
+    "indexDcaP10": 6134.706572662522,
+    "indexDcaP90": 7862.16679557693,
+    "leveragedDcaP10": 5570.474118901078,
+    "leveragedDcaP90": 9120.174530187582
+   },
+   {
+    "month": 14,
+    "indexDca": 7433.602965936803,
+    "leveragedDca": 7533.380422391734,
+    "indexDcaP10": 6719.876227014536,
+    "indexDcaP90": 8359.971869291814,
+    "leveragedDcaP10": 6153.34608189257,
+    "leveragedDcaP90": 9571.69814525924
+   },
+   {
+    "month": 15,
+    "indexDca": 7820.78606707096,
+    "leveragedDca": 7748.5615305579995,
+    "indexDcaP10": 7057.690875819343,
+    "indexDcaP90": 9241.850373969904,
+    "leveragedDcaP10": 6314.907654105294,
+    "leveragedDcaP90": 10850.051535419627
+   },
+   {
+    "month": 16,
+    "indexDca": 8375.15239740688,
+    "leveragedDca": 8314.733996544568,
+    "indexDcaP10": 7783.162024067996,
+    "indexDcaP90": 9816.767722637687,
+    "leveragedDcaP10": 7224.347950850791,
+    "leveragedDcaP90": 11500.576809310545
+   },
+   {
+    "month": 17,
+    "indexDca": 9036.326835914477,
+    "leveragedDca": 9089.430501948722,
+    "indexDcaP10": 7975.2583227412415,
+    "indexDcaP90": 10374.545229534244,
+    "leveragedDcaP10": 7065.6836191413195,
+    "leveragedDcaP90": 12005.565618747874
+   },
+   {
+    "month": 18,
+    "indexDca": 9455.03030650329,
+    "leveragedDca": 9349.997140904183,
+    "indexDcaP10": 8547.455887432716,
+    "indexDcaP90": 10681.260615130032,
+    "leveragedDcaP10": 7658.316272474525,
+    "leveragedDcaP90": 12001.725708914248
+   },
+   {
+    "month": 19,
+    "indexDca": 10039.192537615974,
+    "leveragedDca": 9981.622968324667,
+    "indexDcaP10": 8869.858544546347,
+    "indexDcaP90": 11187.090917732135,
+    "leveragedDcaP10": 7891.475741889903,
+    "leveragedDcaP90": 12405.551056526214
+   },
+   {
+    "month": 20,
+    "indexDca": 10572.272909181589,
+    "leveragedDca": 10476.211286025009,
+    "indexDcaP10": 9230.629790794603,
+    "indexDcaP90": 11738.234343833175,
+    "leveragedDcaP10": 7989.7538775857465,
+    "leveragedDcaP90": 12881.880780239186
+   },
+   {
+    "month": 21,
+    "indexDca": 10975.177299793715,
+    "leveragedDca": 10715.861680492559,
+    "indexDcaP10": 9243.258233730345,
+    "indexDcaP90": 12600.326120323498,
+    "leveragedDcaP10": 7593.9476357995445,
+    "leveragedDcaP90": 14085.293040650964
+   },
+   {
+    "month": 22,
+    "indexDca": 11773.943626383094,
+    "leveragedDca": 11709.545392744989,
+    "indexDcaP10": 9941.027378207616,
+    "indexDcaP90": 13410.781057417413,
+    "leveragedDcaP10": 8393.586333206129,
+    "leveragedDcaP90": 15177.027722865261
+   },
+   {
+    "month": 23,
+    "indexDca": 12006.384247687736,
+    "leveragedDca": 11630.390108957663,
+    "indexDcaP10": 10469.94691338997,
+    "indexDcaP90": 13908.968485645117,
+    "leveragedDcaP10": 9020.933783188946,
+    "leveragedDcaP90": 15623.825312635287
+   },
+   {
+    "month": 24,
+    "indexDca": 12924.510914805382,
+    "leveragedDca": 12860.890893095642,
+    "indexDcaP10": 10923.233990866633,
+    "indexDcaP90": 14809.999579887914,
+    "leveragedDcaP10": 9217.63245679064,
+    "leveragedDcaP90": 16876.26776603271
+   },
+   {
+    "month": 25,
+    "indexDca": 13351.1298973077,
+    "leveragedDca": 13130.32916667932,
+    "indexDcaP10": 11733.667239742059,
+    "indexDcaP90": 15075.796840217288,
+    "leveragedDcaP10": 10282.48756367417,
+    "leveragedDcaP90": 16776.750815202602
+   },
+   {
+    "month": 26,
+    "indexDca": 13752.541047898485,
+    "leveragedDca": 13355.840475014928,
+    "indexDcaP10": 12258.494556972999,
+    "indexDcaP90": 16271.093910193018,
+    "leveragedDcaP10": 10683.652697085881,
+    "leveragedDcaP90": 18911.742185046725
+   },
+   {
+    "month": 27,
+    "indexDca": 14160.958178296081,
+    "leveragedDca": 13585.44182234532,
+    "indexDcaP10": 12884.93168750326,
+    "indexDcaP90": 17245.25704560422,
+    "leveragedDcaP10": 11273.078062920504,
+    "leveragedDcaP90": 20162.207978954215
+   },
+   {
+    "month": 28,
+    "indexDca": 15033.548467770106,
+    "leveragedDca": 14715.2017281807,
+    "indexDcaP10": 13441.462081116431,
+    "indexDcaP90": 17334.53110063433,
+    "leveragedDcaP10": 11788.718327400693,
+    "leveragedDcaP90": 19593.859695371004
+   },
+   {
+    "month": 29,
+    "indexDca": 15962.612603788792,
+    "leveragedDca": 15942.997797261007,
+    "indexDcaP10": 13860.705723713922,
+    "indexDcaP90": 18036.140456973848,
+    "leveragedDcaP10": 12049.738916910313,
+    "leveragedDcaP90": 20420.31996194453
+   },
+   {
+    "month": 30,
+    "indexDca": 16497.472001225862,
+    "leveragedDca": 16407.37674532204,
+    "indexDcaP10": 14081.972759155045,
+    "indexDcaP90": 19089.45833385519,
+    "leveragedDcaP10": 12023.5402305848,
+    "leveragedDcaP90": 21984.30715431678
+   },
+   {
+    "month": 31,
+    "indexDca": 17242.28112703814,
+    "leveragedDca": 17353.873889789364,
+    "indexDcaP10": 14837.828425123103,
+    "indexDcaP90": 20795.87382235961,
+    "leveragedDcaP10": 12867.832964139092,
+    "leveragedDcaP90": 25531.397181122462
+   },
+   {
+    "month": 32,
+    "indexDca": 17621.305953245348,
+    "leveragedDca": 17470.696674937702,
+    "indexDcaP10": 15223.637512801588,
+    "indexDcaP90": 21505.014814622937,
+    "leveragedDcaP10": 13082.182635939367,
+    "leveragedDcaP90": 26371.275519999643
+   },
+   {
+    "month": 33,
+    "indexDca": 18308.82207874065,
+    "leveragedDca": 18179.128173720168,
+    "indexDcaP10": 15794.873149968385,
+    "indexDcaP90": 22127.093404994528,
+    "leveragedDcaP10": 13655.561624985981,
+    "leveragedDcaP90": 26672.891659543326
+   },
+   {
+    "month": 34,
+    "indexDca": 19010.539079824513,
+    "leveragedDca": 18965.79647308532,
+    "indexDcaP10": 15446.226814442614,
+    "indexDcaP90": 22866.421331276542,
+    "leveragedDcaP10": 12670.432731410145,
+    "leveragedDcaP90": 27543.232404734517
+   },
+   {
+    "month": 35,
+    "indexDca": 19937.01217936036,
+    "leveragedDca": 20242.821797113822,
+    "indexDcaP10": 15478.52214976168,
+    "indexDcaP90": 23181.56908057137,
+    "leveragedDcaP10": 12339.086443343062,
+    "leveragedDcaP90": 27521.242223173766
+   },
+   {
+    "month": 36,
+    "indexDca": 20622.71100287199,
+    "leveragedDca": 20976.987414878146,
+    "indexDcaP10": 16062.595275916256,
+    "indexDcaP90": 23668.180953478062,
+    "leveragedDcaP10": 12897.036012722372,
+    "leveragedDcaP90": 27693.21279725429
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ },
+ "oneYear": {
+  "totalContributed": 31000,
+  "index": {
+   "dca": {
+    "p10": 28229.095576404736,
+    "p50": 32456.13056914287,
+    "p90": 39657.346907162166,
+    "mean": 32919.68097389786
+   },
+   "yearStart": {
+    "p10": 28115.534027545313,
+    "p50": 32472.631266597775,
+    "p90": 41006.394646843284,
+    "mean": 33100.6871247745
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 23969.010924445436,
+    "p50": 31680.900437459193,
+    "p90": 47422.24458756098,
+    "mean": 33160.24063936327
+   },
+   "yearStart": {
+    "p10": 23564.995908391502,
+    "p50": 31434.651475140796,
+    "p90": 50127.663531636485,
+    "mean": 33355.38584260387
+   }
+  },
+  "probLeveragedBehindDca": 0.6,
+  "probLeveragedBehindYearStart": 0.5833333333333334,
+  "medianMaxDrawdown": {
+   "index": 0.10752283293508758,
+   "leveraged": 0.22699449166059132
+  },
+  "medianMonthsBehind": 8,
+  "dcaEffect": {
+   "dcaGap": -775.2301316836783,
+   "yearStartGap": -1037.979791456979
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 25000,
+    "leveragedDca": 25000,
+    "indexDcaP10": 25000,
+    "indexDcaP90": 25000,
+    "leveragedDcaP10": 25000,
+    "leveragedDcaP90": 25000
+   },
+   {
+    "month": 1,
+    "indexDca": 25499.647200219108,
+    "leveragedDca": 25332.18679538456,
+    "indexDcaP10": 24032.641107487387,
+    "indexDcaP90": 27165.575394378586,
+    "leveragedDcaP10": 22501.355702830064,
+    "leveragedDcaP90": 28750.33244420302
+   },
+   {
+    "month": 2,
+    "indexDca": 26461.545840227336,
+    "leveragedDca": 26583.37224915056,
+    "indexDcaP10": 24569.238689399608,
+    "indexDcaP90": 28388.399554086325,
+    "leveragedDcaP10": 22918.479824176713,
+    "leveragedDcaP90": 30596.494208525888
+   },
+   {
+    "month": 3,
+    "indexDca": 26794.600446068773,
+    "leveragedDca": 26574.869817779294,
+    "indexDcaP10": 24653.087454775577,
+    "indexDcaP90": 29713.77100884981,
+    "leveragedDcaP10": 22496.039000413362,
+    "leveragedDcaP90": 32686.488833119212
+   },
+   {
+    "month": 4,
+    "indexDca": 27787.644049278948,
+    "leveragedDca": 27878.745777489858,
+    "indexDcaP10": 25083.84419466062,
+    "indexDcaP90": 30656.142577463048,
+    "leveragedDcaP10": 22720.628509784845,
+    "leveragedDcaP90": 33940.578015966414
+   },
+   {
+    "month": 5,
+    "indexDca": 28365.92005303881,
+    "leveragedDca": 28350.997860822743,
+    "indexDcaP10": 25351.533776170258,
+    "indexDcaP90": 32429.42984394907,
+    "leveragedDcaP10": 22645.767705834376,
+    "leveragedDcaP90": 37090.80136837904
+   },
+   {
+    "month": 6,
+    "indexDca": 28688.998516725864,
+    "leveragedDca": 28308.573872198118,
+    "indexDcaP10": 25878.182591412453,
+    "indexDcaP90": 32861.67105656709,
+    "leveragedDcaP10": 23055.31308858864,
+    "leveragedDcaP90": 37191.15724744206
+   },
+   {
+    "month": 7,
+    "indexDca": 29146.768365622498,
+    "leveragedDca": 28539.902345046576,
+    "indexDcaP10": 25725.91659076727,
+    "indexDcaP90": 34472.489384566565,
+    "leveragedDcaP10": 22265.909568203424,
+    "leveragedDcaP90": 39930.90140492572
+   },
+   {
+    "month": 8,
+    "indexDca": 29500.220456649928,
+    "leveragedDca": 28575.91979271899,
+    "indexDcaP10": 26009.92466334851,
+    "indexDcaP90": 34660.76205320316,
+    "leveragedDcaP10": 22212.99505821902,
+    "leveragedDcaP90": 39438.31789360232
+   },
+   {
+    "month": 9,
+    "indexDca": 29724.50633403651,
+    "leveragedDca": 28350.120004617187,
+    "indexDcaP10": 26139.019637203637,
+    "indexDcaP90": 36213.60165853769,
+    "leveragedDcaP10": 21947.88993350599,
+    "leveragedDcaP90": 42114.67694442342
+   },
+   {
+    "month": 10,
+    "indexDca": 30914.695589792827,
+    "leveragedDca": 29982.65370097962,
+    "indexDcaP10": 26946.037208239486,
+    "indexDcaP90": 37356.214891613075,
+    "leveragedDcaP10": 22782.037341705716,
+    "leveragedDcaP90": 43837.065516289964
+   },
+   {
+    "month": 11,
+    "indexDca": 31332.92555065346,
+    "leveragedDca": 30142.90722533127,
+    "indexDcaP10": 27503.15200904825,
+    "indexDcaP90": 38416.273248844765,
+    "leveragedDcaP10": 23256.61283277175,
+    "leveragedDcaP90": 45379.257061318975
+   },
+   {
+    "month": 12,
+    "indexDca": 32456.13056914287,
+    "leveragedDca": 31680.900437459193,
+    "indexDcaP10": 28229.095576404736,
+    "indexDcaP90": 39657.346907162166,
+    "leveragedDcaP10": 23969.010924445436,
+    "leveragedDcaP90": 47422.24458756098
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ },
+ "fractionalYears": {
+  "totalContributed": 41500,
+  "index": {
+   "dca": {
+    "p10": 39118.4159781936,
+    "p50": 49500.22517919763,
+    "p90": 61837.171675621146,
+    "mean": 50506.42056540443
+   },
+   "yearStart": {
+    "p10": 39417.317821650606,
+    "p50": 50210.1850963367,
+    "p90": 63896.97349238897,
+    "mean": 51229.91605362216
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 31685.036326886297,
+    "p50": 49770.87001542936,
+    "p90": 78358.73991215942,
+    "mean": 54910.03801548424
+   },
+   "yearStart": {
+    "p10": 31281.698852671703,
+    "p50": 50426.14085048529,
+    "p90": 82270.31330578052,
+    "mean": 55972.183737776766
+   }
+  },
+  "probLeveragedBehindDca": 0.5,
+  "probLeveragedBehindYearStart": 0.5,
+  "medianMaxDrawdown": {
+   "index": 0.16764277411288753,
+   "leveraged": 0.34386621611994855
+  },
+  "medianMonthsBehind": 19,
+  "dcaEffect": {
+   "dcaGap": 270.64483623173146,
+   "yearStartGap": 215.95575414858467
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 25000,
+    "leveragedDca": 25000,
+    "indexDcaP10": 25000,
+    "indexDcaP90": 25000,
+    "leveragedDcaP10": 25000,
+    "leveragedDcaP90": 25000
+   },
+   {
+    "month": 1,
+    "indexDca": 25683.381562201866,
+    "leveragedDca": 25698.557875378436,
+    "indexDcaP10": 24045.356484744312,
+    "indexDcaP90": 26943.715270033987,
+    "leveragedDcaP10": 22525.290717805474,
+    "leveragedDcaP90": 28283.175895243578
+   },
+   {
+    "month": 2,
+    "indexDca": 26371.7204045966,
+    "leveragedDca": 26402.85971577448,
+    "indexDcaP10": 24632.404881272767,
+    "indexDcaP90": 28215.780045507538,
+    "leveragedDcaP10": 23034.936923527366,
+    "leveragedDcaP90": 30229.06384320172
+   },
+   {
+    "month": 3,
+    "indexDca": 26909.48249354126,
+    "leveragedDca": 26801.632782026325,
+    "indexDcaP10": 24474.549772997638,
+    "indexDcaP90": 29581.761848941376,
+    "leveragedDcaP10": 22178.70478533438,
+    "leveragedDcaP90": 32389.87452224234
+   },
+   {
+    "month": 4,
+    "indexDca": 28127.905187655975,
+    "leveragedDca": 28564.6550688489,
+    "indexDcaP10": 24930.113903532285,
+    "indexDcaP90": 30667.381972559542,
+    "leveragedDcaP10": 22438.64004173474,
+    "leveragedDcaP90": 33974.51318084269
+   },
+   {
+    "month": 5,
+    "indexDca": 28870.05771950353,
+    "leveragedDca": 29367.391645798976,
+    "indexDcaP10": 25419.268481733718,
+    "indexDcaP90": 30842.356932321698,
+    "leveragedDcaP10": 22769.214344487642,
+    "leveragedDcaP90": 33520.04722223126
+   },
+   {
+    "month": 6,
+    "indexDca": 28942.544610476696,
+    "leveragedDca": 28824.82382945585,
+    "indexDcaP10": 25552.99847507921,
+    "indexDcaP90": 32957.957942373476,
+    "leveragedDcaP10": 22466.66344986718,
+    "leveragedDcaP90": 37368.75982973327
+   },
+   {
+    "month": 7,
+    "indexDca": 29058.8099777227,
+    "leveragedDca": 28369.065278145878,
+    "indexDcaP10": 26267.07134980241,
+    "indexDcaP90": 34142.18464945445,
+    "leveragedDcaP10": 23203.687363446363,
+    "leveragedDcaP90": 39183.6095295552
+   },
+   {
+    "month": 8,
+    "indexDca": 29192.110315475064,
+    "leveragedDca": 27980.01811799599,
+    "indexDcaP10": 26025.53839641557,
+    "indexDcaP90": 35528.30010486744,
+    "leveragedDcaP10": 22260.150211082568,
+    "leveragedDcaP90": 41467.28981925411
+   },
+   {
+    "month": 9,
+    "indexDca": 29838.769028091618,
+    "leveragedDca": 28570.89528428465,
+    "indexDcaP10": 26364.102601040715,
+    "indexDcaP90": 36667.41081510254,
+    "leveragedDcaP10": 22339.079282741277,
+    "leveragedDcaP90": 43221.703440521254
+   },
+   {
+    "month": 10,
+    "indexDca": 30736.20032623168,
+    "leveragedDca": 29644.933462634843,
+    "indexDcaP10": 26731.37744319538,
+    "indexDcaP90": 36607.85764322449,
+    "leveragedDcaP10": 22465.70990195771,
+    "leveragedDcaP90": 42084.587081490376
+   },
+   {
+    "month": 11,
+    "indexDca": 30904.22691708866,
+    "leveragedDca": 29319.434535140652,
+    "indexDcaP10": 26855.255663925578,
+    "indexDcaP90": 39774.55734626963,
+    "leveragedDcaP10": 22188.52948987707,
+    "leveragedDcaP90": 48585.722581833645
+   },
+   {
+    "month": 12,
+    "indexDca": 31489.728026888097,
+    "leveragedDca": 29779.237769935706,
+    "indexDcaP10": 27376.4598801618,
+    "indexDcaP90": 38177.77826826221,
+    "leveragedDcaP10": 22510.920236609032,
+    "leveragedDcaP90": 43860.636807332405
+   },
+   {
+    "month": 13,
+    "indexDca": 32060.132811243944,
+    "leveragedDca": 30233.88219533736,
+    "indexDcaP10": 27776.49820055077,
+    "indexDcaP90": 38020.33216131182,
+    "leveragedDcaP10": 22757.773986240412,
+    "leveragedDcaP90": 42525.763281819345
+   },
+   {
+    "month": 14,
+    "indexDca": 33044.815123420136,
+    "leveragedDca": 31464.74343298326,
+    "indexDcaP10": 27607.01876388365,
+    "indexDcaP90": 38912.54158063312,
+    "leveragedDcaP10": 22046.534646566815,
+    "leveragedDcaP90": 43590.489302887974
+   },
+   {
+    "month": 15,
+    "indexDca": 33739.858736066555,
+    "leveragedDca": 32102.333994572786,
+    "indexDcaP10": 27938.662353502397,
+    "indexDcaP90": 40366.97445700654,
+    "leveragedDcaP10": 22126.40000205239,
+    "leveragedDcaP90": 45923.56688069524
+   },
+   {
+    "month": 16,
+    "indexDca": 35225.03808671971,
+    "leveragedDca": 34301.09600328146,
+    "indexDcaP10": 29427.762467373755,
+    "indexDcaP90": 41773.07387024459,
+    "leveragedDcaP10": 24005.064115466204,
+    "leveragedDcaP90": 48229.428054476775
+   },
+   {
+    "month": 17,
+    "indexDca": 35713.59503116275,
+    "leveragedDca": 34539.44276446239,
+    "indexDcaP10": 30494.293240223808,
+    "indexDcaP90": 42999.627902877124,
+    "leveragedDcaP10": 25264.986288648506,
+    "leveragedDcaP90": 50123.238782083914
+   },
+   {
+    "month": 18,
+    "indexDca": 35285.982385050986,
+    "leveragedDca": 33036.25589484746,
+    "indexDcaP10": 31244.474546645175,
+    "indexDcaP90": 44419.52280132437,
+    "leveragedDcaP10": 26111.288740496308,
+    "leveragedDcaP90": 52491.85810108424
+   },
+   {
+    "month": 19,
+    "indexDca": 36612.767795003805,
+    "leveragedDca": 34931.13455225296,
+    "indexDcaP10": 32350.111774758374,
+    "indexDcaP90": 46153.77437151834,
+    "leveragedDcaP10": 27360.28610464423,
+    "leveragedDcaP90": 55468.16484668634
+   },
+   {
+    "month": 20,
+    "indexDca": 37326.399473975835,
+    "leveragedDca": 35694.24601580538,
+    "indexDcaP10": 32680.5620647704,
+    "indexDcaP90": 47936.0868403528,
+    "leveragedDcaP10": 27302.78504848228,
+    "leveragedDcaP90": 58691.81872926227
+   },
+   {
+    "month": 21,
+    "indexDca": 38805.79481680377,
+    "leveragedDca": 37718.49007746247,
+    "indexDcaP10": 31934.60775244449,
+    "indexDcaP90": 48400.29134086363,
+    "leveragedDcaP10": 25563.976060805202,
+    "leveragedDcaP90": 59041.37024415863
+   },
+   {
+    "month": 22,
+    "indexDca": 40167.37623111514,
+    "leveragedDca": 39645.47749658947,
+    "indexDcaP10": 31335.813115278233,
+    "indexDcaP90": 48227.49270893773,
+    "leveragedDcaP10": 24181.63832996979,
+    "leveragedDcaP90": 57271.91803549982
+   },
+   {
+    "month": 23,
+    "indexDca": 41257.51227465519,
+    "leveragedDca": 41047.92132513513,
+    "indexDcaP10": 32011.64095302396,
+    "indexDcaP90": 49376.687595901756,
+    "leveragedDcaP10": 24867.411444983463,
+    "leveragedDcaP90": 58939.289424064555
+   },
+   {
+    "month": 24,
+    "indexDca": 41588.95987870279,
+    "leveragedDca": 40971.563926772644,
+    "indexDcaP10": 32961.66419700141,
+    "indexDcaP90": 52877.10359837691,
+    "leveragedDcaP10": 25924.44808721131,
+    "leveragedDcaP90": 66203.39977525212
+   },
+   {
+    "month": 25,
+    "indexDca": 43337.93269283594,
+    "leveragedDca": 43698.73405786089,
+    "indexDcaP10": 34181.863286145744,
+    "indexDcaP90": 51055.00082832888,
+    "leveragedDcaP10": 27390.185400407474,
+    "leveragedDcaP90": 60680.59413986494
+   },
+   {
+    "month": 26,
+    "indexDca": 43118.6418844165,
+    "leveragedDca": 42447.71073165776,
+    "indexDcaP10": 34335.10477774292,
+    "indexDcaP90": 53575.57848166048,
+    "leveragedDcaP10": 26911.56347545674,
+    "leveragedDcaP90": 66013.61987303027
+   },
+   {
+    "month": 27,
+    "indexDca": 42888.309813136315,
+    "leveragedDca": 41385.67027242739,
+    "indexDcaP10": 36820.53680240515,
+    "indexDcaP90": 53498.24858387273,
+    "leveragedDcaP10": 30536.082653486676,
+    "leveragedDcaP90": 64444.40093089071
+   },
+   {
+    "month": 28,
+    "indexDca": 44615.24074707573,
+    "leveragedDca": 43851.99580591925,
+    "indexDcaP10": 37571.693651085596,
+    "indexDcaP90": 56522.47144525025,
+    "leveragedDcaP10": 31148.7328127791,
+    "leveragedDcaP90": 70481.27254473913
+   },
+   {
+    "month": 29,
+    "indexDca": 44005.760164675106,
+    "leveragedDca": 41921.958395485985,
+    "indexDcaP10": 36816.4053602246,
+    "indexDcaP90": 56608.389573117034,
+    "leveragedDcaP10": 29402.008115136327,
+    "leveragedDcaP90": 69616.07061399141
+   },
+   {
+    "month": 30,
+    "indexDca": 46146.00759727899,
+    "leveragedDca": 45375.15944639522,
+    "indexDcaP10": 37350.68272440981,
+    "indexDcaP90": 56986.62773509838,
+    "leveragedDcaP10": 29864.909375078947,
+    "leveragedDcaP90": 69225.64177995244
+   },
+   {
+    "month": 31,
+    "indexDca": 46719.367064192236,
+    "leveragedDca": 45856.67543152733,
+    "indexDcaP10": 35484.63257371888,
+    "indexDcaP90": 59452.4801988944,
+    "leveragedDcaP10": 26867.496756423556,
+    "leveragedDcaP90": 74070.14714874461
+   },
+   {
+    "month": 32,
+    "indexDca": 48439.65507035488,
+    "leveragedDca": 48291.08247374856,
+    "indexDcaP10": 37283.32319068088,
+    "indexDcaP90": 61888.213047078825,
+    "leveragedDcaP10": 29256.842849542547,
+    "leveragedDcaP90": 78946.81462615242
+   },
+   {
+    "month": 33,
+    "indexDca": 49500.22517919763,
+    "leveragedDca": 49770.87001542936,
+    "indexDcaP10": 39118.4159781936,
+    "indexDcaP90": 61837.171675621146,
+    "leveragedDcaP10": 31685.036326886297,
+    "leveragedDcaP90": 78358.73991215942
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ },
+ "halfYear": {
+  "totalContributed": 600,
+  "index": {
+   "dca": {
+    "p10": 549.3272812564118,
+    "p50": 616.651806473994,
+    "p90": 653.4696863629364,
+    "mean": 606.3332420250141
+   },
+   "yearStart": {
+    "p10": 537.9311194515487,
+    "p50": 622.2608792157985,
+    "p90": 670.3617057342753,
+    "mean": 610.8707890258955
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 492.4142871601571,
+    "p50": 619.7155219629672,
+    "p90": 696.6631504613164,
+    "mean": 603.4004150426174
+   },
+   "yearStart": {
+    "p10": 463.953808705849,
+    "p50": 620.4378726276159,
+    "p90": 720.2021915899049,
+    "mean": 606.350713686508
+   }
+  },
+  "probLeveragedBehindDca": 0.4666666666666667,
+  "probLeveragedBehindYearStart": 0.5,
+  "medianMaxDrawdown": {
+   "index": 0.074406854573558,
+   "leveraged": 0.15585764282887005
+  },
+  "medianMonthsBehind": 3,
+  "dcaEffect": {
+   "dcaGap": 3.0637154889731164,
+   "yearStartGap": -1.8230065881825794
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 0,
+    "leveragedDca": 0,
+    "indexDcaP10": 0,
+    "indexDcaP90": 0,
+    "leveragedDcaP10": 0,
+    "leveragedDcaP90": 0
+   },
+   {
+    "month": 1,
+    "indexDca": 100.65831929745255,
+    "leveragedDca": 100.65697723988438,
+    "indexDcaP10": 94.24565140191132,
+    "indexDcaP90": 107.09452274218559,
+    "leveragedDcaP10": 88.24061059933358,
+    "leveragedDcaP90": 113.94073938124808
+   },
+   {
+    "month": 2,
+    "indexDca": 200.12228945224848,
+    "leveragedDca": 198.37964376252665,
+    "indexDcaP10": 192.348764458085,
+    "indexDcaP90": 212.970340088274,
+    "leveragedDcaP10": 183.26241629468595,
+    "leveragedDcaP90": 224.57010268224224
+   },
+   {
+    "month": 3,
+    "indexDca": 302.4442773243704,
+    "leveragedDca": 300.9946998347774,
+    "indexDcaP10": 272.30752289582875,
+    "indexDcaP90": 319.4451376920919,
+    "leveragedDcaP10": 244.04306573332062,
+    "leveragedDcaP90": 336.158671389305
+   },
+   {
+    "month": 4,
+    "indexDca": 406.41955676667556,
+    "leveragedDca": 406.6007065011289,
+    "indexDcaP10": 369.1596181302257,
+    "indexDcaP90": 433.235706323115,
+    "leveragedDcaP10": 337.23959584417037,
+    "leveragedDcaP90": 462.1290340197057
+   },
+   {
+    "month": 5,
+    "indexDca": 508.7576055898081,
+    "leveragedDca": 508.2097475581441,
+    "indexDcaP10": 453.34942469016784,
+    "indexDcaP90": 542.4861920349214,
+    "leveragedDcaP10": 403.8958324319269,
+    "leveragedDcaP90": 577.9285595091875
+   },
+   {
+    "month": 6,
+    "indexDca": 616.651806473994,
+    "leveragedDca": 619.7155219629672,
+    "indexDcaP10": 549.3272812564118,
+    "indexDcaP90": 653.4696863629364,
+    "leveragedDcaP10": 492.4142871601571,
+    "leveragedDcaP90": 696.6631504613164
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ },
+ "negativeReturn": {
+  "totalContributed": 85000,
+  "index": {
+   "dca": {
+    "p10": 41252.01280427961,
+    "p50": 57649.520819759186,
+    "p90": 86321.68436839919,
+    "mean": 61163.50347085062
+   },
+   "yearStart": {
+    "p10": 38617.70456525203,
+    "p50": 56486.03903148092,
+    "p90": 84964.96256664522,
+    "mean": 60029.309369968505
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 16600.956592638035,
+    "p50": 31060.908294840163,
+    "p90": 61193.4080349519,
+    "mean": 35323.547118790426
+   },
+   "yearStart": {
+    "p10": 13623.982447770602,
+    "p50": 29268.316986948266,
+    "p90": 59073.99222371089,
+    "mean": 33191.691857324266
+   }
+  },
+  "probLeveragedBehindDca": 1,
+  "probLeveragedBehindYearStart": 1,
+  "medianMaxDrawdown": {
+   "index": 0.6121702250921255,
+   "leveraged": 0.9158350826816606
+  },
+  "medianMonthsBehind": 116.5,
+  "dcaEffect": {
+   "dcaGap": -26588.612524919023,
+   "yearStartGap": -27217.722044532653
+  },
+  "medianPath": {
+   "length": 121,
+   "sha256": "5cdb6ab5c0a935b69073df6d938f40ad2b24eb5472bd01774218badfe85d4e00",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 57649.520819759186,
+     "leveragedDca": 31060.908294840163,
+     "indexDcaP10": 41252.01280427961,
+     "indexDcaP90": 86321.68436839919,
+     "leveragedDcaP10": 16600.956592638035,
+     "leveragedDcaP90": 61193.4080349519
+    }
+   ]
+  },
+  "annualDragEstimate": 0.0795
+ },
+ "zeroVolatility": {
+  "totalContributed": 85000,
+  "index": {
+   "dca": {
+    "p10": 165202.31547976,
+    "p50": 165202.31547976,
+    "p90": 165202.31547976,
+    "mean": 165202.31547976003
+   },
+   "yearStart": {
+    "p10": 169638.54818114234,
+    "p50": 169638.54818114234,
+    "p90": 169638.54818114234,
+    "mean": 169638.5481811423
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 227177.6803609649,
+    "p50": 227177.6803609649,
+    "p90": 227177.6803609649,
+    "mean": 227177.6803609649
+   },
+   "yearStart": {
+    "p10": 235418.1331132684,
+    "p50": 235418.1331132684,
+    "p90": 235418.1331132684,
+    "mean": 235418.13311326838
+   }
+  },
+  "probLeveragedBehindDca": 0,
+  "probLeveragedBehindYearStart": 0,
+  "medianMaxDrawdown": {
+   "index": 0,
+   "leveraged": 0
+  },
+  "medianMonthsBehind": 0,
+  "dcaEffect": {
+   "dcaGap": 61975.36488120491,
+   "yearStartGap": 65779.58493212608
+  },
+  "medianPath": {
+   "length": 121,
+   "sha256": "9520de3b3710963c2951b32855df6a911342992948a4606c4f0d2fe6a798354b",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 165202.31547976,
+     "leveragedDca": 227177.6803609649,
+     "indexDcaP10": 165202.31547976,
+     "indexDcaP90": 165202.31547976,
+     "leveragedDcaP10": 227177.6803609649,
+     "leveragedDcaP90": 227177.6803609649
+    }
+   ]
+  },
+  "annualDragEstimate": 0.053899999999999997
+ },
+ "otherSeedAndPaths": {
+  "totalContributed": 145000,
+  "index": {
+   "dca": {
+    "p10": 246415.9202678925,
+    "p50": 461327.98403262446,
+    "p90": 900259.3579412906,
+    "mean": 543141.3801036899
+   },
+   "yearStart": {
+    "p10": 250534.66746247644,
+    "p50": 477452.56638182653,
+    "p90": 924276.8199928189,
+    "mean": 559817.3490435948
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 170583.7299936176,
+    "p50": 537040.52507371,
+    "p90": 2144526.85062532,
+    "mean": 1036293.5768242602
+   },
+   "yearStart": {
+    "p10": 171668.8454008013,
+    "p50": 553016.9877114071,
+    "p90": 2148204.1606556186,
+    "mean": 1075853.1661696916
+   }
+  },
+  "probLeveragedBehindDca": 0.38738738738738737,
+  "probLeveragedBehindYearStart": 0.38738738738738737,
+  "medianMaxDrawdown": {
+   "index": 0.32610995424354183,
+   "leveraged": 0.627984711102778
+  },
+  "medianMonthsBehind": 96,
+  "dcaEffect": {
+   "dcaGap": 75712.54104108555,
+   "yearStartGap": 75564.4213295806
+  },
+  "medianPath": {
+   "length": 241,
+   "sha256": "37fef01651bf5e5524153be1a4d7b3f72ce0fcb036a1fe0e516cc13898ac5e6b",
+   "sample": [
+    {
+     "month": 0,
+     "indexDca": 25000,
+     "leveragedDca": 25000,
+     "indexDcaP10": 25000,
+     "indexDcaP90": 25000,
+     "leveragedDcaP10": 25000,
+     "leveragedDcaP90": 25000
+    },
+    {
+     "month": 120,
+     "indexDca": 153283.39294360878,
+     "leveragedDca": 164358.3949976244,
+     "indexDcaP10": 95373.91599583239,
+     "indexDcaP90": 252127.02087659077,
+     "leveragedDcaP10": 64472.66612647012,
+     "leveragedDcaP90": 452730.80497427675
+    },
+    {
+     "month": 240,
+     "indexDca": 461327.98403262446,
+     "leveragedDca": 537040.52507371,
+     "indexDcaP10": 246415.9202678925,
+     "indexDcaP90": 900259.3579412906,
+     "leveragedDcaP10": 170583.7299936176,
+     "leveragedDcaP90": 2144526.85062532
+    }
+   ]
+  },
+  "annualDragEstimate": 0.0795
+ },
+ "singlePath": {
+  "totalContributed": 49000,
+  "index": {
+   "dca": {
+    "p10": 60837.87046336268,
+    "p50": 60837.87046336268,
+    "p90": 60837.87046336268,
+    "mean": 60837.87046336268
+   },
+   "yearStart": {
+    "p10": 62371.351880104274,
+    "p50": 62371.351880104274,
+    "p90": 62371.351880104274,
+    "mean": 62371.351880104274
+   }
+  },
+  "leveraged": {
+   "dca": {
+    "p10": 59240.266300069896,
+    "p50": 59240.266300069896,
+    "p90": 59240.266300069896,
+    "mean": 59240.266300069896
+   },
+   "yearStart": {
+    "p10": 61223.81671732476,
+    "p50": 61223.81671732476,
+    "p90": 61223.81671732476,
+    "mean": 61223.81671732476
+   }
+  },
+  "probLeveragedBehindDca": 1,
+  "probLeveragedBehindYearStart": 1,
+  "medianMaxDrawdown": {
+   "index": 0.145480443600434,
+   "leveraged": 0.28405847234685355
+  },
+  "medianMonthsBehind": 10,
+  "dcaEffect": {
+   "dcaGap": -1597.6041632927809,
+   "yearStartGap": -1147.5351627795171
+  },
+  "medianPath": [
+   {
+    "month": 0,
+    "indexDca": 25000,
+    "leveragedDca": 25000,
+    "indexDcaP10": 25000,
+    "indexDcaP90": 25000,
+    "leveragedDcaP10": 25000,
+    "leveragedDcaP90": 25000
+   },
+   {
+    "month": 1,
+    "indexDca": 27309.227994092704,
+    "leveragedDca": 29055.153875126234,
+    "indexDcaP10": 27309.227994092704,
+    "indexDcaP90": 27309.227994092704,
+    "leveragedDcaP10": 29055.153875126234,
+    "leveragedDcaP90": 29055.153875126234
+   },
+   {
+    "month": 2,
+    "indexDca": 29205.055875769358,
+    "leveragedDca": 32382.91621409821,
+    "indexDcaP10": 29205.055875769358,
+    "indexDcaP90": 29205.055875769358,
+    "leveragedDcaP10": 32382.91621409821,
+    "leveragedDcaP90": 32382.91621409821
+   },
+   {
+    "month": 3,
+    "indexDca": 29707.47871381373,
+    "leveragedDca": 32672.749392251462,
+    "indexDcaP10": 29707.47871381373,
+    "indexDcaP90": 29707.47871381373,
+    "leveragedDcaP10": 32672.749392251462,
+    "leveragedDcaP90": 32672.749392251462
+   },
+   {
+    "month": 4,
+    "indexDca": 29401.72286302644,
+    "leveragedDca": 31220.696297116974,
+    "indexDcaP10": 29401.72286302644,
+    "indexDcaP90": 29401.72286302644,
+    "leveragedDcaP10": 31220.696297116974,
+    "leveragedDcaP90": 31220.696297116974
+   },
+   {
+    "month": 5,
+    "indexDca": 31191.086024111195,
+    "leveragedDca": 34289.07697844544,
+    "indexDcaP10": 31191.086024111195,
+    "indexDcaP90": 31191.086024111195,
+    "leveragedDcaP10": 34289.07697844544,
+    "leveragedDcaP90": 34289.07697844544
+   },
+   {
+    "month": 6,
+    "indexDca": 30314.947247662716,
+    "leveragedDca": 31624.728740034432,
+    "indexDcaP10": 30314.947247662716,
+    "indexDcaP90": 30314.947247662716,
+    "leveragedDcaP10": 31624.728740034432,
+    "leveragedDcaP90": 31624.728740034432
+   },
+   {
+    "month": 7,
+    "indexDca": 31010.962006475962,
+    "leveragedDca": 32321.50714266552,
+    "indexDcaP10": 31010.962006475962,
+    "indexDcaP90": 31010.962006475962,
+    "leveragedDcaP10": 32321.50714266552,
+    "leveragedDcaP90": 32321.50714266552
+   },
+   {
+    "month": 8,
+    "indexDca": 30720.22606374771,
+    "leveragedDca": 30990.495765776126,
+    "indexDcaP10": 30720.22606374771,
+    "indexDcaP90": 30720.22606374771,
+    "leveragedDcaP10": 30990.495765776126,
+    "leveragedDcaP90": 30990.495765776126
+   },
+   {
+    "month": 9,
+    "indexDca": 31639.455901723144,
+    "leveragedDca": 32129.94170946885,
+    "indexDcaP10": 31639.455901723144,
+    "indexDcaP90": 31639.455901723144,
+    "leveragedDcaP10": 32129.94170946885,
+    "leveragedDcaP90": 32129.94170946885
+   },
+   {
+    "month": 10,
+    "indexDca": 32135.062678206108,
+    "leveragedDca": 32407.24213316416,
+    "indexDcaP10": 32135.062678206108,
+    "indexDcaP90": 32135.062678206108,
+    "leveragedDcaP10": 32407.24213316416,
+    "leveragedDcaP90": 32407.24213316416
+   },
+   {
+    "month": 11,
+    "indexDca": 32814.23733142201,
+    "leveragedDca": 33051.54214663923,
+    "indexDcaP10": 32814.23733142201,
+    "indexDcaP90": 32814.23733142201,
+    "leveragedDcaP10": 33051.54214663923,
+    "leveragedDcaP90": 33051.54214663923
+   },
+   {
+    "month": 12,
+    "indexDca": 33071.31503149204,
+    "leveragedDca": 32847.33792511535,
+    "indexDcaP10": 33071.31503149204,
+    "indexDcaP90": 33071.31503149204,
+    "leveragedDcaP10": 32847.33792511535,
+    "leveragedDcaP90": 32847.33792511535
+   },
+   {
+    "month": 13,
+    "indexDca": 35130.4932758348,
+    "leveragedDca": 36277.51021622687,
+    "indexDcaP10": 35130.4932758348,
+    "indexDcaP90": 35130.4932758348,
+    "leveragedDcaP10": 36277.51021622687,
+    "leveragedDcaP90": 36277.51021622687
+   },
+   {
+    "month": 14,
+    "indexDca": 35192.56640375155,
+    "leveragedDca": 35643.88602924778,
+    "indexDcaP10": 35192.56640375155,
+    "indexDcaP90": 35192.56640375155,
+    "leveragedDcaP10": 35643.88602924778,
+    "leveragedDcaP90": 35643.88602924778
+   },
+   {
+    "month": 15,
+    "indexDca": 36256.04181415958,
+    "leveragedDca": 37049.69044093578,
+    "indexDcaP10": 36256.04181415958,
+    "indexDcaP90": 36256.04181415958,
+    "leveragedDcaP10": 37049.69044093578,
+    "leveragedDcaP90": 37049.69044093578
+   },
+   {
+    "month": 16,
+    "indexDca": 36716.4314590006,
+    "leveragedDca": 37223.253528319125,
+    "indexDcaP10": 36716.4314590006,
+    "indexDcaP90": 36716.4314590006,
+    "leveragedDcaP10": 37223.253528319125,
+    "leveragedDcaP90": 37223.253528319125
+   },
+   {
+    "month": 17,
+    "indexDca": 38413.38459774529,
+    "leveragedDca": 39925.40674102246,
+    "indexDcaP10": 38413.38459774529,
+    "indexDcaP90": 38413.38459774529,
+    "leveragedDcaP10": 39925.40674102246,
+    "leveragedDcaP90": 39925.40674102246
+   },
+   {
+    "month": 18,
+    "indexDca": 39445.62710156196,
+    "leveragedDca": 41266.59434816767,
+    "indexDcaP10": 39445.62710156196,
+    "indexDcaP90": 39445.62710156196,
+    "leveragedDcaP10": 41266.59434816767,
+    "leveragedDcaP90": 41266.59434816767
+   },
+   {
+    "month": 19,
+    "indexDca": 43411.14489421438,
+    "leveragedDca": 49004.681469818875,
+    "indexDcaP10": 43411.14489421438,
+    "indexDcaP90": 43411.14489421438,
+    "leveragedDcaP10": 49004.681469818875,
+    "leveragedDcaP90": 49004.681469818875
+   },
+   {
+    "month": 20,
+    "indexDca": 43790.69437826466,
+    "leveragedDca": 48910.818041590996,
+    "indexDcaP10": 43790.69437826466,
+    "indexDcaP90": 43790.69437826466,
+    "leveragedDcaP10": 48910.818041590996,
+    "leveragedDcaP90": 48910.818041590996
+   },
+   {
+    "month": 21,
+    "indexDca": 44884.50627484224,
+    "leveragedDca": 50412.06463159151,
+    "indexDcaP10": 44884.50627484224,
+    "indexDcaP90": 44884.50627484224,
+    "leveragedDcaP10": 50412.06463159151,
+    "leveragedDcaP90": 50412.06463159151
+   },
+   {
+    "month": 22,
+    "indexDca": 45436.91742514517,
+    "leveragedDca": 50695.30174243516,
+    "indexDcaP10": 45436.91742514517,
+    "indexDcaP90": 45436.91742514517,
+    "leveragedDcaP10": 50695.30174243516,
+    "leveragedDcaP90": 50695.30174243516
+   },
+   {
+    "month": 23,
+    "indexDca": 44437.0153837594,
+    "leveragedDca": 47592.737633811164,
+    "indexDcaP10": 44437.0153837594,
+    "indexDcaP90": 44437.0153837594,
+    "leveragedDcaP10": 47592.737633811164,
+    "leveragedDcaP90": 47592.737633811164
+   },
+   {
+    "month": 24,
+    "indexDca": 46939.61316304787,
+    "leveragedDca": 52130.82253383969,
+    "indexDcaP10": 46939.61316304787,
+    "indexDcaP90": 46939.61316304787,
+    "leveragedDcaP10": 52130.82253383969,
+    "leveragedDcaP90": 52130.82253383969
+   },
+   {
+    "month": 25,
+    "indexDca": 44790.92945557656,
+    "leveragedDca": 46610.36912723446,
+    "indexDcaP10": 44790.92945557656,
+    "indexDcaP90": 44790.92945557656,
+    "leveragedDcaP10": 46610.36912723446,
+    "leveragedDcaP90": 46610.36912723446
+   },
+   {
+    "month": 26,
+    "indexDca": 45279.949735287686,
+    "leveragedDca": 46778.94536762874,
+    "indexDcaP10": 45279.949735287686,
+    "indexDcaP90": 45279.949735287686,
+    "leveragedDcaP10": 46778.94536762874,
+    "leveragedDcaP90": 46778.94536762874
+   },
+   {
+    "month": 27,
+    "indexDca": 43499.54018599559,
+    "leveragedDca": 42406.360756591406,
+    "indexDcaP10": 43499.54018599559,
+    "indexDcaP90": 43499.54018599559,
+    "leveragedDcaP10": 42406.360756591406,
+    "leveragedDcaP90": 42406.360756591406
+   },
+   {
+    "month": 28,
+    "indexDca": 47004.48149060371,
+    "leveragedDca": 48646.14729934344,
+    "indexDcaP10": 47004.48149060371,
+    "indexDcaP90": 47004.48149060371,
+    "leveragedDcaP10": 48646.14729934344,
+    "leveragedDcaP90": 48646.14729934344
+   },
+   {
+    "month": 29,
+    "indexDca": 50961.15057326597,
+    "leveragedDca": 56187.96158990691,
+    "indexDcaP10": 50961.15057326597,
+    "indexDcaP90": 50961.15057326597,
+    "leveragedDcaP10": 56187.96158990691,
+    "leveragedDcaP90": 56187.96158990691
+   },
+   {
+    "month": 30,
+    "indexDca": 53364.831214639664,
+    "leveragedDca": 60560.109374747364,
+    "indexDcaP10": 53364.831214639664,
+    "indexDcaP90": 53364.831214639664,
+    "leveragedDcaP10": 60560.109374747364,
+    "leveragedDcaP90": 60560.109374747364
+   },
+   {
+    "month": 31,
+    "indexDca": 55243.519614903584,
+    "leveragedDca": 63804.91951909472,
+    "indexDcaP10": 55243.519614903584,
+    "indexDcaP90": 55243.519614903584,
+    "leveragedDcaP10": 63804.91951909472,
+    "leveragedDcaP90": 63804.91951909472
+   },
+   {
+    "month": 32,
+    "indexDca": 55022.984441390254,
+    "leveragedDca": 62242.67165054558,
+    "indexDcaP10": 55022.984441390254,
+    "indexDcaP90": 55022.984441390254,
+    "leveragedDcaP10": 62242.67165054558,
+    "leveragedDcaP90": 62242.67165054558
+   },
+   {
+    "month": 33,
+    "indexDca": 50088.30274940937,
+    "leveragedDca": 50726.4591956599,
+    "indexDcaP10": 50088.30274940937,
+    "indexDcaP90": 50088.30274940937,
+    "leveragedDcaP10": 50726.4591956599,
+    "leveragedDcaP90": 50726.4591956599
+   },
+   {
+    "month": 34,
+    "indexDca": 51485.61153937413,
+    "leveragedDca": 52712.10811206677,
+    "indexDcaP10": 51485.61153937413,
+    "indexDcaP90": 51485.61153937413,
+    "leveragedDcaP10": 52712.10811206677,
+    "leveragedDcaP90": 52712.10811206677
+   },
+   {
+    "month": 35,
+    "indexDca": 51190.03441909755,
+    "leveragedDca": 51257.746303730615,
+    "indexDcaP10": 51190.03441909755,
+    "indexDcaP90": 51190.03441909755,
+    "leveragedDcaP10": 51257.746303730615,
+    "leveragedDcaP90": 51257.746303730615
+   },
+   {
+    "month": 36,
+    "indexDca": 52358.05400428468,
+    "leveragedDca": 52756.16550412597,
+    "indexDcaP10": 52358.05400428468,
+    "indexDcaP90": 52358.05400428468,
+    "leveragedDcaP10": 52756.16550412597,
+    "leveragedDcaP90": 52756.16550412597
+   },
+   {
+    "month": 37,
+    "indexDca": 53621.17088723411,
+    "leveragedDca": 54445.83378595537,
+    "indexDcaP10": 53621.17088723411,
+    "indexDcaP90": 53621.17088723411,
+    "leveragedDcaP10": 54445.83378595537,
+    "leveragedDcaP90": 54445.83378595537
+   },
+   {
+    "month": 38,
+    "indexDca": 55104.79292997903,
+    "leveragedDca": 56587.9112549746,
+    "indexDcaP10": 55104.79292997903,
+    "indexDcaP90": 55104.79292997903,
+    "leveragedDcaP10": 56587.9112549746,
+    "leveragedDcaP90": 56587.9112549746
+   },
+   {
+    "month": 39,
+    "indexDca": 58573.14859083973,
+    "leveragedDca": 62930.52452659612,
+    "indexDcaP10": 58573.14859083973,
+    "indexDcaP90": 58573.14859083973,
+    "leveragedDcaP10": 62930.52452659612,
+    "leveragedDcaP90": 62930.52452659612
+   },
+   {
+    "month": 40,
+    "indexDca": 62179.05317408531,
+    "leveragedDca": 69815.32869393744,
+    "indexDcaP10": 62179.05317408531,
+    "indexDcaP90": 62179.05317408531,
+    "leveragedDcaP10": 69815.32869393744,
+    "leveragedDcaP90": 69815.32869393744
+   },
+   {
+    "month": 41,
+    "indexDca": 55457.78770960012,
+    "leveragedDca": 54685.82295515855,
+    "indexDcaP10": 55457.78770960012,
+    "indexDcaP90": 55457.78770960012,
+    "leveragedDcaP10": 54685.82295515855,
+    "leveragedDcaP90": 54685.82295515855
+   },
+   {
+    "month": 42,
+    "indexDca": 54713.51205779387,
+    "leveragedDca": 52413.13662035529,
+    "indexDcaP10": 54713.51205779387,
+    "indexDcaP90": 54713.51205779387,
+    "leveragedDcaP10": 52413.13662035529,
+    "leveragedDcaP90": 52413.13662035529
+   },
+   {
+    "month": 43,
+    "indexDca": 54537.24671881182,
+    "leveragedDca": 51286.57448196485,
+    "indexDcaP10": 54537.24671881182,
+    "indexDcaP90": 54537.24671881182,
+    "leveragedDcaP10": 51286.57448196485,
+    "leveragedDcaP90": 51286.57448196485
+   },
+   {
+    "month": 44,
+    "indexDca": 57884.19892498586,
+    "leveragedDca": 56907.34884953988,
+    "indexDcaP10": 57884.19892498586,
+    "indexDcaP90": 57884.19892498586,
+    "leveragedDcaP10": 56907.34884953988,
+    "leveragedDcaP90": 56907.34884953988
+   },
+   {
+    "month": 45,
+    "indexDca": 57271.17330665925,
+    "leveragedDca": 54877.39840194561,
+    "indexDcaP10": 57271.17330665925,
+    "indexDcaP90": 57271.17330665925,
+    "leveragedDcaP10": 54877.39840194561,
+    "leveragedDcaP90": 54877.39840194561
+   },
+   {
+    "month": 46,
+    "indexDca": 60396.693246701325,
+    "leveragedDca": 60128.58858588607,
+    "indexDcaP10": 60396.693246701325,
+    "indexDcaP90": 60396.693246701325,
+    "leveragedDcaP10": 60128.58858588607,
+    "leveragedDcaP90": 60128.58858588607
+   },
+   {
+    "month": 47,
+    "indexDca": 59943.66521185096,
+    "leveragedDca": 58360.786859592336,
+    "indexDcaP10": 59943.66521185096,
+    "indexDcaP90": 59943.66521185096,
+    "leveragedDcaP10": 58360.786859592336,
+    "leveragedDcaP90": 58360.786859592336
+   },
+   {
+    "month": 48,
+    "indexDca": 60837.87046336268,
+    "leveragedDca": 59240.266300069896,
+    "indexDcaP10": 60837.87046336268,
+    "indexDcaP90": 60837.87046336268,
+    "leveragedDcaP10": 59240.266300069896,
+    "leveragedDcaP90": 59240.266300069896
+   }
+  ],
+  "annualDragEstimate": 0.0795
+ }
+}

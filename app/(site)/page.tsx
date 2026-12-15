@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 const TILES: ReadonlyArray<{ id: CalculatorId; question: string; example: string }> = [
   { id: 'paycheck', question: 'Where should each paycheck go?', example: '$2,550 -> 7 steps' },
-  { id: 'retirement', question: 'Am I on track to retire?', example: '$1,540/mo -> $3,188/mo' },
+  { id: 'retirement', question: 'Am I on track to retire?', example: '$1,540/mo -> 1,000 of 1,000' },
   { id: 'portfolio', question: 'What should my deposit buy?', example: '$500 -> VXUS x5, BND x1' },
-  { id: 'leverage', question: 'Is a 2x fund worth it?', example: '2x vs 1x, monthly' },
+  { id: 'leverage', question: 'Is a 2x fund worth it?', example: '$500/mo -> 202 of 500 behind' },
 ];
 
 export default function HomePage() {
