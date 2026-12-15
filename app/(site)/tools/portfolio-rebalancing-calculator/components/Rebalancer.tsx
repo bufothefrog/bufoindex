@@ -299,7 +299,7 @@ export default function Rebalancer() {
       </div>
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Rebalancing steps">
+        <Flow aria-label="Rebalancing steps" pulse={results}>
           <TargetMixStep
             mix={mix}
             sliders={sliders}

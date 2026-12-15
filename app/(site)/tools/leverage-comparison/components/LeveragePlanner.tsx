@@ -116,7 +116,7 @@ export default function LeveragePlanner() {
       <Settings get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Leverage steps">
+        <Flow aria-label="Leverage steps" pulse={results}>
           <InputsStep
             get={get}
             write={write}
