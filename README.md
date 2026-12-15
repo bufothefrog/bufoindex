@@ -17,7 +17,7 @@ Interactive personal-finance calculators that show their work. Every number on s
 
 - **Pure calculation layer.** All financial logic lives in `lib/calculations/` as pure TypeScript — no React, DOM, or storage imports — so every formula is unit-testable against hand-computed values.
 - **Seeded Monte Carlo.** The retirement simulation draws normally distributed annual returns via a Box–Muller transform over a seeded LCG (`lib/utils/random.ts`). A fixed default seed makes results reproducible: the same inputs always give the same success probability.
-- **One shared profile.** Every input lives in a single versioned financial profile in localStorage. Each field is described once as a `FieldSpec` (`lib/fields/`), and that spec drives the calculator forms and validation. Each calculator maps the profile to its engine inputs through bindings in `lib/calculators/<id>/` and runs through one shared run-store factory; the retirement simulation runs in a web worker.
+- **One shared profile.** Every input lives in a single versioned financial profile in localStorage. Each field is described once as a `FieldSpec` (`lib/fields/`), and that spec drives validation and the calculator steps' inputs. Each calculator maps the profile to its engine inputs through bindings in `lib/calculators/<id>/` and runs through one shared run-store factory; the retirement simulation runs in a web worker.
 - **Display-dollar boundary.** Simulations run in nominal dollars; the today's-dollars toggle converts at display time only (`lib/utils/displayDollars.ts`) and never feeds back into calculations.
 - **Semantic-token theming.** Light and dark mode are driven by design tokens in `app/globals.css`; charts pull colors through `useChartTheme()` (a wrapper over `getChartTheme()`) so they follow the active theme.
 
@@ -29,7 +29,7 @@ Details in [`docs/architecture.md`](./docs/architecture.md).
 - **Language:** TypeScript 6 (strict)
 - **UI:** React 19 + Tailwind CSS 4
 - **State:** Zustand
-- **Charts:** Recharts 3
+- **Charts:** plain SVG (one shared component, no charting library)
 - **Tests:** Vitest 5 + Testing Library + jsdom
 
 ## Getting started
@@ -60,22 +60,24 @@ Pre-commit (husky + lint-staged) runs `eslint --fix` and `tsc --noEmit` on stage
 
 ```
 app/                     # Next.js App Router routes
-  tools/                 # Calculator pages, plus the components and charts
+  (site)/                # Every page, in the site shell (the group adds nothing to URLs)
+    tools/               # Calculator pages, plus the components and charts
                          #   specific to each (paycheck-allocator,
                          #   retirement-calculator + methodology,
                          #   portfolio-rebalancing-calculator, leverage-comparison)
-  demo/                  # Public component gallery
+    demo/                # Public component gallery
 components/
-  ui/                    # Primitives: button, card, input, slider, inputs/, cards/,
-                         #   results/, charts/, layouts/
-  fields/                # Renderers for the field schema
-  calculators/           # CalculatorPage shell, shared calculator parts
-  shared/                # UtilityBar, DollarModeToggle, inputs/, cards/
-  flow/, site/, methodology/
+  ui/                    # Primitives: button, input, slider, FieldMessages,
+                         #   inputs/ (NumberInput, TickerCombobox), charts/
+  fields/                # FlowFields: field-schema inputs in the flow look
+  flow/                  # The numbered-step flow parts every calculator uses
+  calculators/shared/    # The page bootstrap and profile-values hooks
+  shared/                # useDollarDisplay, inputs/SelectInput
+  site/, methodology/
 contexts/                # ThemeContext (light/dark)
 lib/
   calculations/          # Pure financial logic, no React
-  calculators/           # Per-calculator form, fields, bindings, definition, headline
+  calculators/           # Per-calculator form, fields, bindings, definition, trace lines
   fields/, profile/      # Field schema and the shared profile
   store/, workers/       # Profile and preference stores, run stores, worker runner
   constants/             # Sourced figures (irs-2026.ts, states-2026.ts, ...)

@@ -14,10 +14,6 @@ When an item is done, delete its line. When work leaves something open, add a li
 
 ## 1. Likely defects still present
 
-- The header's "Calculators" list (below lg) closes on Escape, on a link and on a click outside, but stays open when
-  keyboard focus tabs past it (components/shared/UtilityBar.tsx:62-80). (PR 1)
-- The site name link in the header sits outside the "Site" navigation landmark (components/shared/UtilityBar.tsx:90).
-  (PR 1)
 - A generic collapsed summary prints the unit as is: an answered 1 month reads "Emergency fund target: 1 months"
   (lib/fields/runtime.ts:359-360 with the ' months' suffix of lib/fields/shared.ts:283). (PR 3)
 - Red text in light mode (`--negative`, equal to `--destructive`, app/globals.css:113-115) measured 3.76:1 on white,
@@ -187,14 +183,9 @@ session that built it, to be confirmed or changed.
 - Quick actions scroll to their input section by its title (`section[aria-label="<title>"]`,
   components/paycheck-allocator/QuickActions.tsx:84), so screen titles must stay unique; a stable screen id would be
   sturdier. (rebuild 3)
-- The calculator layout's "fields need attention" line keeps a `dark:text-foreground` override instead of
-  `text-negative` (components/ui/layouts/CalculatorLayout.tsx:382).
-  Borders and tints keep `--destructive`. (PR 1)
 - Take-home pay is its own summary piece instead of "X gross and Y take-home every ...", because a summary cannot see
   which fields share its screen. (PR 1)
 - The header is tight at 320 px. Not re-checked. (PR 1)
-- The /demo ChartTooltipCard sample has no dollar-mode suffix, unlike the production chart tooltip
-  (app/(legacy)/demo/sections/ChartsSection.tsx:46-55). (PR 1)
 - Test gaps found by mutation that no test catches: the 1.25 enhanced-lifestyle multiplier
   (lib/calculations/retirement.ts:657), the 0.90 multiplier of the on-track conservative scenario
   (lib/calculations/retirement.ts:767), and the `Math.max` in `fiYearsEarlier` (lib/calculations/projections.ts:215).
@@ -202,10 +193,6 @@ session that built it, to be confirmed or changed.
   (offLine always true), M14 (rate label overlaps the dot) and M26 (dot radius doubled) fail no test, and neither do
   the weakest readings of M19, M21 and M27 (below baseline at dot.y + DOT_GAP + ASCENT, the line read at rate + 1
   point, above with bottomAt at dot.y - DOT_GAP). (PR 6)
-- Some PR 6 layout rules are checked only in a browser, and no unit test fails when one is reverted: the rule that
-  lets a last input card alone span the row from lg to below xl and the results skeleton's `lg:min-h-screen`
-  (components/calculators/shared/CalculatorPage.tsx). (PR 6)
-- The leverage page at 1280 px logs a Recharts "width(0) and height(0)" console warning now and then.
 - Shared-layer constraints (rebuild 1): a list row's field callbacks see only that row, so a row whose options depend
   on another list needs a custom renderer; `validateFields` has no surface filter, so a page validates per screen; a
   derived binding with an `errorPath` maps row errors to that one path (the row index is lost); dynamic options that
@@ -214,9 +201,7 @@ session that built it, to be confirmed or changed.
   a shorter engine path that overwrites a longer one ('a' after 'a.b') is not detected (lib/fields/binding.ts:72-75).
 - Shared-layer constraints (rebuild 1): zustand persist calls `migrate` for any stored version other than the current
   one, newer ones included (the store reads a newer payload and never writes it back); a class target's `accountId`
-  of '' counts as dangling; `SegmentedControl` has no disabled option; a StatTile tone colours its border and surface,
-  never the figure; `KeyValueList` prints the prefix before the missing-value glyph, so callers omit it for null;
-  DataTable numeric cells are not monospace; `useChartTheme` throws outside `ThemeProvider` (chart tests need it and a
+  of '' counts as dangling; `useChartTheme` throws outside `ThemeProvider` (chart tests need it and a
   matchMedia stub); `CHART_FONT_MONO_FALLBACK` (lib/chart-theme.ts:27) repeats `--font-mono` in app/globals.css, so
   change both together.
 - Test helpers (rebuild 1): `resetProfileStore` and `renderWithProfile` mark every seeded leaf as provided.
@@ -239,16 +224,14 @@ headers, /demo noindex).
 - W2 (rest): beyond the baseline headers, there is no script-src or style-src content security policy, no HSTS
   header from the app and no Cross-Origin-Opener-Policy; whether Vercel adds HSTS is unverified.
 - W3: `compiler.removeConsole` strips every console call in production, error and warn included (next.config.js);
-  app/(legacy)/error.tsx (re-exported as app/(site)/error.tsx) does not log the error it receives; there is no app/global-error.tsx.
+  app/(site)/error.tsx does not log the error it receives; there is no app/global-error.tsx.
 - W4: no real-user measurement (no Speed Insights, no web-vitals reporting); adding it touches the privacy copy, so it
   is the owner's call.
-- W6: the Radix slider ships with every PercentInput (components/ui/inputs/PercentInput.tsx:9).
+- W6: the Radix slider ships with every SliderRow (components/flow/SliderRow.tsx through components/ui/slider.tsx).
 - W7 (rest): light `--muted-foreground` is unchanged at 46.9% lightness (app/globals.css:110) and dark mode has no
-  separate primary text token; `CardTitle` always renders an h3 (components/ui/card.tsx:31), which breaks heading
-  order on some pages. Contrast and heading order not re-measured.
+  separate primary text token. Contrast not re-measured.
 - W9: inline CSS (`experimental.inlineCss`) was proposed as a preview A/B test; not tried.
 - W10 (rest): Tailwind still scans docs and tests (no `@source not` in app/globals.css).
 - W13: the leverage engine still sorts every month's values for its bands (lib/calculations/leverageComparison.ts:
   289, 295); bands only at the plotted months, or quickselect, would cut engine time with the same output.
-- W15: Recharts' Redux DevTools hook stays on in production (no `Global.devToolsEnabled = false`), and
-  next.config.js does not set `agentRules: false`.
+- W15: next.config.js does not set `agentRules: false`.
