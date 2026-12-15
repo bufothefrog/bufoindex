@@ -22,6 +22,12 @@ function chipNames(name: string): string[] {
 }
 
 describe('Retirement methodology page', () => {
+  it("sets the retirement calculator's color on its root", () => {
+    const { container } = render(<RetirementMethodologyPage />);
+    expect(container.firstElementChild).toHaveAttribute('data-calculator', 'retirement');
+    expect(container.firstElementChild).toHaveClass('contents');
+  });
+
   it('has a plain title and the link back to the calculator', () => {
     render(<RetirementMethodologyPage />);
     expect(metadata.title).toBe('Retirement methodology');

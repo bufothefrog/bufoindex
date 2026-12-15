@@ -105,6 +105,15 @@ export const FLOW_BOXES: ReadonlyArray<{ id: FlowBoxId; label: string }> = [
   { id: 'retirement', label: 'Retirement' },
 ];
 
+/** The calculator behind each box of the diagram; Invest is not one. */
+export const FLOW_BOX_CALCULATOR: Readonly<Record<FlowBoxId, CalculatorId | null>> = {
+  paycheck: 'paycheck',
+  invest: null,
+  rebalance: 'portfolio',
+  leverage: 'leverage',
+  retirement: 'retirement',
+};
+
 export interface FlowSources {
   paycheck: PaycheckTrace | null;
   leverage: LeverageTrace | null;

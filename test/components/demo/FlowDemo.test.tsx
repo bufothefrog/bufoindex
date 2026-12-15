@@ -48,4 +48,13 @@ describe('FlowSection', () => {
     expect(screen.getByRole('textbox', { name: 'Brokerage' })).toHaveValue('$1,000');
     expect(screen.getByRole('button', { name: 'Show the math for Sell VTI x10, opening right' })).toBeInTheDocument();
   });
+
+  it("shows a result step and a primary button in Leverage's color", () => {
+    render(<FlowSection idPrefix="t" />);
+    const flow = screen.getByRole('list', { name: "A step in Leverage's color" });
+    const scope = flow.closest('[data-calculator]');
+    expect(scope).toHaveAttribute('data-calculator', 'leverage');
+    expect(within(flow).getByRole('listitem', { name: 'Result' })).toHaveTextContent('202 of 500');
+    expect(within(scope as HTMLElement).getByRole('button', { name: 'Run again' })).toBeInTheDocument();
+  });
 });

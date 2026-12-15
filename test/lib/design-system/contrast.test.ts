@@ -1,5 +1,6 @@
 /**
- * WCAG contrast of the negative text token (app/globals.css).
+ * WCAG contrast of the negative text token and of the ink text on the four
+ * calculator colors (app/globals.css).
  *
  * The helper below lives in this test only: it reads the HSL tokens of the
  * light and dark blocks, converts them to sRGB and applies the WCAG 2
@@ -93,5 +94,28 @@ describe('negative text token', () => {
 
   it('is the destructive color in light mode, so light mode does not change', () => {
     expect(token(light, 'negative')).toBe(token(light, 'destructive'));
+  });
+});
+
+describe('calculator colors', () => {
+  const dark = block('.dark');
+  const light = block(':root,\n  .light');
+  const CALCULATORS = ['paycheck', 'portfolio', 'leverage', 'retirement'] as const;
+
+  it.each(CALCULATORS)('%s: the ink text reads at 7:1 or more on its fill, in both themes', (id) => {
+    for (const theme of [light, dark]) {
+      const fill = hslToRgb(token(theme, `calc-${id}`));
+      const text = hslToRgb(token(theme, 'highlight-foreground'));
+      expect(contrast(text, fill)).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it.each(CALCULATORS)('%s: the same in the light and dark blocks', (id) => {
+    expect(token(dark, `calc-${id}`)).toBe(token(light, `calc-${id}`));
+  });
+
+  it("paycheck's is the marigold highlight", () => {
+    expect(token(light, 'calc-paycheck')).toBe(token(light, 'highlight'));
+    expect(token(dark, 'calc-paycheck')).toBe(token(dark, 'highlight'));
   });
 });

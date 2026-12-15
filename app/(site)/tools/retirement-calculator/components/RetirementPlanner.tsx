@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Flow, FlowStep, FlowWire, PillLink, ShowMathToggle, type MathLine } from '@/components/flow';
+import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
@@ -116,7 +117,7 @@ export default function RetirementPlanner() {
   }, [valid, results, inputs, mode]);
 
   return (
-    <>
+    <CalculatorScope id="retirement">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
         <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
@@ -124,7 +125,7 @@ export default function RetirementPlanner() {
       <Settings get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Retirement steps">
+        <Flow aria-label="Retirement steps" pulse={results}>
           <TodayStep get={get} write={write} mathLines={view?.todayMath ?? null} showMath={showMath} />
           <FlowWire label={view?.today} />
           <RetirementStep
@@ -192,6 +193,6 @@ export default function RetirementPlanner() {
           )}
         </Flow>
       </div>
-    </>
+    </CalculatorScope>
   );
 }

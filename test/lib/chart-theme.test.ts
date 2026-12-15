@@ -26,6 +26,28 @@ describe('getChartTheme', () => {
     expect(theme.highlightText).toBe('hsl(0 0% 6.7%)');
   });
 
+  it("reads the highlight from inside a calculator scope, the root's elsewhere", () => {
+    root.style.setProperty('--highlight', '50.1 100% 68%');
+    root.style.setProperty('--highlight-foreground', '0 0% 6.7%');
+    const style = document.createElement('style');
+    style.textContent = "[data-calculator='leverage'] { --highlight: 15.9 100% 77.1%; }";
+    document.head.appendChild(style);
+    const page = document.createElement('div');
+    page.setAttribute('data-calculator', 'leverage');
+    const chart = document.createElement('div');
+    page.appendChild(chart);
+    document.body.appendChild(page);
+    try {
+      expect(getChartTheme(chart).highlight).toBe('hsl(15.9 100% 77.1%)');
+      expect(getChartTheme(chart).highlightText).toBe('hsl(0 0% 6.7%)');
+      expect(getChartTheme(null).highlight).toBe('hsl(50.1 100% 68%)');
+      expect(getChartTheme().highlight).toBe('hsl(50.1 100% 68%)');
+    } finally {
+      page.remove();
+      style.remove();
+    }
+  });
+
   it('reads the mono font from --font-mono', () => {
     root.style.setProperty('--font-mono', ' Menlo, monospace ');
     expect(getChartTheme().fontMono).toBe('Menlo, monospace');

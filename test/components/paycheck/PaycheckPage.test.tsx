@@ -70,6 +70,12 @@ afterEach(() => {
 });
 
 describe('page shell', () => {
+  it("sets the paycheck color on its root, so the highlight inside is that calculator's", () => {
+    resetProfileStore({ hydrated: false });
+    const html = renderToString(<PaycheckPage />);
+    expect(html.startsWith('<div data-calculator="paycheck" class="contents">')).toBe(true);
+  });
+
   it('takes its title and description from the registry', () => {
     expect(metadata.title).toBe('Paycheck Allocator');
   });

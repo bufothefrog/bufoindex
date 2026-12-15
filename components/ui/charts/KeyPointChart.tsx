@@ -20,7 +20,7 @@ export interface ChartSeries {
 }
 
 export interface ChartMarker {
-  /** The number on the yellow tag; the list under the chart names it. */
+  /** The number on the highlight tag; the list under the chart names it. */
   n: number;
   /** null puts the tag at the right end of the level line. */
   x: number | null;
@@ -88,10 +88,11 @@ function segmentHits(box: Box, x1: number, y1: number, x2: number, y2: number): 
 
 /**
  * Lines in ink over hairline gridlines, plain SVG at the measured width so
- * the 11px mono ticks stay 11px; fewer ticks on a phone. Numbered yellow
+ * the 11px mono ticks stay 11px; fewer ticks on a phone. Numbered highlight
  * tags mark the key points: each goes above its dot unless that covers an
  * earlier tag, another dot or a line, then below, then a step further out.
- * Colors come from useChartTheme().
+ * Colors come from useChartTheme(), read inside the chart, so the tags take
+ * the page's highlight.
  */
 export function KeyPointChart({
   points,
@@ -104,8 +105,8 @@ export function KeyPointChart({
   yTickCount = 4,
   label,
 }: KeyPointChartProps) {
-  const theme = useChartTheme();
   const box = useRef<HTMLDivElement>(null);
+  const theme = useChartTheme(box);
   const [width, setWidth] = useState<number | null>(null);
 
   useLayoutEffect(() => {

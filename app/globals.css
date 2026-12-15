@@ -90,6 +90,22 @@
   --text-display: 3.5rem;
   --text-display--line-height: 1.08;
 
+  /* Moving wires: the dots slide one gap per cycle. Each keyframe ends where
+     it starts, so a wire at rest looks like the static dots. */
+  --animate-flow-dash: flow-dash var(--motion-flow-cycle) linear infinite;
+  --animate-flow-fall: flow-fall var(--motion-flow-cycle) linear infinite;
+
+  @keyframes flow-dash {
+    to {
+      stroke-dashoffset: calc(var(--flow-period) * -1);
+    }
+  }
+  @keyframes flow-fall {
+    to {
+      background-position-y: var(--flow-period);
+    }
+  }
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -132,15 +148,39 @@
   --color-card-foreground: hsl(var(--card-foreground));
 
   /* Marigold: ink is the strong 2px border and the hard shadow; highlight is
-     the yellow of the result step, the wire labels and the step badge. */
+     the fill of the result step, the wire labels and the step badge: the
+     marigold yellow, or the calculator's own color inside [data-calculator]. */
   --color-ink: hsl(var(--ink));
   --color-highlight: hsl(var(--highlight));
   --color-highlight-foreground: hsl(var(--highlight-foreground));
+  --color-calc-paycheck: hsl(var(--calc-paycheck));
+  --color-calc-portfolio: hsl(var(--calc-portfolio));
+  --color-calc-leverage: hsl(var(--calc-leverage));
+  --color-calc-retirement: hsl(var(--calc-retirement));
 
   /* shadow-hard: reserved for flow steps, the primary button and the home tiles. */
   --shadow-hard: 4px 4px 0 0 hsl(var(--ink));
 
   --color-warning: hsl(var(--warning));
+}
+
+/*
+  Motion timings. Every animation and transition below reads one of these, and
+  each is `motion-safe` only: under prefers-reduced-motion nothing moves.
+*/
+:root {
+  /* A key press: the element sinks into its hard shadow and comes back. */
+  --motion-press: 90ms;
+  /* A Home tile's fill coming and going as the pointer or focus moves. */
+  --motion-color: 160ms;
+  /* The three dots leaving a primary button on release. */
+  --motion-burst: 500ms;
+  /* One gap of a moving wire: the time a dot takes to reach the next one's place. */
+  --motion-flow-cycle: 1s;
+  /* How long the wires flow after the page loads, and again after a result changes.
+     Whole cycles, so the dots stop where they rest. useFlowPulse reads both. */
+  --motion-flow-load: 4s;
+  --motion-flow-pulse: 2s;
 }
 
 @layer base {
@@ -168,6 +208,11 @@
     --ink: 0 0% 6.7%; /* strong borders and the hard shadow: always the foreground */
     --highlight: 50.1 100% 68%; /* marigold #FFE45C */
     --highlight-foreground: 0 0% 6.7%;
+    /* One color per calculator, each under the same ink text as the highlight. */
+    --calc-paycheck: 50.1 100% 68%; /* marigold #FFE45C, the highlight */
+    --calc-portfolio: 140.5 61.3% 75.7%; /* green #9BE7B5 */
+    --calc-leverage: 15.9 100% 77.1%; /* coral #FFA98A */
+    --calc-retirement: 255.9 100% 86.7%; /* lilac #CDBBFF */
     --radius: 10px;
     --warning: 17.5 88.3% 40.4%; /* #C2410C */
   }
@@ -198,10 +243,39 @@
     /* The highlight keeps its ink text in both themes. */
     --highlight: 50.1 100% 68%;
     --highlight-foreground: 0 0% 6.7%;
+    --calc-paycheck: 50.1 100% 68%;
+    --calc-portfolio: 140.5 61.3% 75.7%;
+    --calc-leverage: 15.9 100% 77.1%;
+    --calc-retirement: 255.9 100% 86.7%;
     --warning: 27 96% 61%; /* #FB923C */
   }
 }
  
+/*
+  One highlight per page: inside [data-calculator] the highlight is that
+  calculator's color, so every bg-highlight, fill-highlight and ring-highlight
+  there follows it. The second selector re-applies it under a nested .light or
+  .dark wrapper (the result step's), which declares the highlight again.
+*/
+@layer base {
+  [data-calculator='paycheck'],
+  [data-calculator='paycheck'] :is(.light, .dark) {
+    --highlight: var(--calc-paycheck);
+  }
+  [data-calculator='portfolio'],
+  [data-calculator='portfolio'] :is(.light, .dark) {
+    --highlight: var(--calc-portfolio);
+  }
+  [data-calculator='leverage'],
+  [data-calculator='leverage'] :is(.light, .dark) {
+    --highlight: var(--calc-leverage);
+  }
+  [data-calculator='retirement'],
+  [data-calculator='retirement'] :is(.light, .dark) {
+    --highlight: var(--calc-retirement);
+  }
+}
+
 /*
   Tailwind CSS v4 defaults `border-color` to `currentcolor`. Default every
   element and pseudo-element to the themed `--border` token instead, so an
@@ -256,3 +330,91 @@
     @apply border-ink/50;
   }
 }
+
+/*
+  The wires' dots. The diagram's SVG wires dash 2 on 5 off (--flow-period 7px);
+  the phone list's 2px squares repeat every 4px, as a 2px dotted border draws
+  them; FlowWire's round dots repeat every 7px. Drawn as backgrounds so they move.
+*/
+@utility wire-dash {
+  --flow-period: 7px;
+}
+@utility wire-squares {
+  --flow-period: 4px;
+  background-image: linear-gradient(to bottom, hsl(var(--ink)) 50%, transparent 50%);
+  background-size: 2px 4px;
+  background-repeat: repeat-y;
+}
+@utility wire-dots {
+  --flow-period: 7px;
+  background-image: radial-gradient(circle at 2px 3.5px, hsl(var(--ink)) 1.25px, transparent 1.6px);
+  background-size: 4px 7px;
+  background-repeat: repeat-y;
+}
+
+/*
+  A key press, for what carries shadow-hard and is clickable: it sinks into its
+  shadow while pressed. Without motion the shadow still goes, nothing moves.
+*/
+@utility key-press {
+  &:active {
+    box-shadow: 0 0 0 0 hsl(var(--ink));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: color, background-color, fill, box-shadow, transform;
+    transition-duration: var(--motion-color), var(--motion-color), var(--motion-color), var(--motion-press), var(--motion-press);
+    transition-timing-function: ease;
+    &:active {
+      transform: translate(4px, 4px);
+    }
+  }
+}
+
+/*
+  The three dots that leave a primary button's right edge on release: shown at
+  once while pressed, then they fly out and fade (the transition only runs on
+  the way back). Decorative; with reduced motion they are not drawn.
+*/
+@utility button-dots {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  & > i {
+    position: absolute;
+    left: 0;
+    top: -2.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: hsl(var(--ink));
+    opacity: 0;
+    transform: translate(46px, 0);
+    transition:
+      transform var(--motion-burst) cubic-bezier(0.2, 0.7, 0.3, 1),
+      opacity var(--motion-burst) ease;
+  }
+  & > i:nth-child(2) {
+    transform: translate(38px, -14px);
+  }
+  & > i:nth-child(3) {
+    transform: translate(38px, 14px);
+  }
+  :active > & > i {
+    opacity: 1;
+    transform: translate(6px, 0);
+    transition: none;
+  }
+  :active > & > i:nth-child(2) {
+    transform: translate(6px, -4px);
+  }
+  :active > & > i:nth-child(3) {
+    transform: translate(6px, 4px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+

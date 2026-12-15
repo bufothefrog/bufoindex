@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
@@ -99,7 +100,7 @@ export default function PaycheckAllocator() {
   }, [valid, results, inputs, dollarMode]);
 
   return (
-    <>
+    <CalculatorScope id="paycheck">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
         <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
@@ -107,7 +108,7 @@ export default function PaycheckAllocator() {
       <Settings get={get} write={write} dollarMode={dollarMode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Paycheck steps">
+        <Flow aria-label="Paycheck steps" pulse={results}>
           <PayStep
             get={get}
             write={write}
@@ -147,6 +148,6 @@ export default function PaycheckAllocator() {
           )}
         </Flow>
       </div>
-    </>
+    </CalculatorScope>
   );
 }

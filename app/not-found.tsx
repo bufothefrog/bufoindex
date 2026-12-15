@@ -2,7 +2,7 @@ import type { Route } from 'next';
 import { PillLink } from '@/components/flow/parts';
 import SiteShell from '@/components/site/SiteShell';
 import { SITE_NAV } from '@/components/site/siteNav';
-import { buttonVariants } from '@/components/ui/button';
+import { ButtonDots, buttonVariants } from '@/components/ui/button';
 import { calculatorHref } from '@/lib/calculators/registry';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ export default function NotFound() {
       <p className="mt-7">
         <Link href="/" className={cn(buttonVariants(), 'h-auto px-4.5 py-2 text-body font-semibold')}>
           Home
+          <ButtonDots />
         </Link>
       </p>
       <nav aria-label="Site pages" className="mt-5.5">

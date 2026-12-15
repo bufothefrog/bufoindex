@@ -151,4 +151,22 @@ describe('KeyPointChart', () => {
     expect(container.querySelectorAll('polyline')).toHaveLength(1);
     expect(container.querySelector('polyline')).toHaveAttribute('stroke-width', '3');
   });
+
+  it("takes the highlight of the calculator scope it sits in, and the root's outside one", () => {
+    const root = document.documentElement;
+    root.style.setProperty('--highlight', '50.1 100% 68%');
+    try {
+      const chart = (
+        <KeyPointChart points={[{ x: 0, y: 0 }, { x: 10, y: 100 }]} markers={[{ n: 1, x: 10, y: 100 }]} yTick={String} label="Scoped" />
+      );
+      const scoped = render(<div style={{ '--highlight': '15.9 100% 77.1%' } as React.CSSProperties}>{chart}</div>);
+      expect(scoped.container.querySelector('[data-marker] circle')).toHaveAttribute('fill', 'hsl(15.9 100% 77.1%)');
+      expect(scoped.container.querySelector('[data-marker] rect')).toHaveAttribute('fill', 'hsl(15.9 100% 77.1%)');
+      scoped.unmount();
+      const plain = render(chart);
+      expect(plain.container.querySelector('[data-marker] circle')).toHaveAttribute('fill', 'hsl(50.1 100% 68%)');
+    } finally {
+      root.style.removeProperty('--highlight');
+    }
+  });
 });

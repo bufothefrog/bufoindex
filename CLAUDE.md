@@ -29,7 +29,8 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
     page.tsx             # Home: "Run the numbers", then components/HomeResults: four question
                          #   tiles with the visitor's own answers (useHomeRuns submits the saved
                          #   profile to the four run stores; words from lib/calculators/home.ts)
-                         #   and MoneyFlowDiagram with each box's value (a stacked list below lg)
+                         #   and MoneyFlowDiagram with each box's value, its calculator boxes
+                         #   linking to them (a stacked list below lg)
     tools/portfolio-rebalancing-calculator/  # The rebalancer flow (components/: one file per step)
     tools/paycheck-allocator/  # The paycheck flow (components/: one file per step)
     tools/retirement-calculator/  # The retirement flow (components/: one file per step,
@@ -47,7 +48,7 @@ components/
                          #   TickerCombobox), charts/ (useChartTheme, KeyPointChart)
   fields/                # FlowFields: a FieldSpec as chips, a slider row or a select in the
                          #   flow look
-  flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
+  flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, useFlowPulse, SliderRow,
                          #   MoneySliderRow, MathPanel, ShowMathToggle, InfoPeek,
                          #   SettingChips, and parts.tsx (Chip, ChipLink, Pill, PillLink, CopyPill,
                          #   Row, AccountHeading, FIELD, TextButton, AddLink, Bar) (props only)
@@ -110,7 +111,9 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 
 ### Marigold
 
-The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (yellow fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-trade`, `text-result`, `text-title`, `text-answer`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Every calculator page is built from `components/flow/`.
+The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the page's highlight, the same in both themes: the result step, the wire labels, the step badge, the primary button and the chart tags. There is one highlight per page, set by `data-calculator="<id>"` (a rule in `app/globals.css` points `--highlight` at `--calc-<id>`; `CalculatorScope` in `components/calculators/shared/` wraps each calculator page and the methodology page): Paycheck marigold yellow, Rebalance green, Leverage coral, Retirement lilac, all under the same ink text. The marigold yellow is the site's own: Home, the shell and every other page keep it. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (highlight fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-trade`, `text-result`, `text-title`, `text-answer`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Every calculator page is built from `components/flow/`.
+
+**Motion.** CSS first: keyframes and the timings live in `app/globals.css` (`--motion-press`, `--motion-color`, `--motion-burst`, `--motion-flow-cycle`, `--motion-flow-load`, `--motion-flow-pulse`), and every animation or transition is `motion-safe` only, so under reduced motion nothing moves. Animate only transform, opacity, colors, `stroke-dashoffset` or `background-position`. Wire dots (FlowWire, the Home diagram) flow for `--motion-flow-load` after load and for `--motion-flow-pulse` after a result changes (`useFlowPulse` in `components/flow/`, fed by `Flow`'s `pulse` prop, the page's run-store result), and on Home while a tile or box is hovered or focused; they never loop unattended (WCAG 2.2.2). What carries `shadow-hard` and is clickable gets `key-press` (sinks 4px into its shadow); the primary button also gets `ButtonDots` (a link drawn with `buttonVariants()` adds `<ButtonDots />` itself). On Home the four diagram boxes are always filled with their calculator's color; a tile fills with its own color while it or its box is hovered or focused, Paycheck at rest. Every fill is the highlight token resolved in a `data-calculator` scope, never a color class. No animation library.
 
 ### Theming - non-negotiable
 
@@ -128,7 +131,7 @@ Use semantic Tailwind classes; never hardcode colors.
 "text-gray-600"
 ```
 
-There is one identity and one set of tokens (ink, highlight, border, muted and the semantic pairs in `app/globals.css`); a new color is a new token there, never a palette class.
+There is one identity and one set of tokens (ink, highlight, the four `calc-*` calculator colors, border, muted and the semantic pairs in `app/globals.css`); components use `highlight` and let `data-calculator` choose the color; a new color is a new token there, never a palette class.
 
 Tailwind 4 is configured via `@tailwindcss/postcss`; theme tokens live in `app/globals.css` (`@theme`) - there is no `tailwind.config.js`.
 

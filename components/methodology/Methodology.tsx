@@ -1,4 +1,5 @@
 import React from 'react';
+import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { ChipLink, PillLink } from '@/components/flow/parts';
 import type { FormulaCategory } from '@/lib/formulas/types';
 import { FormulaCard } from './FormulaCard';
@@ -16,7 +17,7 @@ const SECTIONS: readonly { category: FormulaCategory; title: string }[] = [
   { category: 'assumptions', title: 'Assumptions' },
 ];
 
-/** The methodology page: a jump chip per category, then each category's formula cards. */
+/** The methodology page, in the retirement calculator's color: a jump chip per category, then each category's formula cards. */
 export function Methodology({ formulas }: MethodologyProps) {
   const sections = SECTIONS.map((section) => ({
     ...section,
@@ -24,7 +25,7 @@ export function Methodology({ formulas }: MethodologyProps) {
   })).filter((section) => section.formulas.length > 0);
 
   return (
-    <>
+    <CalculatorScope id="retirement">
       <PillLink href="/tools/retirement-calculator" className="border-[1.5px] text-math leading-normal font-medium text-foreground">
         Retirement calculator
       </PillLink>
@@ -53,7 +54,7 @@ export function Methodology({ formulas }: MethodologyProps) {
           </section>
         ))}
       </div>
-    </>
+    </CalculatorScope>
   );
 }
 

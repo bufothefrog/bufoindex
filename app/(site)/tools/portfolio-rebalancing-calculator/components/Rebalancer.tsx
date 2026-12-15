@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
 import {
@@ -273,7 +274,7 @@ export default function Rebalancer() {
   }, [valid, results, inputs]);
 
   return (
-    <>
+    <CalculatorScope id="portfolio">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">
           {totalCash > 0 ? `What should my ${money(totalCash)} buy?` : 'What should I trade?'}
@@ -299,7 +300,7 @@ export default function Rebalancer() {
       </div>
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Rebalancing steps">
+        <Flow aria-label="Rebalancing steps" pulse={results}>
           <TargetMixStep
             mix={mix}
             sliders={sliders}
@@ -360,6 +361,6 @@ export default function Rebalancer() {
           )}
         </Flow>
       </div>
-    </>
+    </CalculatorScope>
   );
 }

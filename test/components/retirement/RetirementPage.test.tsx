@@ -100,6 +100,12 @@ afterEach(() => {
 });
 
 describe('page shell', () => {
+  it("sets the retirement color on its root, so the highlight inside is that calculator's", () => {
+    resetProfileStore({ hydrated: false });
+    const html = renderToString(<RetirementPage />);
+    expect(html.startsWith('<div data-calculator="retirement" class="contents">')).toBe(true);
+  });
+
   it('takes its title and description from the registry', () => {
     expect(metadata.title).toBe('Retirement Calculator');
   });
