@@ -179,7 +179,7 @@ function workedAge(markers: SavingsRateMarkers, p: SavingsRatePoint, mode: Dolla
   }
   if (b.riskProfile === 'tdf') {
     lines.push(
-      `the target-date fund's return runs from ${mathRate(p.firstReturn)} at ${b.startingAge} to ${mathRate(p.lastReturn)} at ${p.retirementAge - 1}`,
+      { note: `the target-date fund's return runs from ${mathRate(p.firstReturn)} at ${b.startingAge} to ${mathRate(p.lastReturn)} at ${p.retirementAge - 1}` },
       { expression: `${num(b.startingBalance)} grown ${yearsText(p.years)}`, result: num(p.startingBalanceGrowth), after: "from today's balance" }
     );
   } else {

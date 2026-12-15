@@ -196,7 +196,7 @@ describe('savingsRateLines: the page example worked through', () => {
       { expression: '41,000 x 1.03^35', result: '115,368', after: 'a year at 65' },
       { expression: '115,368 / 4%', result: '2,884,209', after: 'need' },
       { expression: '2,884,209 / 1.03^35', result: '1,025,000', after: "need in today's dollars" },
-      "the target-date fund's return runs from 9.4% at 30 to 6.52% at 64",
+      { note: "the target-date fund's return runs from 9.4% at 30 to 6.52% at 64" },
       { expression: '25,000 grown 35 years', result: '404,933', after: "from today's balance" },
       { expression: '1 a month for 35 years', result: '2,129.44', after: 'per 1 a month' },
       { expression: '(2,884,209 - 404,933) / 2,129.44', result: '1,164', after: 'a month' },
