@@ -1,7 +1,7 @@
 import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import RetirementMethodologyPage, { metadata } from '@/app/(site)/tools/retirement-calculator/methodology/page';
 import { Methodology } from '@/components/methodology/Methodology';
 import { renderFormula, type RenderedFormula } from '@/components/methodology/renderLatex';
@@ -17,8 +17,7 @@ function card(name: string): HTMLElement {
 function chipNames(name: string): string[] {
   return within(card(name))
     .getAllByRole('button')
-    .map((button) => button.textContent ?? '')
-    .filter((text) => text !== 'Copy');
+    .map((button) => button.textContent ?? '');
 }
 
 describe('Retirement methodology page', () => {
@@ -151,14 +150,9 @@ describe('Retirement methodology page', () => {
     ]);
   });
 
-  it('copies the formula LaTeX', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', () => {
     render(<RetirementMethodologyPage />);
-    await act(async () => {
-      fireEvent.click(within(card('Present Value Calculation')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith('PV = \\frac{FV}{(1 + r)^t}');
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('a formula with an empty section shows no chip for it', () => {

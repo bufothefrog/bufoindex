@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PaycheckPage, { metadata } from '@/app/(site)/tools/paycheck-allocator/page';
@@ -239,30 +239,13 @@ describe('the artboard example', () => {
     expect(step('In 10 years')).toHaveTextContent('+$424,794');
   });
 
-  it('copies the plan as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', () => {
     render(<PaycheckPage />);
-    await act(async () => {
-      fireEvent.click(within(step('Do this each paycheck')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(
-      [
-        'Each paycheck: $1,027 to place',
-        '401(k) 4% -> 6%: $80 (adds $40 match)',
-        'HSA: $169',
-        'Roth IRA: $196 ($92 -> $288)',
-        '401(k) 6% -> 20.5%: $582',
-        '$0 left',
-      ].join('\n')
-    );
-    expect(within(step('Do this each paycheck')).getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
-  it('opens step 7 with the three levels, every allocation at the advanced level, and Copy', async () => {
+  it('opens step 7 with the three levels and every allocation at the advanced level', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     render(<PaycheckPage />);
     const setup = step('Set it up at work');
     expect(within(setup).queryByRole('group', { name: 'Automation level' })).not.toBeInTheDocument();
@@ -272,8 +255,7 @@ describe('the artboard example', () => {
     expect(setup).toHaveTextContent('Account 2 - Primary Investment/Savings: $1,027');
     await user.click(within(setup).getByRole('button', { name: 'Advanced' }));
     expect(setup).toHaveTextContent('Account 5 - 401k (Roth + Traditional): $582');
-    await user.click(within(setup).getByRole('button', { name: 'Copy' }));
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Advanced Setup \(Multi-Account Split\)\n/));
+    expect(within(setup).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AccountHeading, CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
+import { AccountHeading, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
 import type { PlanAccount } from '@/lib/calculators/portfolio/traceLines';
 import { cn } from '@/lib/utils';
 
@@ -10,21 +10,14 @@ export interface PlanStepProps {
   hasTrades: boolean;
   /** "$3,750 of sales in taxable", or null. */
   taxableSales: string | null;
-  /** The plan as plain text, for Copy. */
-  copyText: string;
   mathLines: readonly MathLine[];
   showMath: boolean;
 }
 
 /** Step 5, the yellow result: the trades per account in the trace's order, with each account's cash left. */
-export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, mathLines, showMath }: PlanStepProps) {
+export default function PlanStep({ accounts, hasTrades, taxableSales, mathLines, showMath }: PlanStepProps) {
   return (
-    <FlowStep
-      number={5}
-      title="Do this"
-      variant="result"
-      right={<CopyPill text={copyText} />}
-    >
+    <FlowStep number={5} title="Do this" variant="result">
       {!hasTrades ? (
         <p className="text-row">Nothing to trade.</p>
       ) : (

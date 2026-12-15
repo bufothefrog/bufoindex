@@ -22,7 +22,6 @@ import {
   planMathLines,
   dollarChange,
   detailOf,
-  planText,
   rate,
   resultLines,
   rowTag,
@@ -140,16 +139,6 @@ describe('the artboard example', () => {
     ]);
     expect(leftText(trace)).toBe('$0 left');
     expect(placedLabel(trace)).toBe('$1,027 a paycheck');
-    expect(planText(lines, trace)).toBe(
-      [
-        'Each paycheck: $1,027 to place',
-        '401(k) 4% -> 6%: $80 (adds $40 match)',
-        'HSA: $169',
-        'Roth IRA: $196 ($92 -> $288)',
-        '401(k) 6% -> 20.5%: $582',
-        '$0 left',
-      ].join('\n')
-    );
     const math = texts(planMathLines(lines, trace));
     expect(math[0]).toBe('# 401(k)  4% -> 6%  $80');
     expect(math[math.length - 1]).toBe('# $0 left');
@@ -264,7 +253,6 @@ describe('other situations', () => {
     expect(text(last)).toBe('$2,550 - $2,769.23 - $138.46 = -$357.69 ($0 to place)');
     expect(typeof last !== 'string' && 'tone' in last && last.tone).toBe('warning');
     expect(resultLines(result)).toEqual([]);
-    expect(planText([], trace)).toBe('Nothing to place this paycheck.');
     expect(texts(orderRows(result)[0].lines)).toEqual([
       'not reached: no money left to place',
       'Missed Employer Match $1,040 a year',
@@ -451,7 +439,6 @@ describe('plain ASCII everywhere', () => {
         orderMathLines(rows),
         lines,
         planMathLines(lines, trace),
-        planText(lines, trace),
         leftText(trace),
         placedLabel(trace),
         tenYearRows(trace),

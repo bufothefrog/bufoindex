@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -24,7 +24,6 @@ import {
   needHaveBars,
   planWireLabel,
   resultLines,
-  resultText,
   retirementLines,
   saveMoreOptions,
   todayLines,
@@ -335,15 +334,9 @@ describe('the drawing example', () => {
     expect(screen.getByText('$42,164 over')).toBeInTheDocument();
   });
 
-  it('copies the result as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', async () => {
     await renderPage();
-    await act(async () => {
-      fireEvent.click(within(step('Does it last')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(resultText(trace(), 'today'));
-    expect(writeText.mock.calls[0][0]).toMatch(/^Does it last to 90\? 998 of 1,000 runs still have money at 90 \(99\.8%\)\n/);
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('save more or less: a chip per rerun with its share, the picked one shown, the plan again on a second tap', async () => {
@@ -626,7 +619,6 @@ describe('the result step alone', () => {
           title="Does it last to 90?"
           headline={{ count: '998 of 1,000', caption: 'runs still have money at 90', percent: '99.8%' }}
           scenarios={[]}
-          copyText=""
           mathLines={[]}
           showMath={false}
           updating={false}

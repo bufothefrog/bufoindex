@@ -25,7 +25,6 @@ import {
   planWireLabel,
   resultHeadline,
   resultLines,
-  resultText,
   retirementLines,
   saveMoreOptions,
   scenarioRows,
@@ -119,7 +118,6 @@ export default function RetirementPlanner() {
       scenarios,
       resultPeek: result,
       resultMath: [...result, ...scenarios.flatMap((row) => [{ heading: row.label }, ...row.lines])] as MathLine[],
-      copyText: resultText(trace, mode),
       points: chartPoints(trace, mode),
       keyPoints: keyPoints(trace, mode),
       chartLabel: chartLabel(trace, mode),
@@ -235,7 +233,6 @@ export default function RetirementPlanner() {
                     title={view.titles.result}
                     headline={view.headline}
                     scenarios={view.scenarios}
-                    copyText={view.copyText}
                     mathLines={showMath ? view.resultMath : view.resultPeek}
                     showMath={showMath}
                     updating={pending}

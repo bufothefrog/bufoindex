@@ -399,18 +399,6 @@ export function resultLines(trace: LeverageTrace, mode: DollarDisplayMode): Trac
   return lines;
 }
 
-/** The result as plain text, for Copy. */
-export function resultText(trace: LeverageTrace, mode: DollarDisplayMode): string {
-  const head = resultHeadline(trace);
-  const dollarsName = mode === 'today' ? "today's dollars" : 'future dollars';
-  return [
-    `${titles(trace).result}: ${head.count} ${head.caption} (${head.percent})`,
-    `${TYPICAL_HEADING}, ${dollarsName}:`,
-    ...typicalRows(trace, mode).map((row) => `${row.label}: ${row.value}`),
-    gapLabel(trace, mode),
-  ].join('\n');
-}
-
 // ---------------------------------------------------------------------------
 // Step 4: Good and bad markets
 // ---------------------------------------------------------------------------

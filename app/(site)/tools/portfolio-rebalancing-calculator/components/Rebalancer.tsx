@@ -65,7 +65,6 @@ import {
   money,
   planAccounts,
   planMathLines,
-  planText,
   taxTag,
   taxableSalesText,
 } from '@/lib/calculators/portfolio/traceLines';
@@ -255,7 +254,6 @@ export default function Rebalancer() {
       after,
       taxable,
       trades: hasTrades(results),
-      copyText: planText(plan, results),
       invested: investedLabel(results),
       drift: driftLabel(results),
       heldMath: group
@@ -341,7 +339,6 @@ export default function Rebalancer() {
                 accounts={view.plan}
                 hasTrades={view.trades}
                 taxableSales={view.taxable}
-                copyText={view.copyText}
                 mathLines={view.planMath}
                 showMath={showMath}
               />

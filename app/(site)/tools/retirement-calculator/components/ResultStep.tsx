@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
 import type { ResultHeadline, ScenarioRow } from '@/lib/calculators/retirement/traceLines';
 import type { StageProps } from './GoalStep';
 
@@ -8,8 +8,6 @@ export interface ResultStepProps extends StageProps {
   title: string;
   headline: ResultHeadline;
   scenarios: readonly ScenarioRow[];
-  /** The result as plain text, for Copy. */
-  copyText: string;
   mathLines: readonly MathLine[];
   showMath: boolean;
   /** A newer run is on its way; the figures shown are the last ones. */
@@ -17,13 +15,10 @@ export interface ResultStepProps extends StageProps {
 }
 
 /** Stage 5, the yellow result: how many runs still have money at the end, then one row per alternative. */
-export default function ResultStep({ title, headline, scenarios, copyText, mathLines, showMath, updating, ...stage }: ResultStepProps) {
+export default function ResultStep({ title, headline, scenarios, mathLines, showMath, updating, ...stage }: ResultStepProps) {
   const right = (
-    <span className="flex items-center gap-2.5">
-      <span role="status" className="font-mono text-chip text-highlight-foreground/80">
-        {updating && <UpdatingDots />}
-      </span>
-      <CopyPill text={copyText} />
+    <span role="status" className="font-mono text-chip text-highlight-foreground/80">
+      {updating && <UpdatingDots />}
     </span>
   );
   return (

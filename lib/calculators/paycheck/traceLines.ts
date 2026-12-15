@@ -568,16 +568,6 @@ export function planMathLines(lines: readonly ResultLine[], trace: PaycheckTrace
   return [...lines.flatMap((line) => [{ heading: lineHeading(line) }, ...line.lines]), { heading: leftText(trace) }];
 }
 
-/** The plan as plain text, for Copy. */
-export function planText(lines: readonly ResultLine[], trace: PaycheckTrace): string {
-  if (lines.length === 0) return 'Nothing to place this paycheck.';
-  const rows = lines.map((line) => {
-    const head = line.change ? `${line.title} ${line.change}` : line.title;
-    return `${head}: ${line.amount}${line.detail ? ` (${line.detail})` : ''}`;
-  });
-  return [`Each paycheck: ${dollars(trace.toPlace)} to place`, ...rows, leftText(trace)].join('\n');
-}
-
 // ---------------------------------------------------------------------------
 // Step 6: In 10 years
 // ---------------------------------------------------------------------------

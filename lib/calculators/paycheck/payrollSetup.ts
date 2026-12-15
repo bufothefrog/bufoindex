@@ -82,21 +82,3 @@ export function payrollSetup(tier: AutomationTier, result: AllocationResult, pro
       };
   }
 }
-
-/** One setup line as text: an item starts with `bullet` and a space, a gap is ''. */
-export function setupLineText(setupLine: SetupLine, bullet = '-'): string {
-  switch (setupLine.kind) {
-    case 'gap':
-      return '';
-    case 'item':
-      return `${bullet} ${setupLine.text}`;
-    default:
-      return setupLine.text;
-  }
-}
-
-/** The instructions as plain text, for Copy: title, description, then the setup lines. */
-export function setupText(instructions: SetupInstructions, bullet = '-'): string {
-  const lines = instructions.setup.map((l) => setupLineText(l, bullet));
-  return `${instructions.title}\n\n${instructions.description}\n\n${lines.join('\n')}`;
-}

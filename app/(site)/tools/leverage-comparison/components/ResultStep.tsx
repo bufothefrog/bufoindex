@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
 import type { ResultHeadline, TypicalRow } from '@/lib/calculators/leverage/traceLines';
 
 export interface ResultStepProps {
@@ -9,8 +9,6 @@ export interface ResultStepProps {
   /** "Typical ending balance". */
   typicalHeading: string;
   typical: readonly TypicalRow[];
-  /** The result as plain text, for Copy. */
-  copyText: string;
   mathLines: readonly MathLine[];
   showMath: boolean;
   /** A newer run is on its way; the figures shown are the last ones. */
@@ -20,13 +18,10 @@ export interface ResultStepProps {
 const HAIRLINE = 'border-t border-highlight-foreground/20';
 
 /** Step 3, the yellow result: in how many markets the leveraged fund ends behind, then the two typical ending balances. */
-export default function ResultStep({ title, headline, typicalHeading, typical, copyText, mathLines, showMath, updating }: ResultStepProps) {
+export default function ResultStep({ title, headline, typicalHeading, typical, mathLines, showMath, updating }: ResultStepProps) {
   const right = (
-    <span className="flex items-center gap-2.5">
-      <span role="status" className="font-mono text-chip text-highlight-foreground/80">
-        {updating && <UpdatingDots />}
-      </span>
-      <CopyPill text={copyText} />
+    <span role="status" className="font-mono text-chip text-highlight-foreground/80">
+      {updating && <UpdatingDots />}
     </span>
   );
   return (

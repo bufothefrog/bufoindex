@@ -7,7 +7,7 @@ export interface FlowStepProps {
   /** The number in the badge. */
   number: number | string;
   title: React.ReactNode;
-  /** Right side of the header, e.g. an Edit or Copy link; it wraps under the title when the two do not fit. */
+  /** Right side of the header, e.g. an Edit link; it wraps under the title when the two do not fit. */
   right?: React.ReactNode;
   /** result fills the step yellow with ink text in both themes. */
   variant?: FlowStepVariant;

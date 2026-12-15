@@ -256,28 +256,11 @@ describe('the artboard example', () => {
     ]);
   });
 
-  it('copies the plan as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', () => {
     render(<RebalancerPage />);
-    await act(async () => {
-      fireEvent.click(within(step('Do this')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Roth IRA \(tax-free\)\nSELL VTI x10  \+\$3,750\n/));
-    expect(within(step('Do this')).getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
-  it('says so when copying fails', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
-    });
-    render(<RebalancerPage />);
-    await act(async () => {
-      fireEvent.click(within(step('Do this')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(within(step('Do this')).getByRole('button', { name: 'Copy failed' })).toBeInTheDocument();
-  });
 });
 
 describe('settings, targets and new cash', () => {

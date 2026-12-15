@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -29,7 +29,6 @@ import {
   paidInLabel,
   resultHeadline,
   resultLines,
-  resultText,
   timingBehindRow,
   timingLines,
   timingRows,
@@ -325,15 +324,9 @@ describe('the drawing example', () => {
     expect(screen.getByText('2x typical: $145,679 more, +18.8%')).toBeInTheDocument();
   });
 
-  it('copies the result as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', async () => {
     await renderPage();
-    await act(async () => {
-      fireEvent.click(within(step('After 40 years')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(resultText(trace(), 'today'));
-    expect(writeText.mock.calls[0][0]).toMatch(/^After 40 years: 202 of 500 markets where 2x ends behind the index fund \(40%\)\n/);
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('marks a re-run as updating and keeps the last results on screen', async () => {

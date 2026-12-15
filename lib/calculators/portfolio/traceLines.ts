@@ -387,20 +387,6 @@ export function planMathLines(result: RebalanceResultV2, accounts: readonly Plan
   return lines;
 }
 
-/** The plan as plain text, for the Copy button. */
-export function planText(accounts: readonly PlanAccount[], result: RebalanceResultV2): string {
-  if (!hasTrades(result)) return 'Nothing to trade.';
-  const lines: string[] = [];
-  for (const account of accounts) {
-    lines.push(`${account.name} (${account.tag})`);
-    for (const trade of account.trades) lines.push(`${trade.action.toUpperCase()} ${trade.ticker} x${trade.shares}  ${trade.amount}`);
-    lines.push(`${account.cashLeft} left`);
-  }
-  const taxable = taxableSalesText(result);
-  if (taxable) lines.push(taxable);
-  return lines.join('\n');
-}
-
 /** The wire under step 5: "$14,710 invested, $90 cash". */
 export function investedLabel(result: RebalanceResultV2): string {
   const invested = result.trace.after.reduce((sum, g) => sum + g.investedTotal, 0);

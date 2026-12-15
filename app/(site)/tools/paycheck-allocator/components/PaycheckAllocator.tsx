@@ -18,7 +18,6 @@ import {
   payLines,
   placedLabel,
   planMathLines,
-  planText,
   resultLines,
   spendingLines,
   takeHomeLabel,
@@ -90,7 +89,6 @@ export default function PaycheckAllocator() {
       orderMath: orderMathLines(rows) as MathLine[],
       lines,
       left: leftText(trace),
-      copyText: planText(lines, trace),
       planMath: planMathLines(lines, trace) as MathLine[],
       placed: placedLabel(trace),
       tenYear: tenYearRows(trace, display),
@@ -131,7 +129,7 @@ export default function PaycheckAllocator() {
               <FlowWire />
               <OrderStep rows={view.rows} mathLines={view.orderMath} showMath={showMath} />
               <FlowWire />
-              <PlanStep lines={view.lines} left={view.left} copyText={view.copyText} mathLines={view.planMath} showMath={showMath} />
+              <PlanStep lines={view.lines} left={view.left} mathLines={view.planMath} showMath={showMath} />
               {view.lines.length > 0 && (
                 <>
                   <FlowWire label={view.placed} />

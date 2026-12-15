@@ -7,7 +7,6 @@ import {
   Bar,
   Chip,
   ChipLink,
-  CopyPill,
   Flow,
   FlowAdd,
   FlowNext,
@@ -141,7 +140,7 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
             <MathPanel open={showMath} lines={SHORTFALL_MATH} />
           </FlowStep>
           <FlowWire />
-          <FlowStep number={5} title="Buy this" variant="result" right={<Pill>Copy</Pill>}>
+          <FlowStep number={5} title="Buy this" variant="result">
             <div className="flex flex-wrap items-end gap-x-7 gap-y-3">
               <div>
                 <div className="flex items-center font-mono text-result-sm font-semibold tracking-tight sm:text-result">
@@ -383,10 +382,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             <ChipLink href="#main-content">Intermediate 4</ChipLink>
           </div>
         </DemoEntry>
-        <DemoEntry name="Pill and CopyPill" description={<>The step header&apos;s small button; <Code>CopyPill</Code> copies its <Code>text</Code> and says Copied for two seconds.</>}>
+        <DemoEntry name="Pill and PillLink" description="The step header's small button, and the same look as a link.">
           <div className="flex flex-wrap gap-2">
             <Pill>Open</Pill>
-            <CopyPill text="401(k) 4% -> 6%: $80" />
             <PillLink href="/tools/retirement-calculator/methodology">Open</PillLink>
           </div>
         </DemoEntry>

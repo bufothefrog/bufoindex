@@ -6,17 +6,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { calculateOptimalAllocation } from '@/lib/calculations/core';
-import {
-  AUTOMATION_TIERS,
-  payrollSetup,
-  setupLineText,
-  setupText,
-} from '@/lib/calculators/paycheck/payrollSetup';
+import { AUTOMATION_TIERS, payrollSetup, type SetupLine } from '@/lib/calculators/paycheck/payrollSetup';
 import { EXAMPLE } from '../../calculations/fixtures/paycheckCases';
 
 const result = calculateOptimalAllocation(EXAMPLE);
+const lineText = (l: SetupLine) => (l.kind === 'gap' ? '' : l.kind === 'item' ? `- ${l.text}` : l.text);
 const lines = (tier: 'basic' | 'intermediate' | 'advanced', r = result) =>
-  payrollSetup(tier, r, EXAMPLE).setup.map((l) => setupLineText(l));
+  payrollSetup(tier, r, EXAMPLE).setup.map(lineText);
 
 describe('payrollSetup', () => {
   it('lists the three levels', () => {
@@ -67,18 +63,5 @@ describe('payrollSetup', () => {
     const withLeftover = { ...result, remainingAmount: 100 };
     expect(lines('basic', withLeftover)).toContain('- Investment account: $100 bi-weekly');
     expect(lines('advanced', withLeftover)).toContain('Account 6 - Investment: $100');
-  });
-
-  it('copies as plain text with the chosen bullet', () => {
-    const text = setupText(payrollSetup('intermediate', result, EXAMPLE));
-    expect(text.split('\n').slice(0, 5)).toEqual([
-      'Intermediate Setup (2-Account Split)',
-      '',
-      'Split between checking and one investment account',
-      '',
-      'Account 1 - Checking: $1,523',
-    ]);
-    expect(text).toMatch(/^[\x20-\x7e\n]*$/);
-    expect(setupText(payrollSetup('intermediate', result, EXAMPLE), '*')).toContain('* Roth IRA: $196');
   });
 });

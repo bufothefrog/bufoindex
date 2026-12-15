@@ -51,7 +51,7 @@ components/
   flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, FlowNext and
                          #   FlowAdd (a guided flow's Next and "+ name"), SliderRow,
                          #   MoneySliderRow, MathPanel, ShowMathToggle, InfoPeek,
-                         #   SettingChips, and parts.tsx (Chip, ChipLink, Pill, PillLink, CopyPill,
+                         #   SettingChips, and parts.tsx (Chip, ChipLink, Pill, PillLink,
                          #   Row, AccountHeading, FIELD, TextButton, AddLink, Bar) (props only)
   calculators/shared/    # useCalculatorBootstrap (hydrate, strip query and hash, first run),
                          #   useCalculatorValues (profile, Get, write-through) and useGuide
@@ -106,7 +106,7 @@ The `/demo` page (titled Components) is the public visual catalog of every reusa
 Component hierarchy - use the highest level that fits, with `components/ui/` as the canonical base layer:
 
 1. **Primitives** - `@/components/ui/*` (see layout tree above for the inventory): `Button` (`buttonVariants` for a link drawn as a button), `Input`, `NumberInput`, `TickerCombobox`, `FieldMessages`.
-2. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep` (with `appear` and `focusOnMount` for a stage just revealed), `FlowWire`, `FlowNext` and `FlowAdd` (a guided flow's Next and "+ name"), `SliderRow` and `MoneySliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `SettingChips`, and the small controls (`Chip`, `ChipLink`, `Pill`, `PillLink`, `CopyPill`, `Row`, `AccountHeading`, `TextButton`, `AddLink`, `Bar`). They take what to show as props and compute nothing.
+2. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep` (with `appear` and `focusOnMount` for a stage just revealed), `FlowWire`, `FlowNext` and `FlowAdd` (a guided flow's Next and "+ name"), `SliderRow` and `MoneySliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `SettingChips`, and the small controls (`Chip`, `ChipLink`, `Pill`, `PillLink`, `Row`, `AccountHeading`, `TextButton`, `AddLink`, `Bar`). They take what to show as props and compute nothing.
 3. **Fields** - `@/components/fields/FlowFields`: a profile field with a FieldSpec renders through it (choice chips, a toggle chip, a percent or money slider row, a select); don't hand-build an input a spec can describe.
 4. **Specialized inputs** - `@/components/shared/inputs/SelectInput`.
 5. **Charts** - plain SVG with the shared `KeyPointChart` (`@/components/ui/charts`: one line or several, numbered key points, ticks from `lib/chart-scale.ts`); there is no charting library. Charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.

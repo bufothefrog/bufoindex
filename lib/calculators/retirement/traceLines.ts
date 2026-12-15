@@ -546,17 +546,6 @@ export function resultLines(trace: RetirementTrace, mode: DollarDisplayMode): Tr
   return [...lines, ...afterTaxLines(trace, mode)];
 }
 
-/** The result as plain text, for Copy. */
-export function resultText(trace: RetirementTrace, mode: DollarDisplayMode): string {
-  const head = resultHeadline(trace);
-  const rows = scenarioRows(trace, mode).map((row) => `${row.label}: ${row.percent}`);
-  return [
-    `${titles(trace).result} ${head.count} ${head.caption} (${head.percent})`,
-    planWireLabel(trace, mode),
-    ...(rows.length > 0 ? ['What if:', ...rows] : []),
-  ].join('\n');
-}
-
 // ---------------------------------------------------------------------------
 // Step 6: Year by year
 // ---------------------------------------------------------------------------

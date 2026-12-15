@@ -27,7 +27,6 @@ import {
   rate,
   resultHeadline,
   resultLines,
-  resultText,
   retirementLines,
   saveMoreOptions,
   scenarioLabel,
@@ -172,15 +171,6 @@ describe('the drawing example, today\'s dollars', () => {
       "41,000 / 12 x (1 - 6.68%) = 3,188 a month after tax, today's dollars",
       'the tax rate is the 2026 federal tax on that income, over the income',
     ]);
-    expect(resultText(T, 'today')).toBe(
-      [
-        'Does it last to 90? 998 of 1,000 runs still have money at 90 (99.8%)',
-        '$3,188 a month for 25 years',
-        'What if:',
-        'Retire at 58, save $500 more: 88.3%',
-        'Spend $2,888 a month: 99.9%',
-      ].join('\n')
-    );
   });
 
   it('no scenario label names a judgment', () => {
@@ -368,9 +358,6 @@ describe('other plans', () => {
       '## 64 to 65, last year, 6.52% return',
     ]);
     expect(texts(yearLines(t, 'today'))).toHaveLength(7);
-    expect(resultText({ ...t, scenarios: t.scenarios.slice(0, 1) }, 'today')).toBe(
-      'Does it last to 65? 1,000 of 1,000 runs still have money at 65 (100%)\n$3,188 a month for 0 years'
-    );
   });
 
   it('a one-year span reads "1 year"; a scenario that changes nothing names its retirement age', () => {

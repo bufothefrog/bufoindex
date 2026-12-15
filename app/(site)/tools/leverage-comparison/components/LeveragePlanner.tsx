@@ -26,7 +26,6 @@ import {
   paidInLabel,
   resultHeadline,
   resultLines,
-  resultText,
   tableHeads,
   timingBehindRow,
   timingLines,
@@ -92,7 +91,6 @@ export default function LeveragePlanner() {
       typical: typicalRows(trace, mode),
       gap: gapLabel(trace, mode),
       resultMath: resultLines(trace, mode) as MathLine[],
-      copyText: resultText(trace, mode),
       heads: tableHeads(trace),
       marketRows: marketRows(trace, mode),
       monthsBehind: monthsBehindRow(trace),
@@ -143,7 +141,6 @@ export default function LeveragePlanner() {
                 headline={view.headline}
                 typicalHeading={TYPICAL_HEADING}
                 typical={view.typical}
-                copyText={view.copyText}
                 mathLines={view.resultMath}
                 showMath={showMath}
                 updating={pending}
