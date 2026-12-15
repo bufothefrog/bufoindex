@@ -3,20 +3,13 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { CalculatorId } from '@/lib/calculators/types';
+import { SITE_NAV } from '@/components/site/siteNav';
 import { calculatorHref } from '@/lib/calculators/registry';
 import { cn } from '@/lib/utils';
 
 export type SiteHeaderProps = {
   className?: string;
 };
-
-const NAV: ReadonlyArray<{ id: CalculatorId; label: string }> = [
-  { id: 'paycheck', label: 'Paycheck' },
-  { id: 'portfolio', label: 'Rebalance' },
-  { id: 'leverage', label: 'Leverage' },
-  { id: 'retirement', label: 'Retirement' },
-];
 
 /** "page" on the link's own route, "true" below it (the retirement methodology). */
 function currentFor(pathname: string, href: string): 'page' | 'true' | undefined {
@@ -54,7 +47,7 @@ export default function SiteHeader({ className }: SiteHeaderProps) {
       </Link>
       <nav aria-label="Calculators">
         <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-row min-[380px]:gap-x-4.5">
-          {NAV.map(({ id, label }) => {
+          {SITE_NAV.map(({ id, label }) => {
             const href = calculatorHref(id);
             return (
               <li key={id}>
