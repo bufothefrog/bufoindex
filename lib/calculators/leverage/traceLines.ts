@@ -147,10 +147,16 @@ export interface LeverageTitles {
   method: string;
 }
 
+/** The page title for a ratio; the page shows it from the profile before the first run, so it takes the ratio alone. */
+export function pageTitle(leverageRatio: number): string {
+  const L = `${dec(leverageRatio)}x`;
+  return leverageRatio === 1 ? `What does a ${L} fund's fee cost?` : `Is a ${L} fund worth it?`;
+}
+
 export function titles(trace: LeverageTrace): LeverageTitles {
   const L = multipleText(trace);
   return {
-    page: trace.leverageRatio === 1 ? `What does a ${L} fund's fee cost?` : `Is a ${L} fund worth it?`,
+    page: pageTitle(trace.leverageRatio),
     inputs: 'What goes in',
     fund: `The ${L} fund`,
     result: `After ${horizonText(trace)}`,
@@ -403,6 +409,11 @@ export function resultText(trace: LeverageTrace, mode: DollarDisplayMode): strin
 // ---------------------------------------------------------------------------
 // Step 4: Good and bad markets
 // ---------------------------------------------------------------------------
+
+/** The two column heads of the Index | 2x tables (steps 4 and 6). */
+export function tableHeads(trace: LeverageTrace): { index: string; leveraged: string } {
+  return { index: 'Index', leveraged: multipleText(trace) };
+}
 
 export interface MarketRow {
   id: 'p10' | 'p50' | 'p90' | 'drawdown';

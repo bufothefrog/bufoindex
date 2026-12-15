@@ -28,6 +28,7 @@ import {
   monthlyRate,
   monthsBehindRow,
   multipleText,
+  pageTitle,
   num,
   paidInLabel,
   recoveryLines,
@@ -38,6 +39,7 @@ import {
   timingBehindRow,
   timingLines,
   timingRows,
+  tableHeads,
   titles,
   typicalRows,
   TYPICAL_HEADING,
@@ -304,6 +306,21 @@ describe('the drawing example, future dollars', () => {
     expect(chartLabel(t, 'nominal')).toContain('Balance by year in future dollars');
     expect(chartPoints(t, 'nominal')[40].leveragedMedian).toBe(t.end.leveragedMedian);
     expect(keyPoints(t, 'nominal')[2].label).toBe('2x in a bad market, $530,895');
+  });
+});
+
+describe('page title and table heads', () => {
+  it('names the ratio, before any run and from the trace alike', () => {
+    expect(pageTitle(2)).toBe('Is a 2x fund worth it?');
+    expect(pageTitle(3)).toBe('Is a 3x fund worth it?');
+    expect(pageTitle(1)).toBe("What does a 1x fund's fee cost?");
+    expect(pageTitle(2.5)).toBe('Is a 2.5x fund worth it?');
+    expect(pageTitle(t.leverageRatio)).toBe(titles(t).page);
+  });
+
+  it('heads the Index | 2x tables', () => {
+    expect(tableHeads(t)).toEqual({ index: 'Index', leveraged: '2x' });
+    expect(tableHeads(traceOf(LEVERAGE_CASES.leverage1point5))).toEqual({ index: 'Index', leveraged: '1.5x' });
   });
 });
 
