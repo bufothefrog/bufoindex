@@ -23,7 +23,7 @@ export interface CalculatorEntry extends CalculatorMeta {
 }
 
 /** Every calculator, in site order (the order of the /tools index and the sitemap). */
-export const CALCULATOR_IDS: readonly CalculatorId[] = ['paycheck', 'retirement', 'portfolio', 'leverage'];
+export const CALCULATOR_IDS: readonly CalculatorId[] = ['paycheck', 'portfolio', 'leverage', 'retirement'];
 
 export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
   paycheck: {
@@ -43,25 +43,6 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
       summary:
         'Bracket-aware monthly allocation across fixed costs, tax-advantaged accounts, and flexible spending, ordered by after-tax return.',
       action: 'Allocate a Paycheck',
-    },
-  },
-  retirement: {
-    id: 'retirement',
-    title: 'Retirement Planning Calculator',
-    shortTitle: 'Retirement Calculator',
-    path: '/tools/retirement-calculator',
-    description:
-      'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
-    metaDescription:
-      'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
-    disclaimer: [DISCLAIMER.base, DISCLAIMER.simulated, DISCLAIMER.advice],
-    liveResultsLabel: 'Retirement projection results',
-    dollarDisplay: 'inflation-input',
-    card: {
-      title: 'Retirement Calculator',
-      summary:
-        'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
-      action: 'Plan Retirement',
     },
   },
   portfolio: {
@@ -100,6 +81,25 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
       summary:
         'Cash-flow dollar-cost averaging into a 2x fund versus a plain index fund, with start-of-year contributions side by side and the drawdowns shown.',
       action: 'Compare Strategies',
+    },
+  },
+  retirement: {
+    id: 'retirement',
+    title: 'Retirement Planning Calculator',
+    shortTitle: 'Retirement Calculator',
+    path: '/tools/retirement-calculator',
+    description:
+      'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
+    metaDescription:
+      'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
+    disclaimer: [DISCLAIMER.base, DISCLAIMER.simulated, DISCLAIMER.advice],
+    liveResultsLabel: 'Retirement projection results',
+    dollarDisplay: 'inflation-input',
+    card: {
+      title: 'Retirement Calculator',
+      summary:
+        'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
+      action: 'Plan Retirement',
     },
   },
 };

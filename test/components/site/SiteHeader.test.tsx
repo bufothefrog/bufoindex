@@ -16,9 +16,9 @@ vi.mock('next/navigation', () => ({
 
 const NAV = [
   ['Paycheck', '/tools/paycheck-allocator'],
-  ['Retirement', '/tools/retirement-calculator'],
   ['Rebalance', '/tools/portfolio-rebalancing-calculator'],
   ['Leverage', '/tools/leverage-comparison'],
+  ['Retirement', '/tools/retirement-calculator'],
 ] as const;
 
 beforeEach(() => {

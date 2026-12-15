@@ -104,7 +104,7 @@ describe('calculator registry', () => {
   });
 
   it('lists every calculator once, in site order, keyed by its own id', () => {
-    expect(CALCULATOR_IDS).toEqual(['paycheck', 'retirement', 'portfolio', 'leverage']);
+    expect(CALCULATOR_IDS).toEqual(['paycheck', 'portfolio', 'leverage', 'retirement']);
     expect(Object.keys(CALCULATORS)).toEqual([...CALCULATOR_IDS]);
     for (const id of CALCULATOR_IDS) {
       expect(CALCULATORS[id].id).toBe(id);
@@ -132,15 +132,15 @@ describe('calculator registry', () => {
   it('keeps the names the site shows today', () => {
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].shortTitle)).toEqual([
       'Paycheck Allocator',
-      'Retirement Calculator',
       'Portfolio Rebalancer',
       'Leverage Comparison',
+      'Retirement Calculator',
     ]);
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].card.title)).toEqual([
       'Paycheck Allocator',
-      'Retirement Calculator',
       'Portfolio Rebalancing',
       'Leverage Comparison',
+      'Retirement Calculator',
     ]);
   });
 
@@ -153,10 +153,10 @@ describe('calculator registry', () => {
   it("pairs the today's-dollars display with the calculators that offer it", () => {
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].dollarDisplay)).toEqual([
       'fixed',
-      'inflation-input',
       'none',
       // The leverage engine has no inflation input: its balances use the fixed 3%.
       'fixed',
+      'inflation-input',
     ]);
   });
 });

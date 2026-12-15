@@ -13,9 +13,9 @@ export type SiteHeaderProps = {
 
 const NAV: ReadonlyArray<{ id: CalculatorId; label: string }> = [
   { id: 'paycheck', label: 'Paycheck' },
-  { id: 'retirement', label: 'Retirement' },
   { id: 'portfolio', label: 'Rebalance' },
   { id: 'leverage', label: 'Leverage' },
+  { id: 'retirement', label: 'Retirement' },
 ];
 
 /** "page" on the link's own route, "true" below it (the retirement methodology). */

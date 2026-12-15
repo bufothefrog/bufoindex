@@ -19,9 +19,9 @@ vi.mock('next/navigation', () => ({
 
 const CALCULATORS = [
   ['Paycheck Allocator', '/tools/paycheck-allocator'],
-  ['Retirement Calculator', '/tools/retirement-calculator'],
   ['Portfolio Rebalancer', '/tools/portfolio-rebalancing-calculator'],
   ['Leverage Comparison', '/tools/leverage-comparison'],
+  ['Retirement Calculator', '/tools/retirement-calculator'],
 ] as const;
 
 beforeEach(() => {

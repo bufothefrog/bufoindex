@@ -1,12 +1,8 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { CALCULATORS } from '@/lib/calculators/registry';
-import type { CalculatorId } from '@/lib/calculators/types';
+import { CALCULATOR_IDS, CALCULATORS } from '@/lib/calculators/registry';
 import LegacyShell from '@/app/(legacy)/LegacyShell';
-
-/** The calculators this page links to. */
-const NOT_FOUND_CALCULATORS: readonly CalculatorId[] = ['paycheck', 'retirement', 'portfolio'];
 
 export default function NotFound() {
   // A root not-found renders under the root layout only, so it brings its own chrome.
@@ -28,7 +24,7 @@ export default function NotFound() {
                     Home
                   </Link>
                 </li>
-                {NOT_FOUND_CALCULATORS.map((id) => (
+                {CALCULATOR_IDS.map((id) => (
                   <li key={id}>
                     <Link
                       href={CALCULATORS[id].path as Route}
