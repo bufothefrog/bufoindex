@@ -91,7 +91,8 @@ function PathTooltip({ active, payload, leverageLabel, suffix, indexColor, lever
 
 /**
  * Median balance paths with 10th to 90th percentile bands for the index fund
- * and the leveraged fund. Rendered inside a ChartFrame, which sizes it.
+ * and the leveraged fund: the old leverage page's chart, kept as the /demo
+ * gallery's one Recharts sample now that no page draws it. Rendered inside a ChartFrame, which sizes it.
  * Balances follow the shared dollar display mode at the fixed inflation
  * assumption (the engine has no inflation input); the caller's caption
  * names the basis.

@@ -1,8 +1,8 @@
 import { calculatorMetadata } from '@/lib/calculators/registry';
-import { LeverageComparison } from './components/LeverageComparison';
+import LeveragePlanner from './components/LeveragePlanner';
 
 export const metadata = calculatorMetadata('leverage');
 
 export default function LeverageComparisonPage() {
-  return <LeverageComparison />;
+  return <LeveragePlanner />;
 }

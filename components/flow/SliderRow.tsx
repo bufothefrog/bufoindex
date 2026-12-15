@@ -24,6 +24,8 @@ export interface SliderRowProps {
   disabled?: boolean;
   /** A small control after the typed value (a Remove button); the row gains a fourth column for it. */
   action?: React.ReactNode;
+  /** A small tag under the label (an "auto" tag), kept out of the slider's width. */
+  labelTag?: React.ReactNode;
   /** wide gives the label 90px on a phone (5rem by default), so labels such as "Bills a month" stay on one line. */
   labelWidth?: 'default' | 'wide';
   className?: string;
@@ -57,6 +59,7 @@ export function SliderRow({
   invalid = false,
   disabled = false,
   action,
+  labelTag,
   labelWidth = 'default',
   className,
 }: SliderRowProps) {
@@ -97,9 +100,18 @@ export function SliderRow({
           disabled && 'opacity-50'
         )}
       >
-        <label id={labelId} htmlFor={inputId} className={cn('min-w-0 text-row', isInvalid && 'text-negative')}>
-          {label}
-        </label>
+        {labelTag ? (
+          <div className="min-w-0">
+            <label id={labelId} htmlFor={inputId} className={cn('block text-row', isInvalid && 'text-negative')}>
+              {label}
+            </label>
+            {labelTag}
+          </div>
+        ) : (
+          <label id={labelId} htmlFor={inputId} className={cn('min-w-0 text-row', isInvalid && 'text-negative')}>
+            {label}
+          </label>
+        )}
         <Slider
           value={[Math.min(value, max)]}
           onValueChange={([next]: number[]) => commitNumber(next)}
