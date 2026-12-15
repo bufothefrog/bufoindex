@@ -11,6 +11,7 @@ import {
   calculateProjectedBalance,
   calculateRetirementAnalysis,
   runMonteCarloSimulation,
+  SAVE_MORE_STEPS,
   type RetirementResults,
 } from '@/lib/calculations/retirement';
 import { EXAMPLE, RETIREMENT_CASES } from './fixtures/retirementCases';
@@ -220,6 +221,54 @@ describe('each status generates its own kinds', () => {
     expect(goal.monthlySavings).toBe(900 + 1475);
     expect(goal.minimumSavingsNeeded).toBeGreaterThan(2374.5);
     expect(goal.minimumSavingsNeeded).toBeLessThan(2375.5);
+  });
+});
+
+describe('save more or less: the plan rerun with each change to the monthly saving', () => {
+  it('the drawing example: six reruns, the need unchanged, 1 to 1,000 runs', () => {
+    const { trace } = results.example;
+    expect(SAVE_MORE_STEPS).toEqual([-1000, -500, 100, 200, 500, 1000]);
+    expect(trace.saveMore.map((s) => [s.delta, s.monthlySavings, s.monteCarlo.successes])).toEqual([
+      [-1000, 220, 1],
+      [-500, 720, 818],
+      [100, 1320, 999],
+      [200, 1420, 999],
+      [500, 1720, 1000],
+      [1000, 2220, 1000],
+    ]);
+    const more = trace.saveMore[4];
+    // Each rerun is the engine's own projection and seeded batch for that saving.
+    expect(more.projectedBalance).toBe(calculateProjectedBalance({ ...EXAMPLE, monthlySavings: 1720 }));
+    expect(more.projectedBalance).toBeCloseTo(4067574.6309, 3);
+    expect(more.monteCarlo.successProbability).toBe(runMonteCarloSimulation({ ...EXAMPLE, monthlySavings: 1720 }, 1000));
+    expect(more.balanceGap).toBeCloseTo(4067574.6309 - 2884209.0157, 3);
+    // The glide path's returns are the plan's.
+    expect(more.projection).toEqual({ ...trace.projection, projectedBalance: more.projectedBalance });
+  });
+
+  it('custom returns: the two-part projection, at $800 - $500 = $300 a month', () => {
+    const { trace } = results.fallingCustom;
+    const less = trace.saveMore[0];
+    expect(trace.saveMore.map((s) => s.delta)).toEqual([-500, 100, 200, 500, 1000]);
+    expect(less).toMatchObject({ delta: -500, monthlySavings: 300, schedule: { monthly: 300, yearStart: 0 } });
+    if (less.projection.kind !== 'custom') throw new Error('custom expected');
+    // The starting balance grows the same in every rerun; only the saving's part moves.
+    const plan = trace.projection;
+    if (plan.kind !== 'custom') throw new Error('custom expected');
+    expect(less.projection.startingBalanceGrowth).toBe(plan.startingBalanceGrowth);
+    expect(less.projectedBalance).toBeCloseTo(543576.2923, 3);
+    expect(less.monteCarlo.successes).toBe(0);
+    expect(trace.saveMore[4].monteCarlo.successes).toBe(64);
+  });
+
+  it('a yearly part is kept and the monthly part takes the change', () => {
+    const { trace } = results.exceedingYearStart;
+    expect(trace.saveMore[0]).toMatchObject({ monthlySavings: 1500, schedule: { monthly: 500, yearStart: 12000 } });
+    expect(trace.saveMore[5].schedule).toEqual({ monthly: 2500, yearStart: 12000 });
+  });
+
+  it('nothing saved: the steps below $0 are left out', () => {
+    expect(results.nothingSaved.trace.saveMore.map((s) => s.delta)).toEqual([100, 200, 500, 1000]);
   });
 });
 

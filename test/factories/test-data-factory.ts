@@ -189,7 +189,7 @@ export function createPaycheckProfile(overrides: Partial<PaycheckProfile> = {}):
 
 /**
  * A structurally valid retirement trace for tests that build RetirementResults
- * by hand: one saving year, one spending year, no scenarios.
+ * by hand: one saving year, one spending year, no scenarios and no save-more reruns.
  */
 export function createRetirementTrace(overrides: Partial<RetirementTrace> = {}): RetirementTrace {
   const monteCarlo = { runs: 1000, successes: 1000, successProbability: 1, seed: 1 }
@@ -236,6 +236,7 @@ export function createRetirementTrace(overrides: Partial<RetirementTrace> = {}):
     },
     healthcare: { source: 'own', baseCost: 0, multiplier: 1, inflationRate: 0, ageStepFrom: 65, ageStep: 0.02 },
     scenarios: [],
+    saveMore: [],
     rows: [
       { age: 64, yearsFromNow: 0, phase: 'start', returnUsed: null, contribution: null, withdrawal: null, balance: 1_000_000 },
       { age: 65, yearsFromNow: 1, phase: 'saving', returnUsed: 0, contribution: 0, withdrawal: null, balance: 1_000_000 },

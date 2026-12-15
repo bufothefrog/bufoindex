@@ -152,6 +152,25 @@ export interface RetirementTraceScenario {
   minimumSavingsNeeded?: number;
 }
 
+/**
+ * The plan rerun with a different monthly saving (the "save more or less"
+ * choices): only the saving changes, so the need is the plan's.
+ */
+export interface RetirementTraceSaveMore {
+  /** Dollars a month added to the plan's monthly saving (negative: less). */
+  delta: number;
+  /** monthlySavings + delta, today's dollars. */
+  monthlySavings: number;
+  /** The split splitSchedule made of it, as the plan's `schedule`. */
+  schedule: { monthly: number; yearStart: number };
+  /** How its balance at the retirement age was built (nominal, year yearsSaving). */
+  projection: RetirementTraceProjection;
+  projectedBalance: number;
+  /** projectedBalance - the plan's requiredBalance (negative when short). */
+  balanceGap: number;
+  monteCarlo: RetirementTraceMonteCarlo;
+}
+
 export interface RetirementTraceSocialSecurityChoice {
   age: number;
   /** calculateSocialSecurityBenefit(1, age): the claiming-age adjustment. */
@@ -252,6 +271,8 @@ export interface RetirementTrace {
 
   /** The shown scenarios, the plan first, in result.scenarios order. */
   scenarios: RetirementTraceScenario[];
+  /** The plan at each step of SAVE_MORE_STEPS that keeps the saving at or above 0, in that order. */
+  saveMore: RetirementTraceSaveMore[];
   /** Every age from startingAge to lifeExpectancy. */
   rows: RetirementTraceRow[];
   keyPoints: RetirementTraceKeyPoints;
