@@ -180,6 +180,8 @@ export interface RetirementTraceSocialSecurityChoice {
 }
 
 export interface RetirementTraceSocialSecurity {
+  /** False when the plan leaves Social Security out: no withdrawal is offset by it. */
+  included: boolean;
   /** The benefit at the full retirement age, today's dollars. */
   baseBenefit: number;
   fullRetirementAge: number;
@@ -213,7 +215,7 @@ export interface RetirementTraceKeyPoint {
 
 export interface RetirementTraceKeyPoints {
   retirement: RetirementTraceKeyPoint;
-  /** The claiming age, when it falls after the retirement age and inside the plan; else null. */
+  /** The claiming age, when Social Security is included and it falls after the retirement age and inside the plan; else null. */
   socialSecurityStartAge: number | null;
   end: RetirementTraceKeyPoint;
   /** The first age whose balance is 0, or null when the money lasts. */

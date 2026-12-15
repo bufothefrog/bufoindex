@@ -42,6 +42,7 @@ describe('calculator-only screens', () => {
       'ira.rothTiming',
       'investing.taxableTiming',
       'retirementIncome.socialSecurityAge',
+      'retirementIncome.includeSocialSecurity',
     ]);
   });
 

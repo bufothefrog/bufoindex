@@ -163,6 +163,15 @@ export const SOCIAL_SECURITY_BENEFIT: FieldSpec = {
       : `Social Security ${formatCurrency(value as number)}/yr`,
 };
 
+/** Whether the plan counts Social Security; the page's "Include" chip, turned on when the visitor adds it. */
+export const INCLUDE_SOCIAL_SECURITY: FieldSpec = {
+  path: 'retirementIncome.includeSocialSecurity',
+  kind: 'boolean',
+  label: 'Include Social Security',
+  tier: 'details',
+  summary: (value) => (value === true ? null : 'without Social Security'),
+};
+
 /** Renderer id of the claiming-age control; only the retirement page draws it (its step 3), from its own chips. */
 export const CLAIMING_AGE_RENDERER = 'socialSecurityClaiming';
 

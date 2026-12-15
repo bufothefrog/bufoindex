@@ -67,7 +67,8 @@ describe('home page', () => {
       ['Where should each paycheck go?', 'save $1,027', 'of each $2,550', '/tools/paycheck-allocator'],
       ['What should my deposit buy?', 'VXUS x5, BND x1', 'with the next $500', '/tools/portfolio-rebalancing-calculator'],
       ['Is a 2x fund worth it?', '202 of 500', 'markets end behind', '/tools/leverage-comparison'],
-      ['Am I on track to retire?', '1,000 of 1,000', 'runs last to 90', '/tools/retirement-calculator'],
+      // A new profile leaves Social Security out of the plan: 931 runs, not 1,000.
+      ['Am I on track to retire?', '931 of 1,000', 'runs last to 90', '/tools/retirement-calculator'],
     ]);
     expect(boxes()).toEqual([
       'Paycheck$2,550 take-home',
@@ -87,7 +88,7 @@ describe('home page', () => {
     expect(retirement.slice(1, 3)).toEqual(['', 'updating']);
     expect(boxes()[1]).toBe('Invest');
     await settle();
-    expect(tiles()[3][1]).toBe('1,000 of 1,000');
+    expect(tiles()[3][1]).toBe('931 of 1,000');
   });
 
   it('shows nothing in the tiles before the saved profile has loaded', () => {

@@ -8,7 +8,7 @@ import { useCalculatorValues } from '@/components/calculators/shared/useCalculat
 import { useGuide } from '@/components/calculators/shared/useGuide';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
-import { LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
+import { INCLUDE_SOCIAL_SECURITY, LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
 import { fixLine, titleText } from '@/lib/calculators/retirement/pageText';
 import {
   atRetirementLines,
@@ -55,7 +55,8 @@ const store = useRetirementStore;
 /** Four main stages (the answer is stages 4 and 5 together), then four what-ifs. */
 const SHAPE = { stages: 4, extras: 4 };
 const ANSWER = 3;
-const WHAT_IFS = ['Year by year', 'Save more or less', 'Social Security and healthcare', 'Assumptions'] as const;
+const SOCIAL_SECURITY_WHAT_IF = 'Social Security and healthcare';
+const WHAT_IFS = ['Year by year', 'Save more or less', SOCIAL_SECURITY_WHAT_IF, 'Assumptions'] as const;
 
 /**
  * The retirement calculator as a guided flow: Goal, About you and What you
@@ -133,6 +134,11 @@ export default function RetirementPlanner() {
   const wireIn = (place: number) => (guide.fresh === place ? 'panel-open' : undefined);
   const next = (place: number) => (reached === place + 1 ? guide.advance : undefined);
   const planError = errors[LIFE_EXPECTANCY.path];
+  // Adding the Social Security what-if is how a visitor puts Social Security into the plan.
+  const addWhatIf = () => {
+    if (WHAT_IFS[open] === SOCIAL_SECURITY_WHAT_IF) write([{ path: INCLUDE_SOCIAL_SECURITY.path, value: true }]);
+    guide.advance();
+  };
 
   const yearStep = (
     <YearStep
@@ -238,7 +244,7 @@ export default function RetirementPlanner() {
                   {open < SHAPE.extras && (
                     <>
                       <FlowWire label={open === 0 ? view.planWire : undefined} className={wireIn(ANSWER + open)} />
-                      <FlowAdd name={WHAT_IFS[open]} onClick={guide.advance} appear={guide.fresh === ANSWER + open} />
+                      <FlowAdd name={WHAT_IFS[open]} onClick={addWhatIf} appear={guide.fresh === ANSWER + open} />
                     </>
                   )}
                 </>

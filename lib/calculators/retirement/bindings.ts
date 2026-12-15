@@ -58,6 +58,7 @@ export const RETIREMENT_BINDINGS: readonly Binding<RetirementInputs>[] = [
   { profile: 'assumptions.retirement.retirementReturn', engine: 'retirementReturn' },
   { profile: 'assumptions.retirement.inflationRate', engine: 'inflationRate' },
   { profile: 'retirementIncome.socialSecurityAge', engine: 'socialSecurityAge' },
+  { profile: 'retirementIncome.includeSocialSecurity', engine: 'includeSocialSecurity' },
   {
     engine: 'socialSecurityBenefit',
     read: resolveSocialSecurityBenefit,

@@ -52,7 +52,8 @@ describe('the tiles on the default profile', () => {
     expect(paycheckTile(paycheck.trace)).toEqual({ answer: 'save $1,027', detail: 'of each $2,550' });
     expect(portfolioTile(portfolio)).toEqual({ answer: 'VXUS x5, BND x1', detail: 'with the next $500' });
     expect(leverageTile(leverage.trace)).toEqual({ answer: '202 of 500', detail: 'markets end behind' });
-    expect(retirementTile(retirement.trace)).toEqual({ answer: '1,000 of 1,000', detail: 'runs last to 90' });
+    // A new profile leaves Social Security out: 931 of 1,000 runs (1,000 with it).
+    expect(retirementTile(retirement.trace)).toEqual({ answer: '931 of 1,000', detail: 'runs last to 90' });
   });
 
   it('asks the four questions in the order money moves', () => {

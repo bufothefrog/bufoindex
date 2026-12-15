@@ -123,7 +123,7 @@ describe('retirement form: screens', () => {
       'monthly-investing': ['investing.monthlyContribution', 'investing.taxableTiming'],
       target: ['person.retirementAge', 'spending.targetRetirementIncome', 'person.lifeExpectancy'],
       'ss-healthcare': ['retirementIncome.socialSecurityBenefit', 'retirementIncome.annualHealthcareCost'],
-      claiming: ['retirementIncome.socialSecurityAge'],
+      claiming: ['retirementIncome.socialSecurityAge', 'retirementIncome.includeSocialSecurity'],
       assumptions: [
         'assumptions.retirement.riskProfile',
         'assumptions.retirement.inflationRate',
@@ -237,11 +237,14 @@ describe('retirement form: screens', () => {
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('ss-healthcare'), fromDefaults({ 'retirementIncome.socialSecurityBenefit': 30000 }))
     ).toBe('Social Security $30,000/yr, typical healthcare cost');
-    expect(summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults())).toBe('claim at 67 (full)');
+    expect(summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults())).toBe('claim at 67 (full), without Social Security');
+    expect(
+      summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults({ 'retirementIncome.includeSocialSecurity': true }))
+    ).toBe('claim at 67 (full)');
     // A stored age between the choices reads as the nearest choice.
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults({ 'retirementIncome.socialSecurityAge': 64 }))
-    ).toBe('claim at 62 (early)');
+    ).toBe('claim at 62 (early), without Social Security');
   });
 
   it('puts no filing-status note on the basics screen, whatever status is saved', () => {

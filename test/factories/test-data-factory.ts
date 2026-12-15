@@ -227,6 +227,7 @@ export function createRetirementTrace(overrides: Partial<RetirementTrace> = {}):
     monteCarlo: { ...monteCarlo, years: [{ age: 65, meanReturn: 0, volatility: 0 }] },
     afterTax,
     socialSecurity: {
+      included: true,
       baseBenefit: 0,
       fullRetirementAge: 67,
       claimingAge: 67,

@@ -187,9 +187,10 @@ export function socialSecurityChips(trace: RetirementTrace): SocialSecurityChip[
   }));
 }
 
-/** The Social Security row's note: "$40,359 a year from 67" (today's dollars, as claimed). */
+/** The Social Security row's note: "$40,359 a year from 67" (today's dollars, as claimed), or "not included". */
 export function socialSecurityLabel(trace: RetirementTrace): string {
   const ss = trace.socialSecurity;
+  if (!ss.included) return 'not included';
   return `${dollars(ss.adjustedBenefit)} a year from ${ss.claimingAge}`;
 }
 
@@ -202,22 +203,30 @@ export function healthcareLabel(trace: RetirementTrace): string {
 /** The claiming-age adjustment at each age, then the healthcare cost of the first spending year. */
 export function otherIncomeLines(trace: RetirementTrace): TraceLine[] {
   const ss = trace.socialSecurity;
-  const lines: TraceLine[] = [{ heading: 'Social Security, a year in today\'s dollars' }];
+  // Left out, the benefits still print (what each age would pay) but none is this plan's.
+  const thisPlan = ss.included ? ' (this plan)' : '';
+  const lines: TraceLine[] = [
+    { heading: ss.included ? 'Social Security, a year in today\'s dollars' : 'Social Security, not included, a year in today\'s dollars' },
+  ];
   for (const choice of ss.choices) {
     lines.push({
       expression: `${num(ss.baseBenefit)} x ${mathRate(choice.factor)}`,
       result: num(choice.yearlyBenefit),
-      after: `claimed at ${choice.age}${choice.age === ss.claimingAge ? ' (this plan)' : ''}`,
+      after: `claimed at ${choice.age}${choice.age === ss.claimingAge ? thisPlan : ''}`,
     });
   }
   if (!ss.choices.some((choice) => choice.age === ss.claimingAge)) {
     lines.push({
       expression: `${num(ss.baseBenefit)} x ${mathRate(ss.factor)}`,
       result: num(ss.adjustedBenefit),
-      after: `claimed at ${ss.claimingAge} (this plan)`,
+      after: `claimed at ${ss.claimingAge}${thisPlan}`,
     });
   }
-  lines.push(`it grows with inflation and offsets withdrawals from age ${ss.claimingAge}`);
+  lines.push(
+    ss.included
+      ? `it grows with inflation and offsets withdrawals from age ${ss.claimingAge}`
+      : 'the plan leaves it out, so it offsets no withdrawal'
+  );
 
   const h = trace.healthcare;
   lines.push({ heading: h.source === 'model' ? 'Healthcare, estimated from age' : 'Healthcare, your own figure' });
@@ -652,8 +661,9 @@ function spendingYearLines(trace: RetirementTrace, row: RetirementTraceRow): Tra
   const w = row.withdrawal;
   const before = trace.rows[row.age - trace.startingAge - 1];
   if (!w || !before || row.returnUsed === null) return [];
+  const parts = `${num(w.incomeNeed)} need + ${num(w.healthcare)} healthcare`;
   const withdrawal: TraceLine = {
-    expression: `${num(w.incomeNeed)} need + ${num(w.healthcare)} healthcare - ${num(w.socialSecurity)} Social Security`,
+    expression: trace.socialSecurity.included ? `${parts} - ${num(w.socialSecurity)} Social Security` : parts,
     result: num(w.net),
     after: 'withdrawal',
   };

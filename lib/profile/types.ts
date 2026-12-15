@@ -1,5 +1,5 @@
 /**
- * Shared financial profile (v3).
+ * Shared financial profile (v4).
  *
  * One client-side record (persisted by lib/store/profileStore.ts under the
  * localStorage key 'bufo-profile') that holds every input of every
@@ -72,7 +72,7 @@ export type ClassTargetRow = ClassTarget;
 export type CustomAssetClassRow = CustomAssetClass;
 
 export interface FinancialProfile {
-  version: 3;
+  version: 4;
   /** Epoch milliseconds of the last edit; 0 for an untouched default profile. */
   updatedAt: number;
   person: {
@@ -169,6 +169,11 @@ export interface FinancialProfile {
      */
     socialSecurityBenefit: number | null;
     socialSecurityAge: number;
+    /**
+     * Whether the retirement plan counts Social Security. Off for a new
+     * profile until the visitor adds it; on for a profile saved before v4.
+     */
+    includeSocialSecurity: boolean;
     /** Annual healthcare cost; null derives it from the retirement model. */
     annualHealthcareCost: number | null;
   };

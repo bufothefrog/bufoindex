@@ -141,6 +141,37 @@ describe('the drawing example (age 30, $25,000, $1,220 a month, retire 65, $41,0
   });
 });
 
+describe('the drawing example with Social Security left out (includeSocialSecurity false)', () => {
+  const off = calculateRetirementAnalysis({ ...EXAMPLE, includeSocialSecurity: false });
+  const { trace } = off;
+
+  it('counts it when the input is absent or true, as before', () => {
+    expect(results.example.trace.socialSecurity.included).toBe(true);
+    expect(calculateRetirementAnalysis({ ...EXAMPLE, includeSocialSecurity: true }).trace).toEqual(results.example.trace);
+  });
+
+  it('offsets no withdrawal: every spending year is need + healthcare', () => {
+    expect(trace.socialSecurity.included).toBe(false);
+    const spending = trace.rows.filter((row) => row.phase === 'spending');
+    expect(spending).toHaveLength(25);
+    for (const row of spending) {
+      expect(row.withdrawal?.socialSecurity).toBe(0);
+      expect(row.withdrawal?.net).toBeCloseTo((row.withdrawal?.incomeNeed ?? 0) + (row.withdrawal?.healthcare ?? 0), 6);
+    }
+    // The year from 67 to 68 that counted 40,359 x 1.03^37 of Social Security now withdraws it all.
+    expect(trace.rows[38].withdrawal?.net).toBeCloseTo(41000 * Math.pow(1.03, 37) + 7500 * Math.pow(1.055, 37) * 1.04, 6);
+  });
+
+  it('keeps the balances and the need, names no Social Security start, and fewer runs last: 272 of 1,000', () => {
+    expect(trace.projectedBalance).toBe(results.example.trace.projectedBalance);
+    expect(trace.requiredBalance).toBe(results.example.trace.requiredBalance);
+    expect(trace.keyPoints.socialSecurityStartAge).toBeNull();
+    expect(trace.monteCarlo).toMatchObject({ runs: 1000, successes: 272, successProbability: 0.272 });
+    // The benefits still print, for the page's claiming-age chips.
+    expect(trace.socialSecurity.adjustedBenefit).toBe(results.example.trace.socialSecurity.adjustedBenefit);
+  });
+});
+
 describe('a custom plan: the projection parts', () => {
   const { trace } = results.onTrackCustom;
   const inputs = RETIREMENT_CASES.onTrackCustom;

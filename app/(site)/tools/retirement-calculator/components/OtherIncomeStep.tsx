@@ -4,7 +4,12 @@ import React, { useState } from 'react';
 import { Chip, FlowStep, TextButton, type MathLine } from '@/components/flow';
 import { MoneyRow } from '@/components/fields/FlowFields';
 import { CLAIMING_AGE_CHOICES, offListClaimingAgeNote } from '@/lib/calculators/retirement/claiming';
-import { ANNUAL_HEALTHCARE_COST, SOCIAL_SECURITY_AGE, SOCIAL_SECURITY_BENEFIT } from '@/lib/calculators/retirement/fields';
+import {
+  ANNUAL_HEALTHCARE_COST,
+  INCLUDE_SOCIAL_SECURITY,
+  SOCIAL_SECURITY_AGE,
+  SOCIAL_SECURITY_BENEFIT,
+} from '@/lib/calculators/retirement/fields';
 import { FULL_RETIREMENT_AGE_LABEL, HEALTHCARE_BASE_COST, autoLabel } from '@/lib/calculators/retirement/pageText';
 import {
   estimatedSocialSecurityBenefit,
@@ -20,7 +25,7 @@ export interface OtherIncomeStepProps extends StageProps {
   write: (writes: Write[]) => void;
   /** The claiming-age chips from the last run; null without one (the ages show alone). */
   chips: readonly SocialSecurityChip[] | null;
-  /** "$40,359 a year from 67". */
+  /** "$40,359 a year from 67", or "not included". */
   socialSecurityText: string;
   /** "estimated from age". */
   healthcareText: string;
@@ -71,18 +76,31 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
   const ssAuto = isSocialSecurityAuto(get);
   const healthAuto = get(ANNUAL_HEALTHCARE_COST.path) === null;
   const choices = chips ?? CLAIMING_AGE_CHOICES.map((c) => ({ age: c.age, label: String(c.age), selected: false }));
-
-  const closed = (id: RowId, title: string, text: string) => (
-    <button
-      key={id}
-      type="button"
-      aria-expanded={false}
-      onClick={() => setOpen(id)}
-      className="flex w-full items-baseline justify-between gap-3 border-t border-border py-[9px] text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+  const included = get(INCLUDE_SOCIAL_SECURITY.path) === true;
+  const include = (
+    <Chip
+      pressed={included}
+      filled={included}
+      aria-label="Include Social Security"
+      onClick={() => write([{ path: INCLUDE_SOCIAL_SECURITY.path, value: !included }])}
     >
-      <span className="min-w-0 font-semibold">{title}</span>
-      <span className="min-w-0 text-right font-mono text-chip text-muted-foreground sm:text-math">{text}</span>
-    </button>
+      Include
+    </Chip>
+  );
+
+  const closed = (id: RowId, title: string, text: string, after?: React.ReactNode) => (
+    <div key={id} className="flex items-center gap-2.5 border-t border-border">
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => setOpen(id)}
+        className="flex min-w-0 flex-1 items-baseline justify-between gap-3 py-[9px] text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+      >
+        <span className="min-w-0 font-semibold">{title}</span>
+        <span className="min-w-0 text-right font-mono text-chip text-muted-foreground sm:text-math">{text}</span>
+      </button>
+      {after}
+    </div>
   );
 
   return (
@@ -94,15 +112,18 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
             auto={ssAuto}
             onDone={() => setOpen(null)}
             extra={
-              !ssAuto && (
-                <TextButton
-                  onClick={() => write([{ path: SOCIAL_SECURITY_BENEFIT.path, value: null }])}
-                  aria-label={`Social Security: back to ${autoLabel(estimatedSocialSecurityBenefit(get))}`}
-                  className="-my-2 font-mono"
-                >
-                  {autoLabel(estimatedSocialSecurityBenefit(get))}
-                </TextButton>
-              )
+              <>
+                {!ssAuto && (
+                  <TextButton
+                    onClick={() => write([{ path: SOCIAL_SECURITY_BENEFIT.path, value: null }])}
+                    aria-label={`Social Security: back to ${autoLabel(estimatedSocialSecurityBenefit(get))}`}
+                    className="-my-2 font-mono"
+                  >
+                    {autoLabel(estimatedSocialSecurityBenefit(get))}
+                  </TextButton>
+                )}
+                {include}
+              </>
             }
           />
           <div role="group" aria-label="Claiming age" className="mt-0.5 mb-2 flex flex-wrap gap-1.5">
@@ -127,7 +148,7 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
           />
         </section>
       ) : (
-        closed('social-security', 'Social Security', socialSecurityText)
+        closed('social-security', 'Social Security', socialSecurityText, include)
       )}
       {open === 'healthcare' ? (
         <section aria-label="Healthcare" className="panel-open border-t border-border pt-[9px] pb-3">

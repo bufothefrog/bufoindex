@@ -32,6 +32,7 @@ import {
   ANNUAL_HEALTHCARE_COST,
   EFFECTIVE_TAX_RATE,
   HEALTHCARE_COST_MULTIPLIER,
+  INCLUDE_SOCIAL_SECURITY,
   INFLATION_RATE,
   IRA_ROTH_TIMING,
   IRA_TRADITIONAL_TIMING,
@@ -85,6 +86,7 @@ export const RETIREMENT_FORM: FormSpec = {
     LIFE_EXPECTANCY,
     SOCIAL_SECURITY_BENEFIT,
     SOCIAL_SECURITY_AGE,
+    INCLUDE_SOCIAL_SECURITY,
     ANNUAL_HEALTHCARE_COST,
     RISK_PROFILE,
     ACCUMULATION_RETURN,
@@ -124,14 +126,15 @@ export const RETIREMENT_FORM: FormSpec = {
       fields: [SOCIAL_SECURITY_BENEFIT.path, ANNUAL_HEALTHCARE_COST.path],
     },
     {
-      // Calculator-only: when to claim compares one run with another, so
-      // only this page asks it (Surface in lib/fields/types.ts).
+      // Calculator-only: when to claim, and whether to count Social Security
+      // at all, compare one run with another, so only this page asks them
+      // (Surface in lib/fields/types.ts).
       id: 'claiming',
       title: 'When to claim Social Security',
       description: "Amounts are in today's dollars.",
       tier: 'details',
       surface: 'calculator',
-      fields: [SOCIAL_SECURITY_AGE.path],
+      fields: [SOCIAL_SECURITY_AGE.path, INCLUDE_SOCIAL_SECURITY.path],
     },
     {
       id: 'assumptions',

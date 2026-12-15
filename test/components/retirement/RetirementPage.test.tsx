@@ -61,9 +61,11 @@ function visibleText(element: HTMLElement): string {
   return copy.textContent ?? '';
 }
 
+// The drawing counts Social Security, as a visitor who added it does.
 const EXAMPLE: Write[] = [
   { path: 'person.age', value: 30 },
   { path: 'investing.monthlyContribution', value: 1220 },
+  { path: 'retirementIncome.includeSocialSecurity', value: true },
 ];
 
 function seed(extra: Write[] = []) {
@@ -160,7 +162,9 @@ describe('a first visit', () => {
       'Need $1,025,000',
       'Have $1,776,849',
     ]);
-    expect(visibleText(step('Does it last'))).toContain('1,000 of 1,000');
+    // A new profile leaves Social Security out until the visitor adds it.
+    expect(profile().retirementIncome.includeSocialSecurity).toBe(false);
+    expect(visibleText(step('Does it last'))).toContain('931 of 1,000');
 
     for (const name of [
       'Year by year',
@@ -173,6 +177,10 @@ describe('a first visit', () => {
     }
     expect(headings()).toHaveLength(9);
     expect(screen.queryByRole('button', { name: /^\+ (Year|Save|Social|Assumptions)/ })).not.toBeInTheDocument();
+    // Adding the Social Security what-if put it into the plan.
+    await settle();
+    expect(profile().retirementIncome.includeSocialSecurity).toBe(true);
+    expect(visibleText(step('Does it last'))).toContain('1,000 of 1,000');
     expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 4 });
   });
 
@@ -499,6 +507,38 @@ describe('editing', () => {
     expect(within(income).queryByRole('region', { name: 'Social Security' })).not.toBeInTheDocument();
   });
 
+  it('Social Security left out: the row, the chart and the math say so, and Include puts it back', async () => {
+    const user = userEvent.setup();
+    seed([{ path: 'retirementIncome.includeSocialSecurity', value: false }]);
+    await renderPage();
+    const income = step('Social Security and healthcare');
+    const include = within(income).getByRole('button', { name: 'Include Social Security' });
+    expect(include).toHaveTextContent('Include');
+    expect(include).toHaveAttribute('aria-pressed', 'false');
+    expect(visibleText(income)).toContain('Social Securitynot included');
+    expect(trace().socialSecurity.included).toBe(false);
+    expect(visibleText(step('Does it last'))).toContain('272 of 1,000');
+    expect(visibleText(step('Year by year'))).not.toContain('Social Security starts');
+    await user.click(within(income).getByRole('button', { name: 'Show the math for Social Security and healthcare' }));
+    const math = screen.getByRole('dialog', { name: 'Show the math for Social Security and healthcare' });
+    expect(math).toHaveTextContent('Social Security, not included');
+    expect(math).toHaveTextContent('the plan leaves it out, so it offsets no withdrawal');
+    expect(math).not.toHaveTextContent('(this plan)');
+
+    await user.click(include);
+    await settle();
+    expect(profile().retirementIncome.includeSocialSecurity).toBe(true);
+    expect(include).toHaveAttribute('aria-pressed', 'true');
+    expect(visibleText(income)).toContain('Social Security$40,359 a year from 67');
+    expect(visibleText(step('Does it last'))).toContain('998 of 1,000');
+    expect(visibleText(step('Year by year'))).toContain('67: Social Security starts');
+
+    await user.click(include);
+    await settle();
+    expect(profile().retirementIncome.includeSocialSecurity).toBe(false);
+    expect(visibleText(step('Does it last'))).toContain('272 of 1,000');
+  });
+
   it('a saved claiming age off the list gets its note and no chip', async () => {
     const user = userEvent.setup();
     seed([{ path: 'retirementIncome.socialSecurityAge', value: 65 }]);
@@ -507,7 +547,8 @@ describe('editing', () => {
     await user.click(within(income).getByRole('button', { name: /^Social Security/ }));
     const row = within(income).getByRole('region', { name: 'Social Security' });
     expect(row).toHaveTextContent('Saved age 65 is used until you pick one.');
-    expect(within(row).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+    const claiming = within(row).getByRole('group', { name: 'Claiming age' });
+    expect(within(claiming).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
   it('healthcare: its own yearly figure and back to the estimate', async () => {

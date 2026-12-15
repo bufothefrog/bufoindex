@@ -256,6 +256,30 @@ describe('the drawing example, nominal dollars', () => {
   });
 });
 
+describe('the drawing example with Social Security left out', () => {
+  const off = traceOf({ ...EXAMPLE, includeSocialSecurity: false });
+
+  it('the row says so, and no math line claims it', () => {
+    expect(socialSecurityLabel(off)).toBe('not included');
+    expect(texts(otherIncomeLines(off)).slice(0, 5)).toEqual([
+      "## Social Security, not included, a year in today's dollars",
+      '40,359 x 70% = 28,251 claimed at 62',
+      '40,359 x 100% = 40,359 claimed at 67',
+      '40,359 x 124% = 50,045 claimed at 70',
+      'the plan leaves it out, so it offsets no withdrawal',
+    ]);
+    const years = texts(yearLines(off, 'today'));
+    expect(years.some((line) => line.includes('Social Security'))).toBe(false);
+    expect(years).toContain('115,368 need + 48,854 healthcare = 164,222 withdrawal');
+    expect(keyPoints(off, 'today').map((p) => p.id)).toEqual(['retirement', 'depleted']);
+    expect(resultHeadline(off)).toEqual({ count: '272 of 1,000', caption: 'runs still have money at 90', percent: '27.2%' });
+  });
+
+  it('with it counted the label and lines are the ones above', () => {
+    expect(socialSecurityLabel(T)).toBe('$40,359 a year from 67');
+  });
+});
+
 describe('other plans', () => {
   it('falling short: the short label, the math and the money running out', () => {
     const t = CASE('fallingTdf');
