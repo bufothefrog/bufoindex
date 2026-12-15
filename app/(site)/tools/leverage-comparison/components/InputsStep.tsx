@@ -20,15 +20,6 @@ export interface InputsStepProps {
 const MONTHLY_FLOOR = 5_000;
 const STARTING_FLOOR = 200_000;
 
-/** The small outlined tag a row carries while it runs on the profile's value. */
-function AutoTag() {
-  return (
-    <span className="mt-0.5 inline-block rounded-sm border border-muted-foreground px-1.5 py-px font-mono text-badge leading-normal font-medium text-muted-foreground">
-      auto
-    </span>
-  );
-}
-
 interface OverrideRowProps {
   get: Get;
   write: InputsStepProps['write'];
@@ -37,17 +28,17 @@ interface OverrideRowProps {
   /** The value Auto stands for. */
   auto: number;
   autoText: string;
-  row: (value: number, onChange: (value: number) => void, tag: React.ReactNode) => React.ReactNode;
+  row: (value: number, onChange: (value: number) => void) => React.ReactNode;
 }
 
-/** One of the three overrides: the slider shows Auto's value with an "auto" tag; a typed value gets an "Auto $X" way back. */
+/** One of the three overrides: the slider shows Auto's value; a typed value gets an "Auto $X" way back. */
 function OverrideRow({ get, write, path, label, auto, autoText, row }: OverrideRowProps) {
   const onAuto = isAuto(get, path);
   const stored = get(path);
   const value = onAuto || typeof stored !== 'number' ? auto : stored;
   return (
     <>
-      {row(value, (next) => write([{ path, value: next }]), onAuto ? <AutoTag /> : undefined)}
+      {row(value, (next) => write([{ path, value: next }]))}
       {!onAuto && (
         <div className="-mt-1.5 flex justify-end">
           <TextButton onClick={() => write([{ path, value: null }])} aria-label={`${label}: back to ${autoText}`} className="-mr-1 font-mono">
@@ -81,7 +72,7 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
         label="Each month"
         auto={monthlyAuto}
         autoText={autoMoneyLabel(monthlyAuto)}
-        row={(value, onChange, tag) => (
+        row={(value, onChange) => (
           <MoneySliderRow
             labelWidth="wide"
             name="monthly"
@@ -92,7 +83,6 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
             floor={MONTHLY_FLOOR}
             inputMax={LEVERAGE_INPUT_BOUNDS.maxMonthlyContribution}
             invalid={Boolean(error)}
-            labelTag={tag}
           />
         )}
       />
@@ -103,7 +93,7 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
         label="For years"
         auto={yearsAuto}
         autoText={autoYearsLabel(yearsAuto)}
-        row={(value, onChange, tag) => (
+        row={(value, onChange) => (
           <SliderRow
             labelWidth="wide"
             name="years"
@@ -113,7 +103,6 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
             min={YEARS.min ?? 1}
             max={YEARS.max ?? 60}
             step={1}
-            labelTag={tag}
           />
         )}
       />
@@ -124,7 +113,7 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
         label="Starting with"
         auto={startingAuto}
         autoText={autoMoneyLabel(startingAuto)}
-        row={(value, onChange, tag) => (
+        row={(value, onChange) => (
           <MoneySliderRow
             labelWidth="wide"
             name="starting"
@@ -136,7 +125,6 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
             step={500}
             inputMax={LEVERAGE_INPUT_BOUNDS.maxStartingBalance}
             invalid={Boolean(error)}
-            labelTag={tag}
           />
         )}
       />
