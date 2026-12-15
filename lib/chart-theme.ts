@@ -10,9 +10,9 @@ export interface ChartTheme {
   muted: string;
   /** The 2px ink of the flow pages (the foreground; light on the dark page). */
   ink: string;
-  /** Marigold yellow for key-point markers, the same in both themes. */
+  /** The page's highlight for key-point markers (--highlight: the marigold yellow, or the calculator's color), the same in both themes. */
   highlight: string;
-  /** Text on the yellow, the same in both themes. */
+  /** Text on the highlight, the same in both themes. */
   highlightText: string;
   /** Monospace font stack for axis ticks, labels and legends (--font-mono). */
   fontMono: string;
@@ -26,10 +26,11 @@ export const CHART_FONT_MONO_FALLBACK =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
 /**
- * Gets theme-aware colors for charts
- * These colors automatically adapt to light/dark mode via CSS custom properties
+ * Gets theme-aware colors for charts, read from `scope` (the document root by
+ * default). Read from inside a page's [data-calculator], the highlight is that
+ * calculator's color.
  */
-export const getChartTheme = (): ChartTheme => {
+export const getChartTheme = (scope?: Element | null): ChartTheme => {
   // Check if we're in a browser environment
   if (typeof window === 'undefined') {
     // Server-side fallback colors (light theme)
@@ -44,7 +45,7 @@ export const getChartTheme = (): ChartTheme => {
   }
 
   // Get computed CSS custom property values
-  const style = getComputedStyle(document.documentElement);
+  const style = getComputedStyle(scope ?? document.documentElement);
 
   return {
     grid: `hsl(${style.getPropertyValue('--border').trim()})`,
