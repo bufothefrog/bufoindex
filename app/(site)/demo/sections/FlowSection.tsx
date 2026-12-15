@@ -207,6 +207,19 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             </FlowStep>
           </Flow>
         </DemoEntry>
+        <DemoEntry
+          name="In a calculator's color"
+          description={<>Inside <Code>data-calculator</Code> the highlight is that calculator&apos;s color: here Leverage&apos;s.</>}
+        >
+          <div data-calculator="leverage">
+            <Flow aria-label="A step in Leverage's color">
+              <FlowStep number={1} title="Result" variant="result">
+                <div className="font-mono text-result-sm font-semibold sm:text-result">202 of 500</div>
+              </FlowStep>
+            </Flow>
+            <Button className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">Run again</Button>
+          </div>
+        </DemoEntry>
       </DemoBlock>
 
       <DemoBlock title="FlowWire">
