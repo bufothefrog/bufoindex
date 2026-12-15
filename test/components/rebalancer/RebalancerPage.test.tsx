@@ -26,10 +26,10 @@ const store = usePortfolioRebalancingStore;
 const profile = () => useProfileStore.getState().profile;
 const step = (title: string) => screen.getByRole('listitem', { name: new RegExp(title) });
 const queryStep = (title: string) => screen.queryByRole('listitem', { name: new RegExp(title) });
-/** An element's text without its closed peeks (their lines are in the DOM, hidden) and their "i" buttons. */
+/** An element's text without its closed peeks (their lines are in the DOM, hidden), their "i" buttons and the screen-reader copy of a rolling figure. */
 function visibleText(element: HTMLElement): string {
   const copy = element.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll('[role="dialog"][hidden], button[aria-label^="Show the math"]').forEach((node) => node.remove());
+  copy.querySelectorAll('[role="dialog"][hidden], button[aria-label^="Show the math"], .sr-only').forEach((node) => node.remove());
   return copy.textContent ?? '';
 }
 

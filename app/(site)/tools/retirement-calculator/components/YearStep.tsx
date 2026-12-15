@@ -74,7 +74,7 @@ function YearsToggle({ rows }: { rows: readonly YearRow[] }) {
         {open ? 'Hide years' : 'All years'}
       </TextButton>
       {open && (
-        <div id={id}>
+        <div id={id} className="panel-open">
           <YearTable rows={rows} />
         </div>
       )}

@@ -68,10 +68,11 @@ export function SettingChips({ panels, after }: SettingChipsProps) {
       </div>
       {current && (
         <div
+          key={current.id}
           id={panelId}
           role="region"
           aria-label={current.name}
-          className="-mt-3 mb-6 max-w-[720px] space-y-3 rounded-lg border-2 border-ink px-5 py-4"
+          className="panel-open -mt-3 mb-6 max-w-[720px] space-y-3 rounded-lg border-2 border-ink px-5 py-4"
         >
           {current.content()}
         </div>

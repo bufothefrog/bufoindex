@@ -116,7 +116,7 @@ export function InfoPeek({
         aria-controls={popoverId}
         onClick={() => setOpen(!open)}
         className={cn(
-          'inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-ink p-0 font-mono text-badge font-semibold',
+          'press-shrink inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-ink p-0 font-mono text-badge font-semibold',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background',
           open ? 'bg-ink text-background' : 'bg-transparent text-muted-foreground'
         )}
@@ -136,7 +136,7 @@ export function InfoPeek({
             : { left: shift }
         }
         className={cn(
-          'absolute z-30 w-max max-w-[calc(100vw-1rem)] rounded-xl bg-ink px-3.5 py-3 text-left font-mono text-chip font-normal leading-[1.8] tracking-normal text-background shadow-lg sm:text-math',
+          'panel-open absolute z-30 w-max max-w-[calc(100vw-1rem)] rounded-xl bg-ink px-3.5 py-3 text-left font-mono text-chip font-normal leading-[1.8] tracking-normal text-background shadow-lg sm:text-math',
           !placedRight && 'top-full mt-2.5'
         )}
       >

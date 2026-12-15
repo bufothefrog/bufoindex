@@ -195,7 +195,7 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
     <FlowStep number={3} title="Accounts">
       {rows.map((row) =>
         row.key === openKey ? (
-          <section key={row.key} aria-label={row.name} className="border-t border-border pt-[9px] pb-3">
+          <section key={row.key} aria-label={row.name} className="panel-open border-t border-border pt-[9px] pb-3">
             <div className="flex items-baseline justify-between gap-3 pb-1.5 font-semibold">
               <span className="min-w-0 break-words">{row.name}</span>
               <TextButton onClick={() => open(null)} className="-my-2 -mr-1 font-normal">
@@ -240,7 +240,7 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
         + Add account or debt
       </AddLink>
       {choosing && (
-        <div role="group" aria-label="Add account or debt" className="flex flex-wrap gap-1.5 pt-1.5">
+        <div role="group" aria-label="Add account or debt" className="panel-open flex flex-wrap gap-1.5 pt-1.5">
           {addable.map((option) => (
             <Chip key={option.kind} onClick={() => add(option.kind)}>
               {option.label}

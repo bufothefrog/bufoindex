@@ -56,7 +56,7 @@ function AddClassRow({ addable, onAddClass, onAddCustomClass, onDone }: AddClass
   };
 
   return (
-    <div role="group" aria-label="Add class" className="flex flex-wrap items-center gap-2 pt-2.5">
+    <div role="group" aria-label="Add class" className="panel-open flex flex-wrap items-center gap-2 pt-2.5">
       <SelectInput
         name="add-class"
         label=""

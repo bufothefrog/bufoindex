@@ -10,7 +10,7 @@ export const FLOW_PULSE_MS = 2000;
 export function motionMs(name: string, fallback: number): number {
   if (typeof window === 'undefined') return fallback;
   const raw = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(raw);
+  const match = /^(\d*\.?\d+)(ms|s)$/.exec(raw);
   if (!match) return fallback;
   const amount = Number(match[1]);
   return match[2] === 's' ? amount * 1000 : amount;

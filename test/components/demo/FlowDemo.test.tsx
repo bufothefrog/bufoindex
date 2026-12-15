@@ -58,3 +58,16 @@ describe('FlowSection', () => {
     expect(within(scope as HTMLElement).getByRole('button', { name: 'Run again' })).toBeInTheDocument();
   });
 });
+
+describe('FlowSection motion entries', () => {
+  it('shows the rolling figure, the updating dots and the slide-in panel', async () => {
+    const user = userEvent.setup();
+    render(<FlowSection idPrefix="m" />);
+    expect(screen.getByText('$1,027')).toBeInTheDocument();
+    const status = screen.getAllByRole('status').find((node) => node.textContent === 'updating');
+    expect(status).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Panel' }));
+    expect(screen.getByText('Opened in place').closest('.panel-open')).not.toBeNull();
+    expect(screen.getByRole('list', { name: 'Wires from the edited step' })).toBeInTheDocument();
+  });
+});

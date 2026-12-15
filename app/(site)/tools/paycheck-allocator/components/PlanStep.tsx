@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyPill, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
 import type { ResultLine } from '@/lib/calculators/paycheck/traceLines';
 
 export interface PlanStepProps {
@@ -30,12 +30,16 @@ export default function PlanStep({ lines, left, copyText, mathLines, showMath }:
                 >
                   <div className="min-w-0">
                     <div className="flex items-center font-mono text-tile leading-[1.1] font-semibold tracking-[-0.03em] sm:text-trade-sm">
-                      <span className="min-w-0 break-words">{head}</span>
+                      <span className="min-w-0 break-words">
+                        <RollingText text={head} />
+                      </span>
                       {!showMath && <InfoPeek label={`Show the math for ${head}`} lines={line.lines} side="right" />}
                     </div>
                     {line.detail && <div className="pt-[3px] font-mono text-math leading-normal font-medium">{line.detail}</div>}
                   </div>
-                  <span className="text-right font-mono">{line.amount}</span>
+                  <span className="text-right font-mono">
+                    <RollingText text={line.amount} />
+                  </span>
                 </li>
               );
             })}

@@ -18,7 +18,7 @@ export function FlowWire({ label, className }: FlowWireProps) {
       <span
         aria-hidden="true"
         data-wire=""
-        className="relative w-0.5 flex-none before:absolute before:inset-y-0 before:-left-px before:w-1 before:wire-dots motion-safe:group-data-[flowing=true]/flow:before:animate-flow-fall"
+        className="relative w-0.5 flex-none before:absolute before:inset-y-0 before:-left-px before:w-1 before:wire-dots motion-safe:group-data-[flowing=true]/flow:before:animate-flow-wave"
       />
       {hasLabel && (
         <span className="my-2.5 min-w-0 self-center break-words rounded-md border-[1.5px] border-ink bg-highlight px-2 py-0.5 font-mono text-chip text-highlight-foreground">

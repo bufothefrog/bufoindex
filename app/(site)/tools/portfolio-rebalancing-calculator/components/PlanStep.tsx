@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AccountHeading, CopyPill, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { AccountHeading, CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
 import type { PlanAccount } from '@/lib/calculators/portfolio/traceLines';
 import { cn } from '@/lib/utils';
 
@@ -47,11 +47,13 @@ export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, 
                   </span>
                   <span className="flex min-w-0 items-center font-mono text-trade-sm font-semibold tracking-[-0.03em] sm:text-trade">
                     <span className="min-w-0 break-words">
-                      {trade.ticker} x{trade.shares}
+                      <RollingText text={`${trade.ticker} x${trade.shares}`} />
                     </span>
                     {!showMath && <InfoPeek label={`Show the math for ${trade.label}`} lines={trade.lines} side="right" />}
                   </span>
-                  <span className="text-right font-mono">{trade.amount}</span>
+                  <span className="text-right font-mono">
+                    <RollingText text={trade.amount} />
+                  </span>
                 </li>
               ))}
             </ul>

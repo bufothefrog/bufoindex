@@ -98,6 +98,9 @@ describe('motionMs', () => {
     expect(motionMs('--motion-flow-load', 1)).toBe(4000);
     root.setProperty('--motion-flow-load', '250ms');
     expect(motionMs('--motion-flow-load', 1)).toBe(250);
+    // A minified stylesheet writes 0.28s as .28s.
+    root.setProperty('--motion-flow-load', '.28s');
+    expect(motionMs('--motion-flow-load', 1)).toBe(280);
     root.setProperty('--motion-flow-load', 'soon');
     expect(motionMs('--motion-flow-load', 7)).toBe(7);
     expect(motionMs('--motion-unset', FLOW_PULSE_MS)).toBe(FLOW_PULSE_MS);

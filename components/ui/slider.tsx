@@ -8,8 +8,9 @@ const Slider = React.forwardRef<
 >(({ className, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }, ref) => (
   <SliderPrimitive.Root
     ref={ref}
+    data-slider=""
     className={cn(
-      "relative flex w-full touch-none select-none items-center",
+      "group/slider relative flex w-full touch-none select-none items-center",
       className
     )}
     {...props}
@@ -24,7 +25,7 @@ const Slider = React.forwardRef<
       aria-label={ariaLabel}
       aria-describedby={describedBy}
       aria-invalid={invalid}
-      className="block h-5 w-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+      className="block h-5 w-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors motion-safe:transition-[color,background-color,border-color,scale] motion-safe:duration-(--motion-press) motion-safe:group-active/slider:scale-115 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
     />
   </SliderPrimitive.Root>
 ))

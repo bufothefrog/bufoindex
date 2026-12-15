@@ -91,7 +91,7 @@ describe('Flow', () => {
     expect(line).toHaveAttribute('aria-hidden', 'true');
     expect(line).toHaveTextContent('');
     expect(line?.className).toContain('before:wire-dots');
-    expect(line?.className).toContain('motion-safe:group-data-[flowing=true]/flow:before:animate-flow-fall');
+    expect(line?.className).toContain('motion-safe:group-data-[flowing=true]/flow:before:animate-flow-wave');
   });
 
   it('flows its wires after mount and again when its pulse value changes, then rests', () => {
