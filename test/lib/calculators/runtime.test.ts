@@ -1,7 +1,7 @@
 /**
  * engineInputsFor and prepareRun against a small fake
  * calculator: two 1:1 bindings, one derived binding with an errorPath, a
- * form with a calculator screen, an intake-only screen and a relation.
+ * form with one screen, a field on no screen and a relation.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -24,12 +24,11 @@ const FORM: FormSpec = {
   fields: [
     { path: 'person.age', kind: 'number', label: 'Age', min: 18, max: 90, tier: 'core', required: true },
     { path: 'person.retirementAge', kind: 'number', label: 'Retirement age', min: 30, max: 100, tier: 'core' },
+    // On no screen and impossible to satisfy: proves prepareRun checks screens only.
     { path: 'person.lifeExpectancy', kind: 'number', label: 'Life expectancy', min: 200, tier: 'assumption' },
   ],
   screens: [
     { id: 'basics', title: 'Basics', tier: 'core', fields: ['person.age', 'person.retirementAge'] },
-    // Intake-only and impossible to satisfy: proves prepareRun skips it.
-    { id: 'intake', title: 'Intake', tier: 'assumption', surface: 'intake', fields: ['person.lifeExpectancy'] },
   ],
   relations: [
     {
@@ -100,8 +99,8 @@ describe('engineInputsFor', () => {
 });
 
 describe('prepareRun errors', () => {
-  it('returns no errors for valid values, ignoring intake-only screens', () => {
-    // lifeExpectancy 85 fails its min of 200, but only the intake shows it.
+  it('returns no errors for valid values, ignoring a field on no screen', () => {
+    // lifeExpectancy 85 fails its min of 200, but no screen asks it.
     expect(prepareRun(DEFINITION, defaultProfileAt3bb0132()).errors).toEqual({});
   });
 

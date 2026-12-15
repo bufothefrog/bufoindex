@@ -63,7 +63,7 @@ describe('retirement form: screens', () => {
   });
 
   it('keeps the optional screen on the calculator page, and adds the claiming-age control after it', () => {
-    const page = screensFor(RETIREMENT_FORM, fromDefaults(), { mode: 'all', surface: 'calculator' }).map((s) => s.id);
+    const page = screensFor(RETIREMENT_FORM, fromDefaults()).map((s) => s.id);
     expect(page).toEqual([
       'about',
       'pay',

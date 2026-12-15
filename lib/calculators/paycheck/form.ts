@@ -16,7 +16,6 @@ import {
   NET_PAY,
   NET_PAY_AT_MOST_GROSS,
   TAXABLE_MONTHLY,
-  intakeDerivedWrites,
   withOverrides,
 } from '@/lib/fields/shared';
 import type { FieldSpec, FormSpec, ScreenSpec } from '@/lib/fields/types';
@@ -190,5 +189,4 @@ export const PAYCHECK_FORM: FormSpec = {
     },
   ],
   relations: [NET_PAY_AT_MOST_GROSS, FUN_MONEY_RANGE],
-  onSubmit: intakeDerivedWrites,
 };

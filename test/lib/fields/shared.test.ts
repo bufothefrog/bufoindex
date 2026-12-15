@@ -25,7 +25,6 @@ import {
   ageSummary,
   filingStatusSummary,
   grossPaySummary,
-  intakeDerivedWrites,
   monthlyCostSummary,
   payFrequencySummary,
   stateSummary,
@@ -235,21 +234,6 @@ describe('shared cross-field rules', () => {
     expect(relationErrors(form, getFrom({ 'person.age': 60, 'person.retirementAge': 60 }))).toEqual({
       'person.retirementAge': 'The retirement age needs to be above your current age.',
     });
-  });
-});
-
-describe('intakeDerivedWrites', () => {
-  it('never derives the target months, whatever an old stored preset says', () => {
-    expect(intakeDerivedWrites(getFrom({ 'strategy.preset': 'standard' }))).toEqual([]);
-    expect(intakeDerivedWrites(getFrom({ 'strategy.preset': 'cashflow-investor', 'cash.targetMonths': 1 }))).toEqual([]);
-  });
-
-  it('raises a retirement age at or below the age to age + 1', () => {
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45, 'person.retirementAge': 45 }))).toEqual([
-      { path: 'person.retirementAge', value: 46 },
-    ]);
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45, 'person.retirementAge': 46 }))).toEqual([]);
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45 }))).toEqual([]);
   });
 });
 

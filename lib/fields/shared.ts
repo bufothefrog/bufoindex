@@ -26,7 +26,7 @@ import {
 import { PAY_FREQUENCIES } from '@/lib/profile/defaults';
 import type { FilingStatus, PayFrequency } from '@/lib/profile/types';
 import { isFiniteNumber } from './runtime';
-import type { CrossFieldRule, FieldOption, FieldSpec, Get, ScreenNote, ScreenSpec, Write } from './types';
+import type { CrossFieldRule, FieldOption, FieldSpec, Get, ScreenNote, ScreenSpec } from './types';
 
 /** A shared spec with a form's own wording or tier; the path and kind stay. */
 export function withOverrides(spec: FieldSpec, overrides: Partial<Omit<FieldSpec, 'path' | 'kind'>>): FieldSpec {
@@ -395,24 +395,3 @@ export const RETIREMENT_AFTER_AGE: CrossFieldRule = {
   checkOn: RETIREMENT_AGE.path,
   message: 'The retirement age needs to be above your current age.',
 };
-
-/**
- * The writes a form derives on submit, from the values in effect
- * (answers over the saved profile). None is marked provided.
- *
- * - A retirement age at or below the current age (for example, age answered
- *   and retirement age skipped) is raised to age + 1, so every calculator
- *   gets a positive horizon.
- *
- * The emergency-fund months are never derived: they are the visitor's own
- * answer or the stored value.
- */
-export function intakeDerivedWrites(get: Get): Write[] {
-  const writes: Write[] = [];
-  const age = get(AGE.path);
-  const retirementAge = get(RETIREMENT_AGE.path);
-  if (typeof age === 'number' && typeof retirementAge === 'number' && retirementAge <= age) {
-    writes.push({ path: RETIREMENT_AGE.path, value: age + 1 });
-  }
-  return writes;
-}

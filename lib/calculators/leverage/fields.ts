@@ -81,7 +81,7 @@ export const STARTING_BALANCE: FieldSpec = {
   summary: overrideSummary(derivedStartingBalance, (value) => `${formatCurrency(value)} start`),
 };
 
-/** Asked on the comparison and on the intake's facts screen. */
+/** Asked on the comparison screen. */
 export const LEVERAGE_RATIO: FieldSpec = {
   path: LEVERAGE_RATIO_PATH,
   kind: 'select',

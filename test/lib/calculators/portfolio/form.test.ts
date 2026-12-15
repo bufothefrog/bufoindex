@@ -59,7 +59,7 @@ describe('portfolio form: screens', () => {
 
   it('shows the class-targets editor only for the custom mix', () => {
     const fields = (get = fromDefaults()) =>
-      screensFor(PORTFOLIO_FORM, get, { mode: 'all', surface: 'calculator' }).map((s) => [
+      screensFor(PORTFOLIO_FORM, get).map((s) => [
         s.id,
         PORTFOLIO_FORM.fields.filter((f) => s.fields.includes(f.path) && (!f.visibleWhen || f.visibleWhen(get))).map((f) => f.path),
       ]);

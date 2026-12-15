@@ -47,7 +47,7 @@ describe('calculator-only screens', () => {
 
   it('are shown on their calculator page', () => {
     for (const { id, screen } of CALCULATOR_ONLY) {
-      const page = screensFor(FORMS[id], makeGet(getDefaultFinancialProfile()), { mode: 'all', surface: 'calculator' });
+      const page = screensFor(FORMS[id], makeGet(getDefaultFinancialProfile()));
       expect(page.map((s) => s.id), id).toContain(screen.id);
     }
   });
@@ -81,7 +81,7 @@ describe('a Custom new cash on the rebalancer page', () => {
     const before = emptyBrokerage();
     const withNewCash: FinancialProfile = { ...before, portfolio: { ...before.portfolio, newCash: [{ id: 'acc-b', amount: 300 }] } };
     const page = (profile: FinancialProfile) =>
-      screensFor(FORMS.portfolio, makeGet(profile), { mode: 'all', surface: 'calculator' }).map((s) => s.id);
+      screensFor(FORMS.portfolio, makeGet(profile)).map((s) => s.id);
     expect(page(before)).not.toContain('targets');
     expect(page(withNewCash)).toContain('targets');
   });

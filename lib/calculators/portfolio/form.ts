@@ -17,7 +17,7 @@
  * There is no core screen: the rebalancer uses none of the basics.
  */
 
-import { ACCOUNTS, ACCOUNTS_SCREEN, intakeDerivedWrites } from '@/lib/fields/shared';
+import { ACCOUNTS, ACCOUNTS_SCREEN } from '@/lib/fields/shared';
 import type { FormSpec } from '@/lib/fields/types';
 import { notRebalancedNote } from '@/lib/profile/accounts';
 import {
@@ -76,5 +76,4 @@ export const PORTFOLIO_FORM: FormSpec = {
       ],
     },
   ],
-  onSubmit: intakeDerivedWrites,
 };

@@ -7,9 +7,9 @@
  *   profile, and the leverage ratio. The leverage ratio is a parameter of
  *   one comparison run, not a fact about the person, so this is the only
  *   screen that asks it.
- * - facts (intake only): the profile facts those overrides derive from. It
- *   also asks the age, which the intake drops in 'remaining' mode because
- *   the core asked it.
+ * - The age, the stop age and the taxable monthly contribution those
+ *   overrides derive from are form fields on no screen: the bindings read
+ *   them, and no screen of this form asks them.
  * - accounts: the shared account list, whose invested total is the auto
  *   starting balance.
  * - market (assumptions): the five rates, with Restore defaults.
@@ -22,7 +22,6 @@ import {
   RETIREMENT_AFTER_AGE,
   RETIREMENT_AGE,
   TAXABLE_MONTHLY,
-  intakeDerivedWrites,
   withOverrides,
 } from '@/lib/fields/shared';
 import type { FieldSpec, FormSpec } from '@/lib/fields/types';
@@ -57,13 +56,6 @@ export const LEVERAGE_FORM: FormSpec = {
       surface: 'calculator',
       fields: [MONTHLY_CONTRIBUTION.path, YEARS.path, STARTING_BALANCE.path, LEVERAGE_RATIO.path],
     },
-    {
-      id: 'facts',
-      title: 'What goes into the comparison?',
-      tier: 'details',
-      surface: 'intake',
-      fields: [AGE.path, STOP_AGE.path, TAXABLE_MONTHLY.path],
-    },
     ACCOUNTS_SCREEN,
     {
       id: 'market',
@@ -74,5 +66,4 @@ export const LEVERAGE_FORM: FormSpec = {
     },
   ],
   relations: [RETIREMENT_AFTER_AGE],
-  onSubmit: intakeDerivedWrites,
 };

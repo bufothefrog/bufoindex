@@ -22,7 +22,6 @@ import {
   RETIREMENT_AFTER_AGE,
   RETIREMENT_AGE,
   STATE,
-  intakeDerivedWrites,
   withOverrides,
 } from '@/lib/fields/shared';
 import type { FieldSpec, FormSpec, ScreenSpec } from '@/lib/fields/types';
@@ -151,5 +150,4 @@ export const RETIREMENT_FORM: FormSpec = {
     },
   ],
   relations: [RETIREMENT_AFTER_AGE, LIFE_EXPECTANCY_AFTER_RETIREMENT],
-  onSubmit: intakeDerivedWrites,
 };

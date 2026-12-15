@@ -20,8 +20,7 @@ import { fromDefaults } from '@/test/utils/formWording';
 
 const spec = (path: string): FieldSpec => LEVERAGE_FORM.fields.find((field) => field.path === path)!;
 const calculatorScreens = (get = fromDefaults()) =>
-  screensFor(LEVERAGE_FORM, get, { mode: 'all', surface: 'calculator' }).map((s) => [s.id, s.fields]);
-const screenOf = (id: string) => LEVERAGE_FORM.screens.find((s) => s.id === id)!;
+  screensFor(LEVERAGE_FORM, get).map((s) => [s.id, s.fields]);
 
 const MARKET_PATHS = [
   'assumptions.leverage.indexMeanReturn',
@@ -32,10 +31,9 @@ const MARKET_PATHS = [
 ];
 
 describe('leverage form: screens', () => {
-  it('has the comparison, facts, accounts and market screens, in that order', () => {
+  it('has the comparison, accounts and market screens, in that order', () => {
     expect(LEVERAGE_FORM.screens.map((s) => [s.id, s.tier, s.surface ?? 'both'])).toEqual([
       ['comparison', 'details', 'calculator'],
-      ['facts', 'details', 'intake'],
       ['accounts', 'details', 'both'],
       ['market', 'assumption', 'both'],
     ]);
@@ -47,7 +45,7 @@ describe('leverage form: screens', () => {
       ['accounts', ['portfolio.accounts']],
       ['market', MARKET_PATHS],
     ]);
-    const [comparison, , market] = screensFor(LEVERAGE_FORM, fromDefaults(), { mode: 'all', surface: 'calculator' });
+    const [comparison, , market] = screensFor(LEVERAGE_FORM, fromDefaults());
     expect(comparison.title).toBe('Contributions');
     expect(market.title).toBe('Assumptions');
   });
@@ -58,7 +56,7 @@ describe('leverage form: screens', () => {
   });
 
   it('leaves the path count and seed to the results (Model and caveats): no note on the market screen', () => {
-    const market = LEVERAGE_FORM.screens[3];
+    const market = LEVERAGE_FORM.screens[2];
     expect(visibleScreenNotes(market, fromDefaults())).toEqual([]);
   });
 });
@@ -129,7 +127,7 @@ describe('leverage form: the comparison fields', () => {
   });
 
   it('summarizes each screen in one line, auto values included', () => {
-    const [comparison, , , market] = LEVERAGE_FORM.screens;
+    const [comparison, , market] = LEVERAGE_FORM.screens;
     expect(summarizeScreen(LEVERAGE_FORM, comparison, fromDefaults())).toBe('$500/mo, 40 years, $25,000 start, 2x fund');
     expect(
       summarizeScreen(LEVERAGE_FORM, comparison, fromDefaults({ 'leverage.monthlyContribution': 750, 'leverage.years': 1 }))
@@ -139,9 +137,9 @@ describe('leverage form: the comparison fields', () => {
 });
 
 describe('leverage form: validation', () => {
-  it('requires the stop age strictly above the current age on the facts screen', () => {
+  it('requires the stop age strictly above the current age', () => {
     const get = fromDefaults({ 'person.age': 60, 'person.retirementAge': 60 });
-    expect(validateFields(LEVERAGE_FORM, get, { screen: screenOf('facts') })).toEqual({
+    expect(validateFields(LEVERAGE_FORM, get)).toEqual({
       'person.retirementAge': 'The retirement age needs to be above your current age.',
     });
   });
@@ -153,15 +151,14 @@ describe('leverage form: validation', () => {
       'assumptions.leverage.indexVolatility': 0.9,
       'assumptions.leverage.financingRate': -0.01,
     });
-    // The ratio is not on the facts screen; the comparison screen checks it.
-    expect(validateFields(LEVERAGE_FORM, get, { screen: screenOf('facts') })).toEqual({
-      'investing.taxableMonthlyContribution': 'Monthly taxable contribution must be at least $0.',
-    });
+    expect(validateFields(LEVERAGE_FORM, get)['investing.taxableMonthlyContribution']).toBe(
+      'Monthly taxable contribution must be at least $0.'
+    );
     const comparison = LEVERAGE_FORM.screens[0];
     expect(validateFields(LEVERAGE_FORM, get, { screen: comparison })).toEqual({
       'strategy.leverageRatio': 'Leverage ratio must be between 1 and 3.',
     });
-    const market = LEVERAGE_FORM.screens[3];
+    const market = LEVERAGE_FORM.screens[2];
     expect(validateFields(LEVERAGE_FORM, get, { screen: market })).toEqual({
       'assumptions.leverage.indexVolatility': 'Index annual volatility must be between 0% and 60%.',
       'assumptions.leverage.financingRate': 'Financing rate on borrowed exposure must be between 0% and 20%.',
