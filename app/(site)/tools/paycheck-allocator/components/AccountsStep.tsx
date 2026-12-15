@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AddLink, Chip, FIELD, FlowStep, MoneySliderRow, SliderRow, TextButton } from '@/components/flow';
+import { AddLink, Chip, FIELD, FlowStep, SliderRow, TextButton } from '@/components/flow';
 import { Input } from '@/components/ui/input';
 import {
   accountRows,
@@ -36,7 +36,7 @@ import {
   usesTypedEmergencyFund,
 } from '@/lib/fields/shared';
 import type { FieldSpec, Get, Write } from '@/lib/fields/types';
-import { ChoiceChips, num, ToggleChip } from './inputs';
+import { ChoiceChips, MoneyRow, num, PercentRow, ToggleChip } from '@/components/fields/FlowFields';
 
 export interface AccountsStepProps {
   get: Get;
@@ -55,40 +55,6 @@ const FLOORS = {
   debtBalance: 50_000,
   debtPayment: 2_000,
 } as const;
-
-/** A percent field as a slider over its own bounds; the profile stores fractions. */
-function PercentRow({ spec, name, label, get, write, path = spec.path }: { spec: FieldSpec; name: string; label: string; get: Get; write: Writer; path?: string }) {
-  // Without a step a percent field takes its precision (1 decimal by default), as the field inputs do.
-  const step = spec.step !== undefined ? spec.step * 100 : 10 ** -(spec.precision ?? 1);
-  return (
-    <SliderRow
-      labelWidth="wide"
-      name={name}
-      label={label}
-      value={Number((num(get, path) * 100).toFixed(4))}
-      onChange={(percent) => write([{ path, value: Number((percent / 100).toFixed(6)) }])}
-      min={(spec.min ?? 0) * 100}
-      max={(spec.max ?? 1) * 100}
-      step={step}
-      suffix="%"
-    />
-  );
-}
-
-/** A dollar field as a slider whose max grows with the amount. */
-function MoneyRow({ spec, name, label, floor, get, write, path = spec.path }: { spec: FieldSpec; name: string; label: string; floor: number; get: Get; write: Writer; path?: string }) {
-  return (
-    <MoneySliderRow
-      labelWidth="wide"
-      name={name}
-      label={label}
-      value={num(get, path)}
-      onChange={(value) => write([{ path, value }])}
-      min={spec.min ?? 0}
-      floor={floor}
-    />
-  );
-}
 
 const CONTRIBUTION_TYPE_CHIPS = { traditional: 'Traditional', roth: 'Roth', split: 'Split' } as const;
 const HSA_COVERAGE_CHIPS = { individual: 'Self', family: 'Family' } as const;

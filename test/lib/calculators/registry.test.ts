@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { metadata as leverageMetadata } from '@/app/(legacy)/tools/leverage-comparison/page';
 import { metadata as paycheckMetadata } from '@/app/(site)/tools/paycheck-allocator/page';
 import { metadata as portfolioMetadata } from '@/app/(site)/tools/portfolio-rebalancing-calculator/page';
-import { metadata as retirementMetadata } from '@/app/(legacy)/tools/retirement-calculator/page';
+import { metadata as retirementMetadata } from '@/app/(site)/tools/retirement-calculator/page';
 import {
   CALCULATOR_IDS,
   CALCULATORS,

@@ -3,7 +3,7 @@ import { AddLink, FlowStep, MathPanel, MoneySliderRow, TextButton, type MathLine
 import { BONUS_AMOUNT, BONUS_FREQUENCY, HAS_BONUS } from '@/lib/calculators/paycheck/fields';
 import { GROSS_PAY, NET_PAY } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
-import { ChoiceChips, num } from './inputs';
+import { ChoiceChips, num } from '@/components/fields/FlowFields';
 
 /** The pay sliders' smallest max; the take-home shares it so the two read on one scale. */
 const PAY_FLOOR = 10_000;

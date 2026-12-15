@@ -4,7 +4,6 @@
  */
 
 import 'katex/dist/katex.min.css';
-import { Container } from '@/components/ui/layouts/ResponsiveGrid';
 import { MethodologyLayout } from '@/components/methodology/MethodologyLayout';
 import { renderFormula } from '@/components/methodology/renderLatex';
 import { formulaRegistry } from '@/lib/formulas/registry';
@@ -29,9 +28,8 @@ export default function RetirementMethodologyPage() {
   };
 
   return (
-    // The shared Container, padded like a calculator page from sm up, so the
-    // content's left edge lines up with the calculator grid; phones keep px-4.
-    <Container className="px-4 py-8 sm:px-6">
+    // The site shell pads the page; the formulas read best at a measured width.
+    <div className="max-w-[960px]">
       <MethodologyLayout
         calculatorName="retirement-calculator"
         title="Retirement Calculator Methodology"
@@ -39,7 +37,7 @@ export default function RetirementMethodologyPage() {
         formulas={groupedFormulas}
         metadata={metadata}
       />
-    </Container>
+    </div>
   );
 }
 

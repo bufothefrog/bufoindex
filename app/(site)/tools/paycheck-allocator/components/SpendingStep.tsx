@@ -3,7 +3,7 @@ import { FlowStep, MathPanel, MoneySliderRow, type MathLine } from '@/components
 import { FUN_MONEY_MAX, FUN_MONEY_MIN } from '@/lib/calculators/paycheck/fields';
 import { NECESSARY_MONTHLY } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
-import { num } from './inputs';
+import { num } from '@/components/fields/FlowFields';
 
 const BILLS_FLOOR = 8_000;
 const FUN_FLOOR = 2_000;

@@ -99,12 +99,12 @@ export function MethodologyLayout({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-info/10 rounded-lg p-6 border border-info/20">
+      <div className="rounded-lg border-2 border-ink p-5">
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="flex items-center space-x-3 mb-2">
-              <BookOpen className="w-6 h-6 text-primary" />
-              <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+              <BookOpen aria-hidden="true" className="w-6 h-6" />
+              <h1 className="text-title-sm font-bold tracking-[-0.03em] text-foreground">{title}</h1>
             </div>
             
             {description && (
@@ -141,7 +141,7 @@ export function MethodologyLayout({
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-card rounded-lg border p-4">
+      <div className="rounded-lg border-2 border-ink p-4">
         <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="relative flex-1">
@@ -152,7 +152,7 @@ export function MethodologyLayout({
               placeholder="Search formulas, variables, or concepts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring"
+              className="w-full pl-10 pr-4 py-2 border-2 border-ink rounded-lg bg-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring"
             />
           </div>
 
@@ -163,7 +163,7 @@ export function MethodologyLayout({
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as FormulaCategory | 'all')}
-              className="border rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring"
+              className="border-2 border-ink rounded-lg bg-background px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-ring focus:border-ring"
             >
               <option value="all">All Categories</option>
               {Object.entries(CATEGORY_INFO)
@@ -178,12 +178,12 @@ export function MethodologyLayout({
           </div>
 
           {/* View Mode */}
-          <div className="flex items-center space-x-2 border rounded-lg p-1">
+          <div className="flex items-center space-x-2 border-2 border-ink rounded-lg p-1">
             <button
               onClick={() => setViewMode('detailed')}
               className={`px-3 py-1 rounded text-sm transition-colors ${
                 viewMode === 'detailed'
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-ink text-background'
                   : 'text-muted-foreground hover:bg-muted'
               }`}
             >
@@ -193,7 +193,7 @@ export function MethodologyLayout({
               onClick={() => setViewMode('compact')}
               className={`px-3 py-1 rounded text-sm transition-colors ${
                 viewMode === 'compact'
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-ink text-background'
                   : 'text-muted-foreground hover:bg-muted'
               }`}
             >
@@ -205,7 +205,7 @@ export function MethodologyLayout({
 
       {/* Results Count */}
       {(searchQuery || selectedCategory !== 'all') && (
-        <div className="bg-info/10 border border-info/20 rounded-lg p-3">
+        <div className="border border-border rounded-lg p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-foreground">
               {Object.values(filteredFormulas).reduce((sum, arr) => sum + arr.length, 0)} results
@@ -218,7 +218,7 @@ export function MethodologyLayout({
                   setSearchQuery('');
                   setSelectedCategory('all');
                 }}
-                className="text-sm text-primary hover:text-primary/80 underline"
+                className="text-sm text-foreground underline"
               >
                 Clear filters
               </button>
@@ -268,7 +268,7 @@ export function MethodologyLayout({
               setSearchQuery('');
               setSelectedCategory('all');
             }}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+            className="px-4 py-2 bg-highlight text-highlight-foreground border-2 border-ink rounded-lg"
           >
             Show All Formulas
           </button>
@@ -276,7 +276,7 @@ export function MethodologyLayout({
       )}
 
       {/* Footer */}
-      <div className="border-t pt-6 mt-12">
+      <div className="border-t border-border pt-6 mt-12">
         <p className="max-w-prose text-sm text-muted-foreground">
           This page is maintained alongside the code it describes: every entry is registered
           by hand in <code className="font-mono">lib/formulas/</code>, names the function that

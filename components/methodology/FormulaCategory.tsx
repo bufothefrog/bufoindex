@@ -30,10 +30,10 @@ const CATEGORY_DESCRIPTIONS: Record<FormulaCategory, string> = {
 };
 
 const CATEGORY_COLORS: Record<FormulaCategory, string> = {
-  core: 'bg-info/10 border-info/30 text-info',
-  intermediate: 'bg-success/10 border-success/30 text-success',
-  advanced: 'bg-primary/10 border-primary/30 text-primary',
-  assumptions: 'bg-warning/10 border-warning/30 text-warning'
+  core: 'border-ink',
+  intermediate: 'border-ink',
+  advanced: 'border-ink',
+  assumptions: 'border-ink'
 };
 
 export function FormulaCategory({
@@ -82,7 +82,7 @@ export function FormulaCategory({
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden">
+    <div className="border-2 border-ink rounded-lg overflow-hidden">
       {/* Category Header */}
       <div className={`p-4 border-b ${CATEGORY_COLORS[category]}`}>
         <button
@@ -90,7 +90,7 @@ export function FormulaCategory({
           className="flex items-center justify-between w-full text-left group"
         >
           <div className="flex items-center space-x-3">
-            <h2 className="text-xl font-bold">{title}</h2>
+            <h2 className="text-tile font-semibold">{title}</h2>
             <span className="px-2 py-1 bg-background/50 rounded-full text-sm">
               {formulas.length} {formulas.length === 1 ? 'formula' : 'formulas'}
             </span>
@@ -147,7 +147,7 @@ export function FormulaCategory({
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="mt-2 text-primary hover:underline"
+                  className="mt-2 text-foreground underline"
                 >
                   Clear search
                 </button>

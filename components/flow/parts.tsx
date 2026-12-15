@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import type { Route } from 'next';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 /**
@@ -65,6 +67,30 @@ export function Pill({ children, className, ...props }: PillProps) {
     >
       {children}
     </button>
+  );
+}
+
+export interface PillLinkProps {
+  href: Route;
+  children: React.ReactNode;
+  className?: string;
+  'aria-label'?: string;
+}
+
+/** The header pill as a link to another page (Open). */
+export function PillLink({ href, children, className, ...aria }: PillLinkProps) {
+  return (
+    <Link
+      href={href}
+      {...aria}
+      className={cn(
+        'inline-block rounded-full border border-ink px-2.5 py-[3px] text-chip text-muted-foreground hover:text-foreground',
+        FOCUS,
+        className
+      )}
+    >
+      {children}
+    </Link>
   );
 }
 

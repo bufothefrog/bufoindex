@@ -15,6 +15,7 @@ export {
   CopyPill,
   FIELD,
   Pill,
+  PillLink,
   Row,
   TextButton,
   type AccountHeadingProps,
@@ -22,6 +23,8 @@ export {
   type ChipProps,
   type CopyPillProps,
   type PillProps,
+  type PillLinkProps,
   type RowProps,
   type TextButtonProps,
 } from './parts';
+export { SettingChips, PanelLabel, type SettingChipsProps, type SettingPanel } from './SettingChips';
