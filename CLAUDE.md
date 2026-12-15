@@ -12,7 +12,7 @@ Current calculators, in site order (the header menu, the Home tiles):
 - **Paycheck Allocator** (`app/(site)/tools/paycheck-allocator/`) - allocation of each paycheck across the match, debt, the emergency fund and tax-advantaged accounts, with bracket-aware tax math, laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/paycheck/traceLines.ts`). Settings are chips that open one panel each; accounts and debts open in place in step 3 (`lib/calculators/paycheck/accountRows.ts`).
 - **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings, accounts and asset classes are edited in place on the page (step 2's Edit, step 1's "+ Add class").
 - **Leverage Comparison** (`app/(site)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker), laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/leverage/traceLines.ts`); its chart is the shared `KeyPointChart` with three lines. Settings are chips (Assumptions in two groups, Today's dollars); the monthly amount, the years and the starting balance are Auto overrides; steps 6 (timing) and 7 (how it is computed) open in place (`lib/calculators/leverage/pageText.ts`).
-- **Retirement Calculator** (`app/(site)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path and alternative scenarios, laid out as an eight-step flow that prints the engine's own math (`result.trace` through `lib/calculators/retirement/traceLines.ts`); its two charts are plain SVG with numbered key points (`components/ui/charts/KeyPointChart.tsx`). Settings are chips that open one panel each; Saved, Social Security and healthcare open in place (`lib/calculators/retirement/pageText.ts`). The methodology page lives beside it (`methodology/`).
+- **Retirement Calculator** (`app/(site)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path and alternative scenarios, laid out as an eight-step flow that prints the engine's own math (`result.trace` through `lib/calculators/retirement/traceLines.ts`); its two charts are plain SVG with numbered key points (`components/ui/charts/KeyPointChart.tsx`). Settings are chips that open one panel each; Saved, Social Security and healthcare open in place (`lib/calculators/retirement/pageText.ts`). The methodology page lives beside it (`methodology/`): every registered formula in a card by category, with its variables and Why, Example, Sources, Assumptions and Limitations chips; it prints math only, never a function name, file path or link to the code.
 
 ## Project layout
 
@@ -57,13 +57,15 @@ components/
                          #   FlowFields (chips, slider rows, select in the flow look)
   flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
                          #   MoneySliderRow, MathPanel, ShowMathToggle, InfoPeek,
-                         #   SettingChips, and parts.tsx (Chip, Pill, PillLink, CopyPill,
+                         #   SettingChips, and parts.tsx (Chip, ChipLink, Pill, PillLink, CopyPill,
                          #   Row, AccountHeading, FIELD, TextButton, AddLink, Bar) (props only)
   calculators/shared/    # CalculatorPage (the one calculator shell), StatusAlert,
                          #   ExpandableListCard
   shared/                # UtilityBar, DollarModeToggle, LookupHint,
                          #   inputs/ (StateSelector, SelectInput)
-  methodology/           # Formula display; KaTeX rendered on the server (renderLatex.ts)
+  methodology/           # The methodology page: Methodology (sections and jump chips),
+                         #   FormulaCard (server), FormulaChips (the one client part),
+                         #   LatexRenderer; KaTeX rendered on the server (renderLatex.ts)
 contexts/                # ThemeContext.tsx
 lib/
   calculations/          # Pure financial logic (retirement.ts holds the Monte Carlo engine)
@@ -113,7 +115,7 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 2. **Fields** - `@/components/fields`: any profile field renders from its FieldSpec through `FieldInput` / `FieldSections`; don't hand-build a form input a spec can describe.
 3. **Specialized inputs** - `@/components/shared/inputs/*`.
 4. **Results** - `@/components/ui/results` (tones from `@/lib/design-system/tone`), `StatusAlert`, `ExpandableListCard`; `DENSE_CARD_CLASSES` from `@/components/ui/cards/density` for result cards.
-5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow` and `MoneySliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `SettingChips`, and the small controls (`Chip`, `Pill`, `PillLink`, `CopyPill`, `Row`, `AccountHeading`, `TextButton`, `AddLink`, `Bar`). They take what to show as props and compute nothing.
+5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow` and `MoneySliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, `SettingChips`, and the small controls (`Chip`, `ChipLink`, `Pill`, `PillLink`, `CopyPill`, `Row`, `AccountHeading`, `TextButton`, `AddLink`, `Bar`). They take what to show as props and compute nothing.
 6. **Charts** - the flow pages draw plain SVG with the shared `KeyPointChart` (`@/components/ui/charts`: one line or several, numbered key points, ticks from `lib/chart-scale.ts`); no page draws a Recharts chart any more, and the only one left is the /demo sample (`app/(legacy)/demo/sections/DcaPathChart.tsx`, wrapped in `ChartFrame`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
 7. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`, `ShowMathToggle`.
 8. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
