@@ -14,6 +14,8 @@
 import type { MathLine } from '@/components/flow';
 import type {
   RetirementTrace,
+  RetirementTraceMonteCarlo,
+  RetirementTraceProjection,
   RetirementTraceRow,
   RetirementTraceScenario,
 } from '@/lib/calculations/retirementTrace';
@@ -109,18 +111,33 @@ export function todayLabel(trace: RetirementTrace): string {
   return `${dollars(trace.startingBalance)} + ${dollars(trace.monthlySavings)} a month`;
 }
 
-/** The saving a year, and its split when part of it lands at the start of each year. */
-export function todayLines(trace: RetirementTrace): TraceLine[] {
-  const yearly = trace.rows.find((row) => row.phase === 'saving')?.contribution ?? 0;
+/** The wire under About you: "$1,540 a month". */
+export function monthlyLabel(trace: RetirementTrace): string {
+  return `${dollars(trace.monthlySavings)} a month`;
+}
+
+/** A saving: dollars a month and its split into a monthly and a yearly part. */
+interface Saving {
+  monthlySavings: number;
+  schedule: { monthly: number; yearStart: number };
+}
+
+function savingLines(saving: Saving): TraceLine[] {
+  const yearly = saving.schedule.yearStart + 12 * saving.schedule.monthly;
   const lines: TraceLine[] = [
-    { expression: `${num(trace.monthlySavings)} x 12`, result: num(yearly), after: 'saved a year' },
+    { expression: `${num(saving.monthlySavings)} x 12`, result: num(yearly), after: 'saved a year' },
   ];
-  if (trace.schedule.yearStart > 0) {
+  if (saving.schedule.yearStart > 0) {
     lines.push(
-      `of which ${num(trace.schedule.yearStart)} at the start of each year, ${num(trace.schedule.monthly)} at the end of each month`
+      `of which ${num(saving.schedule.yearStart)} at the start of each year, ${num(saving.schedule.monthly)} at the end of each month`
     );
   }
   return lines;
+}
+
+/** The saving a year, and its split when part of it lands at the start of each year. */
+export function todayLines(trace: RetirementTrace): TraceLine[] {
+  return savingLines(trace);
 }
 
 // ---------------------------------------------------------------------------
@@ -271,11 +288,11 @@ export function drawRateLines(trace: RetirementTrace): TraceLine[] {
   return lines;
 }
 
-function projectionLines(trace: RetirementTrace): TraceLine[] {
-  const p = trace.projection;
-  const saving = trace.schedule.yearStart > 0
-    ? `${num(trace.schedule.monthly)} a month and ${num(trace.schedule.yearStart)} each year start`
-    : `${num(trace.monthlySavings)} a month`;
+function projectionLines(trace: RetirementTrace, run: Saving & { projection: RetirementTraceProjection } = trace): TraceLine[] {
+  const p = run.projection;
+  const saving = run.schedule.yearStart > 0
+    ? `${num(run.schedule.monthly)} a month and ${num(run.schedule.yearStart)} each year start`
+    : `${num(run.monthlySavings)} a month`;
   if (p.kind === 'custom') {
     return [
       {
@@ -349,8 +366,7 @@ export interface ResultHeadline {
   percent: string;
 }
 
-export function resultHeadline(trace: RetirementTrace): ResultHeadline {
-  const mc = trace.monteCarlo;
+export function resultHeadline(trace: RetirementTrace, mc: RetirementTraceMonteCarlo = trace.monteCarlo): ResultHeadline {
   return {
     count: `${formatCount(mc.successes)} of ${formatCount(mc.runs)}`,
     caption: `runs still have money at ${trace.lifeExpectancy}`,
@@ -427,6 +443,60 @@ export function scenarioRows(trace: RetirementTrace, mode: DollarDisplayMode): S
       percent: rate(scenario.monteCarlo.successProbability),
       lines: scenarioLines(trace, scenario, mode),
     }));
+}
+
+// ---------------------------------------------------------------------------
+// Save more or less
+// ---------------------------------------------------------------------------
+
+export interface SaveMoreOption {
+  /** Dollars a month added to the plan's saving; 0 is the plan itself. */
+  delta: number;
+  /** The chip: "+$500: 98.3%", "-$1,000: 0.1%"; "" for the plan. */
+  chip: string;
+  /** The monthly saving it runs on, for the Each month row. */
+  monthly: number;
+  bars: BalanceBar[];
+  headline: ResultHeadline;
+  /** Its saving a year, its balance at the retirement age, and its runs. */
+  lines: TraceLine[];
+}
+
+function signedDollars(delta: number): string {
+  return `${delta < 0 ? '-' : '+'}${dollars(Math.abs(delta))}`;
+}
+
+/**
+ * The plan first (delta 0), then one option per rerun the engine made with
+ * a different monthly saving; the need is the plan's in every one.
+ */
+export function saveMoreOptions(trace: RetirementTrace, mode: DollarDisplayMode): SaveMoreOption[] {
+  const plan = {
+    delta: 0,
+    monthlySavings: trace.monthlySavings,
+    schedule: trace.schedule,
+    projection: trace.projection,
+    projectedBalance: trace.projectedBalance,
+    balanceGap: trace.balanceGap,
+    monteCarlo: trace.monteCarlo,
+  };
+  return [plan, ...trace.saveMore].map((run) => {
+    const mc = run.monteCarlo;
+    const have = projectionLines(trace, run);
+    return {
+      delta: run.delta,
+      chip: run.delta === 0 ? '' : `${signedDollars(run.delta)}: ${rate(mc.successProbability)}`,
+      monthly: run.monthlySavings,
+      bars: needHaveBars({ ...trace, projectedBalance: run.projectedBalance }, mode),
+      headline: resultHeadline(trace, mc),
+      lines: [
+        ...savingLines(run),
+        { heading: `Have at ${trace.retirementAge}` },
+        ...have,
+        { expression: `${formatCount(mc.successes)} / ${formatCount(mc.runs)}`, result: mathRate(mc.successProbability) },
+      ],
+    };
+  });
 }
 
 /** The plan's after-tax monthly withdrawal, in today's dollars, then in the retirement year's when shown. */
