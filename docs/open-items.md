@@ -299,8 +299,6 @@ headers, /demo noindex).
 - W10 (rest): Tailwind still scans docs and tests (no `@source not` in app/globals.css).
 - W13: the leverage engine still sorts every month's values for its bands (lib/calculations/leverageComparison.ts:
   289, 295); bands only at the plotted months, or quickselect, would cut engine time with the same output.
-- W14: the Greek sigma in the leverage results (app/(legacy)/tools/leverage-comparison/components/LeverageResults.tsx:257)
-  makes the page download the Inter Greek subset late.
 - W15: Recharts' Redux DevTools hook stays on in production (no `Global.devToolsEnabled = false`), and
   next.config.js does not set `agentRules: false`.
 - H7 (rest): the leverage engine has no option to skip the per-month bands the dashboard card does not show.
