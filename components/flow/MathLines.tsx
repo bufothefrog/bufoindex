@@ -7,10 +7,14 @@ import { cn } from '@/lib/utils';
  * expression without "=" ("US over $3,860"); `after` is plain text after the
  * result ("freed"). A heading opens a group of lines ("1  Brokerage  buy
  * VXUS"): semibold, its spaces kept, with room above it unless it comes first.
+ * A note is a sentence in words ("a market counts when ..."): same type, but it
+ * wraps onto more lines instead of running past the panel edge, as the one-line
+ * equations do.
  */
 export type MathLine =
   | string
   | { heading: string }
+  | { note: string }
   | {
       expression: string;
       result: string;
@@ -43,6 +47,13 @@ export function MathLines({ lines, appearance = 'panel' }: MathLinesProps) {
           return (
             <div key={index} className={cn('font-semibold whitespace-pre', index > 0 && 'mt-3')}>
               {line.heading}
+            </div>
+          );
+        }
+        if ('note' in line) {
+          return (
+            <div key={index} className="break-words">
+              {line.note}
             </div>
           );
         }

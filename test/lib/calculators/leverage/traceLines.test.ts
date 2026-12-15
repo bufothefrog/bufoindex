@@ -108,7 +108,7 @@ describe('the drawing example, today\'s dollars', () => {
           value: '2.56%',
           lines: [
             { expression: '(2^2 - 2) / 2 x 0.16^2', result: '2.56%' },
-            'a year, from resetting to the multiple every day as the index moves',
+            { note: 'a year, from resetting to the multiple every day as the index moves' },
           ],
         },
         {
@@ -139,7 +139,7 @@ describe('the drawing example, today\'s dollars', () => {
       percent: '40%',
       lines: [
         { expression: '202 / 500', result: '40.4%' },
-        "a market counts when the 2x fund's ending balance is below the index fund's",
+        { note: "a market counts when the 2x fund's ending balance is below the index fund's" },
       ],
     });
     expect(TYPICAL_HEADING).toBe('Typical ending balance');
@@ -198,12 +198,19 @@ describe('the drawing example, today\'s dollars', () => {
     ]);
     expect(marketRows(t, 'today')[3].lines).toEqual(recoveryLines(t));
     expect(recoveryLines(t)).toEqual([
-      'the typical largest fall from a peak, and the gain that gets back to it',
+      { note: 'the typical largest fall from a peak, and the gain that gets back to it' },
       { expression: 'index fund: 1 / (1 - 38.67%) - 1', result: '63%' },
       { expression: '2x fund: 1 / (1 - 73.53%) - 1', result: '278%' },
     ]);
     expect(monthsBehindRow(t)).toEqual({ label: 'Months 2x trailed the index', value: '194 of 480' });
     const lines = marketLines(t);
+    expect(lines.slice(0, 5)).toEqual([
+      { note: "each row sorts the 500 markets' ending balances for each fund" },
+      { note: '1 in 10 end below: the 10th percentile; typical: the median; 1 in 10 end above: the 90th percentile' },
+      { note: 'a percentile between two balances is interpolated from the two nearest' },
+      { note: "worst fall: the fund price's largest drop from a peak, read at month ends; the median of 500 markets" },
+      { note: 'months trailed: in each market, the months the 2x balance was below the index balance' },
+    ]);
     expect(lines[lines.length - 1]).toEqual({
       expression: 'median of 500 markets',
       result: '193.5 of 480',
@@ -226,9 +233,10 @@ describe('the drawing example, today\'s dollars', () => {
     expect(chartLabel(t, 'today')).toBe(
       "Balance by year in today's dollars, after 40 years: 2x typical, $922,371; index typical, $776,692; 2x in a bad market, $162,750"
     );
-    expect(chartLines(t)[0]).toBe(
-      "each year: the median of 500 markets for each fund, and the 2x fund's 10th percentile (a bad market)"
-    );
+    expect(chartLines(t)).toEqual([
+      { note: "each year: the median of 500 markets for each fund, and the 2x fund's 10th percentile (a bad market)" },
+      { note: 'monthly contributions; each median is taken at its own time, so a line need not follow one market' },
+    ]);
   });
 
   it('step 6: the timing table and its math', () => {
@@ -246,7 +254,7 @@ describe('the drawing example, today\'s dollars', () => {
       { expression: '949,194 - 795,615', result: '153,579' },
       { expression: '153,579 / 795,615', result: '+19.3%', after: 'of the index fund' },
       { expression: '202 / 500', result: '40.4%', after: 'end behind' },
-      'both timings pay in 265,000 and use the same markets',
+      { note: 'both timings pay in 265,000 and use the same markets' },
     ]);
   });
 
@@ -263,10 +271,10 @@ describe('the drawing example, today\'s dollars', () => {
       { heading: 'Balances' },
       'monthly: balance = (balance + 500) x e^r, every month',
       'start of each year: balance = (balance + 6,000) x e^r in the first month of each year, balance x e^r in the others',
-      "r is that fund's log return for the month; every stream starts at 25,000",
+      { note: "r is that fund's log return for the month; every stream starts at 25,000" },
       { heading: 'Markets' },
-      'both funds and both timings use the same 480 draws in each market (seed 20260812)',
-      'with 500 markets the shares and medians carry sampling error of a few percentage points; it shrinks with 1 / sqrt(markets)',
+      { note: 'both funds and both timings use the same 480 draws in each market (seed 20260812)' },
+      { note: 'with 500 markets the shares and medians carry sampling error of a few percentage points; it shrinks with 1 / sqrt(markets)' },
     ]);
     expect(m.notModeled).toContain('Taxes');
     expect(m.defaults).toEqual([
@@ -365,12 +373,12 @@ describe('other cases', () => {
   it('half a year: the chart is by month', () => {
     const h = traceOf(LEVERAGE_CASES.halfYear);
     expect(chartPoints(h, 'today')).toHaveLength(7);
-    expect(chartLines(h)[0]).toMatch(/^each month: /);
+    expect(chartLines(h)[0]).toEqual({ note: expect.stringMatching(/^each month: /) });
   });
 
   it('no monthly amount: the model says both timings hold the starting balance', () => {
     const n = traceOf(LEVERAGE_CASES.noMonthly);
-    expect(methodText(n).lines).toContain('no monthly amount: both timings hold only the starting 25,000');
+    expect(methodText(n).lines).toContainEqual({ note: 'no monthly amount: both timings hold only the starting 25,000' });
     expect(timingRows(n, 'nominal').map((row) => row.label)).toEqual(['Monthly, $0', 'Start of each year, $0']);
   });
 

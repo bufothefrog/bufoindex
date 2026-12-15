@@ -48,6 +48,7 @@ const queryStep = (title: string) => screen.queryByRole('listitem', { name: new 
 const lineText = (line: TraceLine): string => {
   if (typeof line === 'string') return line;
   if ('heading' in line) return line.heading;
+  if ('note' in line) return line.note;
   return `${line.expression}${line.equals === false ? ' ' : ' = '}${line.result}${line.after ? ` ${line.after}` : ''}`;
 };
 

@@ -34,6 +34,11 @@ import { leverageDisplayDollars } from './headline';
 /** One line of shown math (components/flow MathLines). */
 export type TraceLine = MathLine;
 
+/** A sentence in words; it wraps in the panel where equations stay on one line. */
+function note(text: string): TraceLine {
+  return { note: text };
+}
+
 /** A line with an expression and a result. */
 type ResultLine = Extract<TraceLine, { expression: string }>;
 
@@ -240,7 +245,7 @@ export function dragRows(trace: LeverageTrace): DragRows {
         id: 'volatility',
         label: 'Swings cost',
         value: costRate(d.volatility),
-        lines: [volatilityLine(trace), 'a year, from resetting to the multiple every day as the index moves'],
+        lines: [volatilityLine(trace), note('a year, from resetting to the multiple every day as the index moves')],
       },
       {
         id: 'financing',
@@ -299,7 +304,7 @@ export function resultHeadline(trace: LeverageTrace): ResultHeadline {
     percent: wholePercent(b.share),
     lines: [
       behindLine(trace, b.count, b.share),
-      `a market counts when the ${L} fund's ending balance is below the index fund's`,
+      note(`a market counts when the ${L} fund's ending balance is below the index fund's`),
     ],
   };
 }
@@ -433,7 +438,7 @@ function recoveryLine(label: string, drawdown: number, gain: number | null): Tra
 export function recoveryLines(trace: LeverageTrace): TraceLine[] {
   const d = trace.drawdown;
   return [
-    'the typical largest fall from a peak, and the gain that gets back to it',
+    note('the typical largest fall from a peak, and the gain that gets back to it'),
     recoveryLine('index fund', d.index.median, d.index.recoveryGain),
     recoveryLine(`${multipleText(trace)} fund`, d.leveraged.median, d.leveraged.recoveryGain),
   ];
@@ -471,11 +476,11 @@ export function marketLines(trace: LeverageTrace): TraceLine[] {
   const markets = marketsText(trace);
   const L = multipleText(trace);
   return [
-    `each row sorts the ${markets}' ending balances for each fund`,
-    '1 in 10 end below: the 10th percentile; typical: the median; 1 in 10 end above: the 90th',
-    'percentiles interpolate between the two nearest balances',
-    `worst fall: the fund price's largest drop from a peak, read at month ends; the median of ${markets}`,
-    `months trailed: in each market, the months the ${L} balance was below the index balance`,
+    note(`each row sorts the ${markets}' ending balances for each fund`),
+    note('1 in 10 end below: the 10th percentile; typical: the median; 1 in 10 end above: the 90th percentile'),
+    note('a percentile between two balances is interpolated from the two nearest'),
+    note(`worst fall: the fund price's largest drop from a peak, read at month ends; the median of ${markets}`),
+    note(`months trailed: in each market, the months the ${L} balance was below the index balance`),
     {
       expression: `median of ${markets}`,
       result: `${formatCount(trace.monthsBehind.median, { maxDigits: 1 })} of ${formatCount(trace.monthsBehind.months)}`,
@@ -541,8 +546,8 @@ export function chartLines(trace: LeverageTrace): TraceLine[] {
   // The series always holds month 0 and the last month (at least 1).
   const step = trace.series[1].month === 1 ? 'each month' : 'each year';
   return [
-    `${step}: the median of ${markets} for each fund, and the ${L} fund's 10th percentile (a bad market)`,
-    'monthly contributions; each median is taken at its own time, so a line need not follow one market',
+    note(`${step}: the median of ${markets} for each fund, and the ${L} fund's 10th percentile (a bad market)`),
+    note('monthly contributions; each median is taken at its own time, so a line need not follow one market'),
   ];
 }
 
@@ -598,7 +603,7 @@ export function timingLines(trace: LeverageTrace, mode: DollarDisplayMode): Trac
     { heading: `Start of each year, ${num(c.yearly)} in the first month of each year` },
     ...gapLines(trace, trace.index.yearStart.p50, trace.leveraged.yearStart.p50, trace.gaps.yearStart, mode),
     behindLine(trace, b.yearStart.count, b.yearStart.share, 'end behind'),
-    `both timings pay in ${num(c.total)} and use the same markets`,
+    note(`both timings pay in ${num(c.total)} and use the same markets`),
   ];
 }
 
@@ -619,7 +624,7 @@ export interface MethodText {
 function contributionModelLines(trace: LeverageTrace): TraceLine[] {
   const c = trace.contributions;
   if (!(c.monthly > 0)) {
-    return [`no monthly amount: both timings hold only the starting ${num(c.startingBalance)}`];
+    return [note(`no monthly amount: both timings hold only the starting ${num(c.startingBalance)}`)];
   }
   const lines: TraceLine[] = [
     `monthly: balance = (balance + ${num(c.monthly)}) x e^r, every month`,
@@ -661,10 +666,12 @@ export function methodText(trace: LeverageTrace): MethodText {
       },
       { heading: 'Balances' },
       ...contributionModelLines(trace),
-      `r is that fund's log return for the month; every stream starts at ${num(trace.contributions.startingBalance)}`,
+      note(`r is that fund's log return for the month; every stream starts at ${num(trace.contributions.startingBalance)}`),
       { heading: 'Markets' },
-      `both funds and both timings use the same ${formatCount(trace.months)} draws in each market (seed ${trace.seed})`,
-      `with ${marketsText(trace)} the shares and medians carry sampling error of a few percentage points; it shrinks with 1 / sqrt(markets)`,
+      note(`both funds and both timings use the same ${formatCount(trace.months)} draws in each market (seed ${trace.seed})`),
+      note(
+        `with ${marketsText(trace)} the shares and medians carry sampling error of a few percentage points; it shrinks with 1 / sqrt(markets)`
+      ),
     ],
     notModeled: [
       'Volatility that changes from month to month',

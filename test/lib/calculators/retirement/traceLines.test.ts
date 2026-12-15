@@ -52,6 +52,7 @@ const CASE = (name: string) => traceOf(RETIREMENT_CASES[name]);
 const text = (line: TraceLine): string => {
   if (typeof line === 'string') return line;
   if ('heading' in line) return `## ${line.heading}`;
+  if ('note' in line) return line.note;
   return `${line.expression}${line.equals === false ? ' ' : ' = '}${line.result}${line.after ? ` ${line.after}` : ''}`;
 };
 const texts = (lines: readonly TraceLine[]) => lines.map(text);

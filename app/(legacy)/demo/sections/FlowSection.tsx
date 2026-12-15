@@ -54,6 +54,7 @@ const LINE_SHAPES: readonly MathLine[] = [
   { expression: 'floor( 3,860 / 375 )', result: '10' },
   { expression: '10 x $375', result: '$3,750', after: 'freed' },
   'Roth IRA: no tax on a sale',
+  { note: 'a note is a sentence in words; it wraps onto more lines instead of running past the panel edge' },
 ];
 
 /** Lines grouped under heading lines, one group per trade in the engine's order. */

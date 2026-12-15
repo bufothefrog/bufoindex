@@ -56,6 +56,7 @@ const queryStep = (title: string) => screen.queryByRole('listitem', { name: new 
 const lineText = (line: TraceLine): string => {
   if (typeof line === 'string') return line;
   if ('heading' in line) return line.heading;
+  if ('note' in line) return line.note;
   return `${line.expression}${line.equals === false ? ' ' : ' = '}${line.result}${line.after ? ` ${line.after}` : ''}`;
 };
 
@@ -158,7 +159,7 @@ describe('the drawing example', () => {
     expect(within(inputs).getByRole('textbox', { name: 'Each month' })).toHaveValue('$500');
     expect(within(inputs).getByRole('textbox', { name: 'For years' })).toHaveValue('40');
     expect(within(inputs).getByRole('textbox', { name: 'Starting with' })).toHaveValue('$25,000');
-    expect(within(inputs).getAllByText('auto')).toHaveLength(3);
+    expect(within(inputs).queryByText('auto')).not.toBeInTheDocument();
 
     const fund = step('The 2x fund');
     expect(within(within(fund).getByRole('group', { name: 'Leverage' })).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
@@ -355,13 +356,13 @@ describe('editing', () => {
     await user.clear(box);
     await user.type(box, '750{Enter}');
     expect(profile().leverage.monthlyContribution).toBe(750);
-    expect(within(inputs).getAllByText('auto')).toHaveLength(2);
+    expect(within(inputs).queryByText('auto')).not.toBeInTheDocument();
     const back = within(inputs).getByRole('button', { name: 'Each month: back to Auto $500' });
     expect(back).toHaveTextContent('Auto $500');
     await user.click(back);
     expect(profile().leverage.monthlyContribution).toBeNull();
     expect(within(inputs).getByRole('textbox', { name: 'Each month' })).toHaveValue('$500');
-    expect(within(inputs).getAllByText('auto')).toHaveLength(3);
+    expect(within(inputs).queryByRole('button', { name: 'Each month: back to Auto $500' })).not.toBeInTheDocument();
   });
 
   it('for years and starting with write their own overrides and go back to Auto', async () => {
@@ -442,7 +443,7 @@ describe('editing', () => {
     expect(visibleText(six)).toContain(`${timingBehindRow(trace()).label}${timingBehindRow(trace()).value}`);
   });
 
-  it('nothing in: the message on step 1, and one line instead of steps 3 to 7', async () => {
+  it('nothing in: the message on step 1 only, and steps 3 to 7 hidden', async () => {
     const user = userEvent.setup();
     seed([{ path: 'leverage.startingBalance', value: 0 }]);
     await renderPage();
@@ -451,7 +452,8 @@ describe('editing', () => {
     await user.type(box, '0{Enter}');
     await settle();
     expect(within(step('What goes in')).getByRole('alert')).toHaveTextContent('Enter a monthly contribution or a starting balance.');
-    expect(screen.getByRole('status')).toHaveTextContent('Set each month or starting with above $0 to see the markets.');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(/to see the markets/)).not.toBeInTheDocument();
     expect(queryStep('After')).not.toBeInTheDocument();
     expect(queryStep('How it is computed')).not.toBeInTheDocument();
     expect(screen.queryByText(/paid in over/)).not.toBeInTheDocument();
