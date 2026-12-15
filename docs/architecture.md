@@ -64,7 +64,7 @@ Step 7 of the retirement page ("If I save more or less") plots `requiredSavingsC
 - **The engine's own growth.** Have at A is `calculateProjectedBalance` (`lib/calculations/retirement.ts`, typed on `AccumulationInputs`) with A as the retirement age: the custom accumulation return, or on a target-date plan the glide-path return of each year's age (`calculateTDFReturnForAge`); no fees; contributions flat in nominal dollars on the contribution schedule. The projection is linear in the saving, so the curve calls it twice (today's balance with no saving, and 1 a month with no balance) and solves saving = (Need - first) / second.
 - **Deterministic agreement.** The engine's accumulation has no randomness (the Monte Carlo runs start at retirement), so running the engine with the curve's saving at the plan's own age gives a Have equal to the Need to rounding; `test/lib/calculations/savingsRateAgreement.test.ts` checks it to one part in a billion.
 - **Shared gap.** The Need leaves out Social Security and healthcare, as step 4's does (docs/open-items.md).
-- **Display.** `savingsRateMarkers.ts` beside the page reads the curve (each point carries its need, the growth of today's balance, the growth of 1 a month and the first and last yearly return) and prints the planned age worked through under Show math, then every age.
+- **Display.** `savingsRateMarkers.ts` beside the page reads the curve (each point carries its need, the growth of today's balance, the growth of 1 a month and the first and last yearly return) and prints the planned age worked through in its math, then every age.
 
 ## Social Security Auto estimate
 

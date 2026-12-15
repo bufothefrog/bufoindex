@@ -4,7 +4,7 @@
  * recomputes no figure the engine produced; it converts the trace's raw
  * floats to the active dollar mode (lib/utils/displayDollars.ts, display
  * only), rounds them through lib/format.ts and lays them out as the lines
- * MathPanel and InfoPeek print. Every string is plain ASCII.
+ * InfoPeek prints. Every string is plain ASCII.
  *
  * Labels carry dollar signs ("$1,025,000"); math lines print bare grouped
  * numbers ("41,000 x 1.03^35 = 115,368") in the engine's own nominal dollars,

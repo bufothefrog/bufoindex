@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import { Flow, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
@@ -27,7 +27,6 @@ import {
 } from '@/lib/calculators/paycheck/traceLines';
 import { NET_PAY, NET_PAY_AT_MOST_GROSS } from '@/lib/fields/shared';
 import { usePaycheckStore } from '@/lib/store/paycheckStore';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { DISPLAY_INFLATION_ASSUMPTION } from '@/lib/utils/displayDollars';
 import AccountsStep from './AccountsStep';
 import OrderStep from './OrderStep';
@@ -61,8 +60,6 @@ export default function PaycheckAllocator() {
   const inputs = store((s) => s.inputs);
   const errors = store((s) => s.errors);
   const stale = store((s) => s.stale);
-  const showMath = usePreferencesStore((s) => s.showMath);
-  const setShowMath = usePreferencesStore((s) => s.setShowMath);
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION, { basis: 'fixed' });
   const dollarMode = dollarDisplay.mode;
 
@@ -101,7 +98,6 @@ export default function PaycheckAllocator() {
     <CalculatorScope id="paycheck">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
-        <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
       <Settings get={get} write={write} dollarMode={dollarMode} onDollarMode={dollarDisplay.setMode} />
 
@@ -112,7 +108,6 @@ export default function PaycheckAllocator() {
             write={write}
             error={errors[NET_PAY_AT_MOST_GROSS.checkOn]}
             mathLines={view?.payMath ?? null}
-            showMath={showMath}
           />
           <FlowWire label={view?.takeHome} />
           <SpendingStep
@@ -120,20 +115,19 @@ export default function PaycheckAllocator() {
             write={write}
             error={errors[FUN_MONEY_RANGE.checkOn]}
             mathLines={view?.spendingMath ?? null}
-            showMath={showMath}
           />
           <FlowWire label={view?.toPlace} />
           <AccountsStep get={get} write={write} />
           {view ? (
             <>
               <FlowWire />
-              <OrderStep rows={view.rows} mathLines={view.orderMath} showMath={showMath} />
+              <OrderStep rows={view.rows} mathLines={view.orderMath} />
               <FlowWire />
-              <PlanStep lines={view.lines} left={view.left} mathLines={view.planMath} showMath={showMath} />
+              <PlanStep lines={view.lines} left={view.left} mathLines={view.planMath} />
               {view.lines.length > 0 && (
                 <>
                   <FlowWire label={view.placed} />
-                  <TenYearStep rows={view.tenYear} difference={view.difference} mathLines={view.tenYearMath} showMath={showMath} />
+                  <TenYearStep rows={view.tenYear} difference={view.difference} mathLines={view.tenYearMath} />
                   <FlowWire />
                   <SetupStep result={view.results} inputs={view.inputs} />
                 </>

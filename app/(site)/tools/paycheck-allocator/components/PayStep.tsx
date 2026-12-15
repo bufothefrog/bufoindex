@@ -1,5 +1,5 @@
 import React from 'react';
-import { AddLink, FlowStep, MathPanel, MoneySliderRow, TextButton, type MathLine } from '@/components/flow';
+import { AddLink, FlowStep, MoneySliderRow, TextButton, type MathLine } from '@/components/flow';
 import { BONUS_AMOUNT, BONUS_FREQUENCY, HAS_BONUS } from '@/lib/calculators/paycheck/fields';
 import { GROSS_PAY, NET_PAY } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
@@ -16,11 +16,10 @@ export interface PayStepProps {
   error?: string;
   /** The step's math; null while there is no valid run. */
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 /** Step 1: pay before tax and take-home, and a bonus behind "+ Add bonus". */
-export default function PayStep({ get, write, error, mathLines, showMath }: PayStepProps) {
+export default function PayStep({ get, write, error, mathLines }: PayStepProps) {
   const hasBonus = get(HAS_BONUS.path) === true;
   const right = error ? (
     <span role="alert" className="text-chip text-warning">
@@ -28,7 +27,7 @@ export default function PayStep({ get, write, error, mathLines, showMath }: PayS
     </span>
   ) : undefined;
   return (
-    <FlowStep number={1} title="Paycheck" right={right}>
+    <FlowStep number={1} title="Paycheck" math={mathLines} right={right}>
       <MoneySliderRow
         labelWidth="wide"
         name="gross"
@@ -67,7 +66,6 @@ export default function PayStep({ get, write, error, mathLines, showMath }: PayS
       ) : (
         <AddLink onClick={() => write([{ path: HAS_BONUS.path, value: true }])}>+ Add bonus</AddLink>
       )}
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

@@ -16,7 +16,6 @@ import type { Write } from '@/lib/fields/types';
 import { loadLegacyProfile } from '@/test/factories/migrateV2';
 import { MIGRATION_EXAMPLES } from '@/test/factories/profile-90ef4ed-v2';
 import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { useProfileStore } from '@/lib/store/profileStore';
 import { EXAMPLE_BROKERAGE_ID, EXAMPLE_ROTH_ID, rebalancerExampleWrites } from '@/test/factories/rebalancer-example';
 import { clearBrowserState, resetProfileStore } from '@/test/utils/stores';
@@ -44,7 +43,6 @@ beforeEach(() => {
   clearBrowserState();
   resetProfileStore();
   store.getState().reset();
-  usePreferencesStore.getState().setShowMath(false);
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -363,27 +361,27 @@ describe('step 3 Auto', () => {
     render(<RebalancerPage />);
     const cash = step('New cash');
     // The Roth's normal amount is $0 (no IRA contribution), so it offers nothing; the brokerage's is $500.
-    expect(within(cash).getAllByRole('button').map((b) => b.textContent)).toEqual(['Auto $500']);
+    expect(within(cash).getAllByRole('button', { name: /Auto/ }).map((b) => b.textContent)).toEqual(['Auto $500']);
     await user.click(within(cash).getByRole('button', { name: 'Brokerage: back to Auto $500' }));
     expect(profile().portfolio.newCash).toEqual([{ id: EXAMPLE_ROTH_ID, amount: 500 }]);
     expect(within(cash).getByRole('textbox', { name: 'Brokerage' })).toHaveValue('$500');
-    expect(within(cash).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(cash).queryByRole('button', { name: /Auto/ })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'What should my $1,000 buy?' })).toBeInTheDocument();
   });
 
   it('offers nothing while the typed amount equals the normal one', () => {
     seed([{ path: 'portfolio.newCash', value: [{ id: EXAMPLE_BROKERAGE_ID, amount: 500 }] }]);
     render(<RebalancerPage />);
-    expect(within(step('New cash')).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(step('New cash')).queryByRole('button', { name: /Auto/ })).not.toBeInTheDocument();
   });
 });
 
 describe('step 5 math', () => {
   it('groups the math per trade under numbered headings in the engine\'s order', () => {
     seed();
-    act(() => usePreferencesStore.getState().setShowMath(true));
     render(<RebalancerPage />);
-    const panel = within(step('Do this')).getByTestId('math-panel');
+    fireEvent.click(within(step('Do this')).getByRole('button', { name: 'Show the math for Do this' }));
+    const panel = within(step('Do this')).getByRole('dialog', { name: 'Show the math for Do this' });
     const headings = Array.from(panel.querySelectorAll('.whitespace-pre')).map((el) => el.textContent);
     expect(headings).toEqual([
       '1  Roth IRA  sell VTI',

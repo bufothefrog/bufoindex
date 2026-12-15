@@ -149,10 +149,13 @@ export function InfoPeek({
           }
           className={cn('absolute h-3 w-3 rotate-45 bg-ink', !placedRight && '-top-1.5')}
         />
-        <div className="relative overflow-x-auto">
-          <MathLines lines={lines} appearance="peek" />
-          {footer && <div className="mt-1">{footer}</div>}
-        </div>
+        {/* Lines render only while open, so a closed peek adds no text to the page. */}
+        {open && (
+          <div className="relative max-h-[min(60vh,32rem)] overflow-auto overscroll-contain">
+            <MathLines lines={lines} appearance="peek" />
+            {footer && <div className="mt-1">{footer}</div>}
+          </div>
+        )}
       </div>
     </span>
   );

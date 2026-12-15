@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowStep, MathPanel, MoneySliderRow, type MathLine } from '@/components/flow';
+import { FlowStep, MoneySliderRow, type MathLine } from '@/components/flow';
 import { FUN_MONEY_MAX, FUN_MONEY_MIN } from '@/lib/calculators/paycheck/fields';
 import { NECESSARY_MONTHLY } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
@@ -14,18 +14,17 @@ export interface SpendingStepProps {
   /** The fun-money message while the minimum is above the maximum. */
   error?: string;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 /** Step 2: bills a month and the fun-money range. */
-export default function SpendingStep({ get, write, error, mathLines, showMath }: SpendingStepProps) {
+export default function SpendingStep({ get, write, error, mathLines }: SpendingStepProps) {
   const right = error ? (
     <span role="alert" className="text-chip text-warning">
       {error}
     </span>
   ) : undefined;
   return (
-    <FlowStep number={2} title="Spending" right={right}>
+    <FlowStep number={2} title="Spending" math={mathLines} right={right}>
       <MoneySliderRow
         labelWidth="wide"
         name="bills"
@@ -55,7 +54,6 @@ export default function SpendingStep({ get, write, error, mathLines, showMath }:
         floor={FUN_FLOOR}
         invalid={Boolean(error)}
       />
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

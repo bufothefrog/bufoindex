@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { Bar, FlowStep, InfoPeek, type MathLine } from '@/components/flow';
 import type { TenYearRow } from '@/lib/calculators/paycheck/traceLines';
 import { cn } from '@/lib/utils';
 
@@ -8,15 +8,14 @@ export interface TenYearStepProps {
   /** "+$424,794". */
   difference: string;
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 6: today's split against this plan after ten years, as two bars. */
-export default function TenYearStep({ rows, difference, mathLines, showMath }: TenYearStepProps) {
+export default function TenYearStep({ rows, difference, mathLines }: TenYearStepProps) {
   const right = (
     <span className="flex items-center font-mono text-math leading-normal">
       {difference}
-      {!showMath && <InfoPeek label="Show the math for the 10-year difference" lines={mathLines} />}
+      <InfoPeek label="Show the math for the 10-year difference" lines={mathLines} />
     </span>
   );
   return (
@@ -33,7 +32,6 @@ export default function TenYearStep({ rows, difference, mathLines, showMath }: T
           </span>
         </div>
       ))}
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

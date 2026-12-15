@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FlowStep, MathPanel, SliderRow, TextButton, type MathLine } from '@/components/flow';
+import { FlowStep, SliderRow, TextButton, type MathLine } from '@/components/flow';
 import { num } from '@/components/fields/FlowFields';
 import { LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
 import type { Get, Write } from '@/lib/fields/types';
@@ -17,7 +17,6 @@ export interface YearStepProps extends StageProps {
   planError?: string;
   /** The last run's years; null while an input rule fails (only the plan-to slider shows, to fix it). */
   run: YearRun | null;
-  showMath: boolean;
 }
 
 export interface YearRun {
@@ -99,10 +98,10 @@ function YearsToggle({ rows }: { rows: readonly YearRow[] }) {
  * What-if 1: the balance by age, the retirement age dashed, the key points
  * numbered and named under it, and the age the plan runs to.
  */
-export default function YearStep({ get, write, planError, run, showMath, ...stage }: YearStepProps) {
+export default function YearStep({ get, write, planError, run, ...stage }: YearStepProps) {
   const numbered = run ? run.keyPoints.map((k, i) => ({ ...k, n: i + 1 })) : [];
   return (
-    <FlowStep number="+1" title="Year by year" {...stage}>
+    <FlowStep number="+1" title="Year by year" math={run?.mathLines} {...stage}>
       {run && (
         <>
           <KeyPointChart
@@ -133,12 +132,7 @@ export default function YearStep({ get, write, planError, run, showMath, ...stag
           </p>
         )}
       </div>
-      {run && showMath && (
-        <>
-          <MathPanel open lines={run.mathLines} />
-          <YearsToggle rows={run.rows} />
-        </>
-      )}
+      {run && <YearsToggle rows={run.rows} />}
     </FlowStep>
   );
 }

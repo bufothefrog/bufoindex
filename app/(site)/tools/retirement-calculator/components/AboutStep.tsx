@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FlowNext, FlowStep, MathPanel, MoneySliderRow, PanelLabel, TextButton, type MathLine } from '@/components/flow';
+import { FlowNext, FlowStep, MoneySliderRow, PanelLabel, TextButton, type MathLine } from '@/components/flow';
 import { ChoiceChips } from '@/components/fields/FlowFields';
 import { IRA_ROTH_TIMING, IRA_TRADITIONAL_TIMING, TAXABLE_TIMING } from '@/lib/calculators/retirement/fields';
 import { autoLabel, payAYear, payAYearWrites } from '@/lib/calculators/retirement/pageText';
@@ -14,7 +14,6 @@ export interface AboutStepProps extends StageProps {
   get: Get;
   write: (writes: Write[]) => void;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
   /** Shown while this is the last stage revealed. */
   onNext?: () => void;
 }
@@ -29,12 +28,12 @@ const TIMING = [IRA_TRADITIONAL_TIMING, IRA_ROTH_TIMING, TAXABLE_TIMING] as cons
  * goes back to Auto, and on Auto a second one opens the once-a-year timing of
  * the IRA and taxable parts.
  */
-export default function AboutStep({ get, write, mathLines, showMath, onNext, ...stage }: AboutStepProps) {
+export default function AboutStep({ get, write, mathLines, onNext, ...stage }: AboutStepProps) {
   const [timingOpen, setTimingOpen] = useState(false);
   const auto = get(MONTHLY_INVESTING.path) === null;
   const timing = TIMING.filter((spec) => spec.visibleWhen?.(get) ?? true);
   return (
-    <FlowStep number={2} title="About you" {...stage}>
+    <FlowStep number={2} title="About you" math={mathLines} {...stage}>
       <MoneySliderRow
         labelWidth="wide"
         name="pay"
@@ -88,7 +87,6 @@ export default function AboutStep({ get, write, mathLines, showMath, onNext, ...
         <PanelLabel>Tax status</PanelLabel>
         <ChoiceChips spec={FILING_STATUS} get={get} write={write} label="Tax status" />
       </div>
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
       {onNext && <FlowNext onClick={onNext} />}
     </FlowStep>
   );

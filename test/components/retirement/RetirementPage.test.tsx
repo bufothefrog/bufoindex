@@ -91,7 +91,6 @@ beforeEach(() => {
   clearBrowserState();
   resetProfileStore();
   store.getState().reset();
-  usePreferencesStore.getState().setShowMath(false);
   usePreferencesStore.getState().setDisplayMode('today');
   usePreferencesStore.setState({ guide: {} });
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -236,7 +235,7 @@ describe('the drawing example', () => {
     expect(saved).toHaveTextContent('$8,775 in holdings');
     expect(within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' })).toHaveValue('90');
     const income = step('Social Security and healthcare');
-    expect(within(income).getAllByRole('button', { expanded: false }).map((b) => b.textContent)).toEqual([
+    expect(within(income).getAllByRole('button', { expanded: false, name: (name) => !name.startsWith('Show the math') }).map((b) => b.textContent)).toEqual([
       'Social Security$40,359 a year from 67',
       'Healthcareestimated from age',
     ]);
@@ -296,20 +295,24 @@ describe('the drawing example', () => {
     expect(screen.getByRole('dialog', { name: 'Show the math for Retire at 58, save $500 more' })).toHaveTextContent('need at 58');
   });
 
-  it('with Show math on, shows each step its own lines and no peeks', async () => {
+  it("has no Show math switch: each step's math opens from the i beside its title", async () => {
     const user = userEvent.setup();
     await renderPage();
-    await user.click(screen.getByRole('switch', { name: 'Show math' }));
-    expect(screen.queryAllByRole('button', { name: /^Show the math/ })).toHaveLength(0);
-    const panel = (title: string) => within(step(title)).getByTestId('math-panel');
+    expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
+    const peek = async (title: string) => {
+      const named = (name: string) => name.startsWith(`Show the math for ${title}`);
+      await user.click(within(step(title)).getByRole('button', { name: named }));
+      return screen.getByRole('dialog', { name: named });
+    };
     const t = trace();
-    expect(panel('About you')).toHaveTextContent(lineText(todayLines(t)[0]));
-    expect(panel('Goal')).toHaveTextContent(retirementLines(t).map(lineText).join(''));
-    expect(panel('Social Security and healthcare')).toHaveTextContent('40,359 x 124% = 50,045 claimed at 70');
-    expect(panel('At 65')).toHaveTextContent(lineText(atRetirementLines(t, 'today')[2]));
-    expect(panel('Does it last')).toHaveTextContent(lineText(resultLines(t, 'today')[0]));
-    expect(panel('Does it last')).toHaveTextContent('Spend $2,888 a month');
-    expect(panel('Year by year')).toHaveTextContent(lineText(yearLines(t, 'today')[2]));
+    expect(await peek('About you')).toHaveTextContent(lineText(todayLines(t)[0]));
+    expect(await peek('Goal')).toHaveTextContent(retirementLines(t).map(lineText).join(''));
+    expect(await peek('Social Security and healthcare')).toHaveTextContent('40,359 x 124% = 50,045 claimed at 70');
+    expect(await peek('At 65')).toHaveTextContent(lineText(atRetirementLines(t, 'today')[2]));
+    const result = await peek('Does it last');
+    expect(result).toHaveTextContent(lineText(resultLines(t, 'today')[0]));
+    expect(result).toHaveTextContent('Spend $2,888 a month');
+    expect(await peek('Year by year')).toHaveTextContent(lineText(yearLines(t, 'today')[2]));
     // The year table: closed by default, a row per age when opened, closed again.
     const years = within(step('Year by year'));
     expect(years.queryAllByRole('row')).toHaveLength(0);
@@ -376,14 +379,15 @@ describe('the drawing example', () => {
     expect(within(chips).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
-  it('save more or less with Show math: the picked run\'s saving, have and runs', async () => {
+  it('save more or less, its math: the picked run\'s saving, have and runs', async () => {
     const user = userEvent.setup();
-    usePreferencesStore.getState().setShowMath(true);
     await renderPage();
     const more = step('Save more or less');
     await user.click(within(more).getByRole('button', { name: '+$1,000: 100%' }));
-    expect(within(more).getByTestId('math-panel')).toHaveTextContent('2,220 x 12 = 26,640 saved a year');
-    expect(within(more).getByTestId('math-panel')).toHaveTextContent('1,000 / 1,000 = 100%');
+    await user.click(within(more).getByRole('button', { name: 'Show the math for Save more or less' }));
+    const math = screen.getByRole('dialog', { name: 'Show the math for Save more or less' });
+    expect(math).toHaveTextContent('2,220 x 12 = 26,640 saved a year');
+    expect(math).toHaveTextContent('1,000 / 1,000 = 100%');
   });
 
   it('marks a re-run as updating and keeps the last results on screen', async () => {
@@ -619,8 +623,8 @@ describe('the result step alone', () => {
           title="Does it last to 90?"
           headline={{ count: '998 of 1,000', caption: 'runs still have money at 90', percent: '99.8%' }}
           scenarios={[]}
+          headlineLines={[]}
           mathLines={[]}
-          showMath={false}
           updating={false}
         />
       </ol>

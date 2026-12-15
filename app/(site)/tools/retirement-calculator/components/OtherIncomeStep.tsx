@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Chip, FlowStep, MathPanel, TextButton, type MathLine } from '@/components/flow';
+import { Chip, FlowStep, TextButton, type MathLine } from '@/components/flow';
 import { MoneyRow } from '@/components/fields/FlowFields';
 import { CLAIMING_AGE_CHOICES, offListClaimingAgeNote } from '@/lib/calculators/retirement/claiming';
 import { ANNUAL_HEALTHCARE_COST, SOCIAL_SECURITY_AGE, SOCIAL_SECURITY_BENEFIT } from '@/lib/calculators/retirement/fields';
@@ -25,7 +25,6 @@ export interface OtherIncomeStepProps extends StageProps {
   /** "estimated from age". */
   healthcareText: string;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 type RowId = 'social-security' | 'healthcare';
@@ -65,7 +64,7 @@ function RowHead({ title, auto, extra, onDone }: { title: string; auto: boolean;
  * yearly benefit at full retirement age (Auto: the estimate from pay);
  * healthcare takes a yearly figure or runs on the model's estimate by age.
  */
-export default function OtherIncomeStep({ get, write, chips, socialSecurityText, healthcareText, mathLines, showMath, ...stage }: OtherIncomeStepProps) {
+export default function OtherIncomeStep({ get, write, chips, socialSecurityText, healthcareText, mathLines, ...stage }: OtherIncomeStepProps) {
   const [open, setOpen] = useState<RowId | null>(null);
   const claimingAge = get(SOCIAL_SECURITY_AGE.path);
   const note = offListClaimingAgeNote(claimingAge);
@@ -87,7 +86,7 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
   );
 
   return (
-    <FlowStep number="+3" title="Social Security and healthcare" {...stage}>
+    <FlowStep number="+3" title="Social Security and healthcare" math={mathLines} {...stage}>
       {open === 'social-security' ? (
         <section aria-label="Social Security" className="panel-open border-t border-border pt-[9px] pb-3">
           <RowHead
@@ -161,7 +160,6 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
       ) : (
         closed('healthcare', 'Healthcare', healthcareText)
       )}
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

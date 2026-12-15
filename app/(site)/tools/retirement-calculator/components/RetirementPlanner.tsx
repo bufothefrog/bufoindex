@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Flow, FlowAdd, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import { Flow, FlowAdd, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
@@ -38,7 +38,6 @@ import {
   yearsLabel,
 } from '@/lib/calculators/retirement/traceLines';
 import { RETIREMENT_AGE } from '@/lib/fields/shared';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { retirementRunner, useRetirementStore } from '@/lib/store/retirementStore';
 import { DISPLAY_INFLATION_ASSUMPTION } from '@/lib/utils/displayDollars';
 import AboutStep from './AboutStep';
@@ -76,8 +75,6 @@ export default function RetirementPlanner() {
   const errors = store((s) => s.errors);
   const stale = store((s) => s.stale);
   const pending = store((s) => s.pending);
-  const showMath = usePreferencesStore((s) => s.showMath);
-  const setShowMath = usePreferencesStore((s) => s.setShowMath);
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION);
   const mode = dollarDisplay.mode;
   const guide = useGuide('retirement', SHAPE);
@@ -154,13 +151,12 @@ export default function RetirementPlanner() {
           rows: view.yearRows,
         }
       }
-      showMath={showMath}
     />
   );
   const whatIfs = view
     ? [
         yearStep,
-        <SaveMoreStep key="more" {...stage(ANSWER + 2)} write={write} options={view.saveMore} showMath={showMath} />,
+        <SaveMoreStep key="more" {...stage(ANSWER + 2)} write={write} options={view.saveMore} />,
         <OtherIncomeStep
           key="other"
           {...stage(ANSWER + 3)}
@@ -170,7 +166,6 @@ export default function RetirementPlanner() {
           socialSecurityText={view.socialSecurity}
           healthcareText={view.healthcare}
           mathLines={view.otherIncomeMath}
-          showMath={showMath}
         />,
         <AssumptionsStep
           key="assume"
@@ -187,7 +182,6 @@ export default function RetirementPlanner() {
     <CalculatorScope id="retirement">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
-        <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
 
       <div className="max-w-[720px]">
@@ -198,13 +192,12 @@ export default function RetirementPlanner() {
             write={write}
             error={errors[RETIREMENT_AGE.path] ?? (open > 0 ? undefined : planError)}
             mathLines={view?.retirementMath ?? null}
-            showMath={showMath}
             onNext={next(0)}
           />
           {reached > 1 && (
             <>
               <FlowWire label={view?.years} className={wireIn(1)} />
-              <AboutStep {...stage(1)} get={get} write={write} mathLines={view?.todayMath ?? null} showMath={showMath} onNext={next(1)} />
+              <AboutStep {...stage(1)} get={get} write={write} mathLines={view?.todayMath ?? null} onNext={next(1)} />
             </>
           )}
           {reached > 2 && (
@@ -225,7 +218,6 @@ export default function RetirementPlanner() {
                     drawRate={view.drawRate}
                     drawRateLines={view.drawRateMath}
                     mathLines={view.atRetirementMath}
-                    showMath={showMath}
                   />
                   <FlowWire label={view.gap} className={wireIn(ANSWER)} />
                   <ResultStep
@@ -233,8 +225,8 @@ export default function RetirementPlanner() {
                     title={view.titles.result}
                     headline={view.headline}
                     scenarios={view.scenarios}
-                    mathLines={showMath ? view.resultMath : view.resultPeek}
-                    showMath={showMath}
+                    headlineLines={view.resultPeek}
+                    mathLines={view.resultMath}
                     updating={pending}
                   />
                   {whatIfs.slice(0, open).map((step, i) => (

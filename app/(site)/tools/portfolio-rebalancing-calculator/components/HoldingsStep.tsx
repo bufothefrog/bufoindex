@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { FlowStep, MathPanel, type MathLine } from '@/components/flow';
+import { FlowStep, type MathLine } from '@/components/flow';
 import { SelectInput } from '@/components/shared/inputs/SelectInput';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/inputs';
@@ -75,7 +75,6 @@ export interface HoldingsStepProps {
   actions: HoldingsActions;
   /** The step's math (the held total); null while there is no valid run. */
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 const KIND_CHOICES = ACCOUNT_KIND_OPTIONS.map((option) => ({ value: option.value, label: option.label }));
@@ -285,7 +284,6 @@ export default function HoldingsStep({
   error,
   actions,
   mathLines,
-  showMath,
 }: HoldingsStepProps) {
   const [editing, setEditing] = useState(false);
   const [armed, setArmed] = useState<string | null>(null);
@@ -302,6 +300,7 @@ export default function HoldingsStep({
     <FlowStep
       number={2}
       title="Holdings"
+      math={mathLines}
       right={
         <Pill ref={pill} onClick={() => (editing ? setEditing(false) : startEditing(false))}>
           {editing ? 'Done' : 'Edit'}
@@ -360,7 +359,6 @@ export default function HoldingsStep({
           {error}
         </p>
       )}
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

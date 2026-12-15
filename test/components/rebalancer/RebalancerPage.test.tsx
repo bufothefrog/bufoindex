@@ -2,7 +2,7 @@
  * The rebuilt rebalancer page (app/(site)/tools/portfolio-rebalancing-calculator):
  * seven steps read from the shared profile, the run store's result and its
  * trace. Seeded with the approved artboard's example, it shows the
- * artboard's figures; the peeks and the Show math panels print the trace's
+ * artboard's figures; the peeks print the trace's
  * lines; the setting chips, presets, sliders and new cash write through to
  * the profile and re-run; invalid targets replace steps 4 to 7 with one line.
  */
@@ -17,7 +17,6 @@ import { NO_REBALANCED_ACCOUNT_MESSAGE } from '@/lib/calculators/portfolio/defin
 import type { Write } from '@/lib/fields/types';
 import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
 import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { PROFILE_STORAGE_KEY, useProfileStore } from '@/lib/store/profileStore';
 import { EXAMPLE_BROKERAGE_ID, EXAMPLE_ROTH_ID, rebalancerExampleWrites } from '@/test/factories/rebalancer-example';
 import { clearBrowserState, resetProfileStore } from '@/test/utils/stores';
@@ -44,7 +43,6 @@ beforeEach(() => {
   clearBrowserState();
   resetProfileStore();
   store.getState().reset();
-  usePreferencesStore.getState().setShowMath(false);
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -113,7 +111,7 @@ describe('the artboard example', () => {
       ['Placement advice on', 'true'],
     ]);
     expect(within(settings).getByRole('button', { name: 'Whole shares' })).toHaveAccessibleDescription('Switches to fractional shares');
-    expect(screen.getByRole('switch', { name: 'Show math' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
   });
 
   it('shows the seven steps with the artboard figures', () => {
@@ -213,29 +211,26 @@ describe('the artboard example', () => {
     expect(screen.getByRole('dialog', { name: 'Show the math for US after' })).toHaveTextContent('$8,250 / $14,710 = 56.1%');
   });
 
-  it('with Show math on, shows every step its math and no peeks, and remembers the choice', async () => {
+  it("shows each step's math from the i beside its title", async () => {
     const user = userEvent.setup();
     render(<RebalancerPage />);
-    expect(screen.queryAllByTestId('math-panel')).toHaveLength(0);
-    await user.click(screen.getByRole('switch', { name: 'Show math' }));
-    expect(usePreferencesStore.getState().showMath).toBe(true);
-
-    expect(screen.queryAllByRole('button', { name: /^Show the math/ })).toHaveLength(0);
-    const panel = (title: string) => within(step(title)).getByTestId('math-panel');
-    expect(panel('Target mix')).toHaveTextContent('55% + 20% + 20% + 5% = 100%');
-    expect(panel('Holdings')).toHaveTextContent('$4,500 + $850 + $7,500 + $450 = $13,300');
-    expect(panel('New cash')).toHaveTextContent('$500 + $1,000 = $1,500');
-    expect(panel('Shortfall by class')).toHaveTextContent('US: 55% x $14,800 = $8,140');
-    expect(panel('Shortfall by class')).toHaveTextContent('REITs: 5% x $14,800 = $740');
-    expect(panel('Do this')).toHaveTextContent('1 Roth IRA sell VTI');
-    expect(panel('Do this')).toHaveTextContent('floor( min(1,000, 2,110) / 85 ) = 11');
-    expect(panel('After')).toHaveTextContent('US: $8,250 / $14,710 = 56.1%');
-    expect(panel('After')).toHaveTextContent('off target = sum of |share - target| = 70.5% -> 2.2%');
-    expect(within(step('Where to hold what')).queryByTestId('math-panel')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('switch', { name: 'Show math' }));
-    expect(usePreferencesStore.getState().showMath).toBe(false);
-    expect(screen.queryAllByTestId('math-panel')).toHaveLength(0);
+    const peek = async (title: string) => {
+      await user.click(within(step(title)).getByRole('button', { name: `Show the math for ${title}` }));
+      return screen.getByRole('dialog', { name: `Show the math for ${title}` });
+    };
+    expect(await peek('Target mix')).toHaveTextContent('55% + 20% + 20% + 5% = 100%');
+    expect(await peek('Holdings')).toHaveTextContent('$4,500 + $850 + $7,500 + $450 = $13,300');
+    expect(await peek('New cash')).toHaveTextContent('$500 + $1,000 = $1,500');
+    const shortfall = await peek('Shortfall by class');
+    expect(shortfall).toHaveTextContent('US: 55% x $14,800 = $8,140');
+    expect(shortfall).toHaveTextContent('REITs: 5% x $14,800 = $740');
+    const plan = await peek('Do this');
+    expect(plan).toHaveTextContent('1 Roth IRA sell VTI');
+    expect(plan).toHaveTextContent('floor( min(1,000, 2,110) / 85 ) = 11');
+    const after = await peek('After');
+    expect(after).toHaveTextContent('US: $8,250 / $14,710 = 56.1%');
+    expect(after).toHaveTextContent('off target = sum of |share - target| = 70.5% -> 2.2%');
+    expect(within(step('Where to hold what')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
   });
 
   it('keeps the placement advice closed until opened', async () => {

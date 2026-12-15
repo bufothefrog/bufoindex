@@ -3,7 +3,7 @@
  * trace (PaycheckTrace in lib/calculations/paycheckTrace.ts). Pure: nothing
  * here recomputes a figure the engine produced; it rounds the trace's raw
  * floats for display through lib/format.ts and lays them out as the lines
- * MathPanel and InfoPeek print. Every string is plain ASCII.
+ * InfoPeek prints. Every string is plain ASCII.
  */
 
 import type { MathLine } from '@/components/flow';

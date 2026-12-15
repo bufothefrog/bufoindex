@@ -4,8 +4,8 @@
  * recomputes no figure the engine produced; it converts the trace's nominal
  * balances to the active dollar mode (leverageDisplayDollars, the fixed
  * DISPLAY_INFLATION_ASSUMPTION over the horizon, display only), rounds them
- * through lib/format.ts and lays them out as the lines MathPanel and InfoPeek
- * print. Money paid in is printed as entered. Every string is plain ASCII.
+ * through lib/format.ts and lays them out as the lines InfoPeek
+ * prints. Money paid in is printed as entered. Every string is plain ASCII.
  *
  * Labels carry dollar signs ("$776,692"); math lines print bare grouped
  * numbers ("922,371 - 776,692 = 145,679") in the active mode, the same

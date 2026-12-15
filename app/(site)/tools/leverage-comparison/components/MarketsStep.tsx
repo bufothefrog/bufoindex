@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowStep, InfoPeek, MathPanel, Row, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, Row, type MathLine } from '@/components/flow';
 import type { MarketRow } from '@/lib/calculators/leverage/traceLines';
 import CompareTable from './CompareTable';
 
@@ -11,13 +11,12 @@ export interface MarketsStepProps {
   /** "Months 2x trailed the index", "194 of 480". */
   monthsBehind: { label: string; value: string };
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 4: the 1-in-10 and typical ending balances of both funds, the worst fall under an ink rule, and the months behind. */
-export default function MarketsStep({ title, heads, rows, monthsBehind, mathLines, showMath }: MarketsStepProps) {
+export default function MarketsStep({ title, heads, rows, monthsBehind, mathLines }: MarketsStepProps) {
   return (
-    <FlowStep number={4} title={title}>
+    <FlowStep number={4} title={title} math={mathLines}>
       <CompareTable
         caption={`Ending balances and worst fall, index fund and ${heads.leveraged} fund`}
         heads={heads}
@@ -29,7 +28,7 @@ export default function MarketsStep({ title, heads, rows, monthsBehind, mathLine
           label: (
             <span className="inline-flex items-center">
               {row.label}
-              {!showMath && row.lines.length > 0 && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
+              {row.lines.length > 0 && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
             </span>
           ),
         }))}
@@ -37,7 +36,6 @@ export default function MarketsStep({ title, heads, rows, monthsBehind, mathLine
       <Row label={monthsBehind.label} className="py-2 text-math sm:text-row">
         {monthsBehind.value}
       </Row>
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

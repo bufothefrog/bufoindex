@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FlowStep, MathPanel, Pill, Row, type MathLine } from '@/components/flow';
+import { FlowStep, Pill, Row, type MathLine } from '@/components/flow';
 import type { TimingRow } from '@/lib/calculators/leverage/traceLines';
 import CompareTable from './CompareTable';
 
@@ -13,16 +13,16 @@ export interface TimingStepProps {
   /** "2x ends behind", "40% monthly, 40% yearly". */
   behind: { label: string; value: string };
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 6: closed behind Open; opened in place, the typical ending balances when the same money goes in monthly or at the start of each year. */
-export default function TimingStep({ title, heads, rows, behind, mathLines, showMath }: TimingStepProps) {
+export default function TimingStep({ title, heads, rows, behind, mathLines }: TimingStepProps) {
   const [open, setOpen] = useState(false);
   return (
     <FlowStep
       number={6}
       title={title}
+      math={open ? mathLines : null}
       right={
         <Pill aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Open'}
@@ -41,7 +41,6 @@ export default function TimingStep({ title, heads, rows, behind, mathLines, show
           <Row label={behind.label} className="border-t-2 border-ink py-2 text-math sm:text-row">
             {behind.value}
           </Row>
-          <MathPanel open={showMath} lines={mathLines} />
         </div>
       )}
     </FlowStep>

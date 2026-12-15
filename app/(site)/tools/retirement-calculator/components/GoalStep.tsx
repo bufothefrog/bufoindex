@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowNext, FlowStep, MathPanel, MoneySliderRow, SliderRow, type FlowStepProps, type MathLine } from '@/components/flow';
+import { FlowNext, FlowStep, MoneySliderRow, SliderRow, type FlowStepProps, type MathLine } from '@/components/flow';
 import { num } from '@/components/fields/FlowFields';
 import { TARGET_RETIREMENT_INCOME } from '@/lib/calculators/retirement/fields';
 import { AGE, RETIREMENT_AGE } from '@/lib/fields/shared';
@@ -13,7 +13,6 @@ export interface GoalStepProps extends StageProps {
   /** The retire-at message while it is not above the age, else the plan-to message. */
   error?: string;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
   /** Shown while this is the last stage revealed. */
   onNext?: () => void;
 }
@@ -21,14 +20,14 @@ export interface GoalStepProps extends StageProps {
 const SPEND_FLOOR = 120_000;
 
 /** Stage 1: the age to retire at, the age now and what to spend a year in today's dollars. */
-export default function GoalStep({ get, write, error, mathLines, showMath, onNext, ...stage }: GoalStepProps) {
+export default function GoalStep({ get, write, error, mathLines, onNext, ...stage }: GoalStepProps) {
   const right = error ? (
     <span role="alert" className="text-chip text-warning">
       {error}
     </span>
   ) : undefined;
   return (
-    <FlowStep number={1} title="Goal" right={right} {...stage}>
+    <FlowStep number={1} title="Goal" math={mathLines} right={right} {...stage}>
       <SliderRow
         labelWidth="wide"
         name="retire-at"
@@ -60,7 +59,6 @@ export default function GoalStep({ get, write, error, mathLines, showMath, onNex
         floor={SPEND_FLOOR}
         step={500}
       />
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
       {onNext && <FlowNext onClick={onNext} />}
     </FlowStep>
   );

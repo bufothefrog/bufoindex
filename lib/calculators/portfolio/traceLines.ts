@@ -3,7 +3,7 @@
  * trace (RebalanceTrace in lib/calculations/portfolioRebalancing.ts). Pure:
  * nothing here recomputes a figure the engine produced; it only rounds the
  * trace's raw floats for display through lib/format.ts and lays them out as
- * the lines MathPanel and InfoPeek print. The input echoes (a holding's
+ * the lines InfoPeek prints. The input echoes (a holding's
  * shares x price, the targets' total) are the only sums made here, and they
  * are labelled as such where they are built.
  */

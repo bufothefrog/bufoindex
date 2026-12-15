@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import { Flow, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
@@ -84,7 +84,6 @@ import {
 import { listRows } from '@/lib/fields/runtime';
 import { withDerivedValues } from '@/lib/profile/derived';
 import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { useProfileStore } from '@/lib/store/profileStore';
 import AfterStep from './AfterStep';
 import HoldingsStep, { type EditAccount, type HoldingsAccount, type HoldingsActions } from './HoldingsStep';
@@ -125,8 +124,6 @@ export default function Rebalancer() {
   const inputs = store((s) => s.inputs);
   const errors = store((s) => s.errors);
   const stale = store((s) => s.stale);
-  const showMath = usePreferencesStore((s) => s.showMath);
-  const setShowMath = usePreferencesStore((s) => s.setShowMath);
 
   useEffect(() => {
     if (ready) store.getState().submit(values);
@@ -277,7 +274,6 @@ export default function Rebalancer() {
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">
           {totalCash > 0 ? `What should my ${money(totalCash)} buy?` : 'What should I trade?'}
         </h1>
-        <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
       <div role="group" aria-label="Settings" className="mt-3.5 mb-6 flex flex-wrap gap-2">
         <Chip
@@ -303,7 +299,6 @@ export default function Rebalancer() {
             mix={mix}
             sliders={sliders}
             error={targetsError}
-            showMath={showMath}
             onPreset={(next) => commit(presetWrites(get, next))}
             onTarget={(assetClass, fraction) => commit(targetWrites(get, assetClass, fraction))}
             addable={addableClasses(get)}
@@ -320,7 +315,6 @@ export default function Rebalancer() {
             error={errors[HOLDINGS_PATH]}
             actions={holdingsActions}
             mathLines={view?.heldMath ?? null}
-            showMath={showMath}
           />
           <FlowWire label={view?.group ? heldLabel(view.group) : undefined} />
           <NewCashStep
@@ -328,22 +322,20 @@ export default function Rebalancer() {
             onChange={(accountId, amount) => commit(setNewCash(get, accountId, amount))}
             onAuto={(accountId) => commit(setNewCash(currentGet(), accountId, null))}
             mathLines={view?.cashMath ?? null}
-            showMath={showMath}
           />
           {view ? (
             <>
               <FlowWire label={view.group ? combinedLabel(view.group) : undefined} />
-              <ShortfallStep rows={view.gaps} showMath={showMath} />
+              <ShortfallStep rows={view.gaps} />
               <FlowWire />
               <PlanStep
                 accounts={view.plan}
                 hasTrades={view.trades}
                 taxableSales={view.taxable}
                 mathLines={view.planMath}
-                showMath={showMath}
               />
               <FlowWire label={view.invested} />
-              <AfterStep rows={view.after} drift={view.drift} mathLines={view.afterMath} showMath={showMath} />
+              <AfterStep rows={view.after} drift={view.drift} mathLines={view.afterMath} />
               {view.suggestions && (
                 <>
                   <FlowWire />

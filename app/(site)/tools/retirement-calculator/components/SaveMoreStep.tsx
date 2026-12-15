@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Chip, FlowStep, MathPanel, MoneySliderRow, RollingText } from '@/components/flow';
+import { Chip, FlowStep, MoneySliderRow, RollingText } from '@/components/flow';
 import type { SaveMoreOption } from '@/lib/calculators/retirement/traceLines';
 import { MONTHLY_INVESTING } from '@/lib/fields/shared';
 import type { Write } from '@/lib/fields/types';
@@ -12,7 +12,6 @@ export interface SaveMoreStepProps extends StageProps {
   write: (writes: Write[]) => void;
   /** The plan first (delta 0), then one option per rerun with a different monthly saving. */
   options: readonly SaveMoreOption[];
-  showMath: boolean;
 }
 
 const MONTHLY_FLOOR = 4_000;
@@ -22,13 +21,13 @@ const MONTHLY_FLOOR = 4_000;
  * of runs; the picked one (none: the plan) shows its saving, need and have,
  * and its runs. Moving Each month makes that the plan's saving.
  */
-export default function SaveMoreStep({ write, options, showMath, ...stage }: SaveMoreStepProps) {
+export default function SaveMoreStep({ write, options, ...stage }: SaveMoreStepProps) {
   const [picked, setPicked] = useState(0);
   const shown = options.find((o) => o.delta === picked) ?? options[0];
   if (!shown) return null;
   const { headline } = shown;
   return (
-    <FlowStep number="+2" title="Save more or less" {...stage}>
+    <FlowStep number="+2" title="Save more or less" math={shown.lines} {...stage}>
       <div role="group" aria-label="Save more or less a month" className="flex flex-wrap gap-1.5 pb-2">
         {options
           .filter((o) => o.delta !== 0)
@@ -67,7 +66,6 @@ export default function SaveMoreStep({ write, options, showMath, ...stage }: Sav
           <RollingText text={headline.percent} />
         </span>
       </div>
-      <MathPanel open={showMath} lines={shown.lines} />
     </FlowStep>
   );
 }

@@ -1,6 +1,6 @@
 /**
- * Preferences store: the shared dollar display mode and the Show math
- * switch, persisted under 'bufo-preferences'. jsdom provides localStorage, so persist hydrates when
+ * Preferences store: the shared dollar display mode, persisted under
+ * 'bufo-preferences'. jsdom provides localStorage, so persist hydrates when
  * the module loads; the rehydration tests seed storage and call
  * persist.rehydrate().
  */
@@ -16,7 +16,6 @@ function seed(state: unknown, version = 1): void {
 
 beforeEach(() => {
   store.getState().setDisplayMode('today');
-  store.getState().setShowMath(false);
   store.getState().setMotion(true);
   store.setState({ guide: {} });
   window.localStorage.clear();
@@ -34,37 +33,21 @@ describe('preferences store', () => {
     expect(store.getInitialState().hasHydrated).toBe(false);
   });
 
-  it('starts with Show math off', () => {
-    expect(store.getInitialState().showMath).toBe(false);
-  });
-
-  it('persists the display mode and Show math, nothing else', () => {
+  it('persists the display mode, nothing else', () => {
     store.getState().setDisplayMode('nominal');
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: false, motion: true, guide: {} },
-      version: 1,
-    });
-    store.getState().setShowMath(true);
-    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: true, motion: true, guide: {} },
+      state: { displayMode: 'nominal', motion: true, guide: {} },
       version: 1,
     });
   });
 
-  it('rehydrates a stored Show math', async () => {
-    seed({ displayMode: 'today', showMath: true });
+  it('reads an older payload that still carries showMath and drops it', async () => {
+    seed({ displayMode: 'nominal', showMath: true });
     await store.persist.rehydrate();
-    expect(store.getState().showMath).toBe(true);
-  });
-
-  it('keeps Show math off when the stored value is not a boolean or is missing', async () => {
-    seed({ displayMode: 'nominal', showMath: 'yes' });
-    await store.persist.rehydrate();
-    expect(store.getState().showMath).toBe(false);
     expect(store.getState().displayMode).toBe('nominal');
-    seed({ displayMode: 'today' });
-    await store.persist.rehydrate();
-    expect(store.getState().showMath).toBe(false);
+    expect(store.getState()).not.toHaveProperty('showMath');
+    store.getState().setDisplayMode('today');
+    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state).not.toHaveProperty('showMath');
   });
 
   it('starts with motion on and persists a pause', () => {
@@ -81,7 +64,6 @@ describe('preferences store', () => {
     seed({ displayMode: 'today', showMath: true });
     await store.persist.rehydrate();
     expect(store.getState().motion).toBe(true);
-    expect(store.getState().showMath).toBe(true);
     seed({ displayMode: 'today', motion: 'off' });
     await store.persist.rehydrate();
     expect(store.getState().motion).toBe(true);

@@ -4,8 +4,6 @@ export { FlowWire, type FlowWireProps } from './FlowWire';
 export { FlowAdd, FlowNext, type FlowAddProps, type FlowNextProps } from './FlowGuide';
 export { SliderRow, type SliderRowProps } from './SliderRow';
 export { MathLines, type MathLine, type MathLinesProps } from './MathLines';
-export { MathPanel, type MathPanelProps } from './MathPanel';
-export { ShowMathToggle, type ShowMathToggleProps } from './ShowMathToggle';
 export { InfoPeek, type InfoPeekProps } from './InfoPeek';
 export { MoneySliderRow, type MoneySliderRowProps } from './MoneySliderRow';
 export {
@@ -30,5 +28,5 @@ export {
 } from './parts';
 export { RollingText, rollParts, ROLL_MS, type RollingTextProps, type RollParts } from './RollingText';
 export { UpdatingDots, type UpdatingDotsProps } from './UpdatingDots';
-export { prefersMotion, motionMs, hasInteracted, usePanelOpen } from './motion';
+export { prefersMotion, motionMs } from './motion';
 export { SettingChips, PanelLabel, type SettingChipsProps, type SettingPanel } from './SettingChips';
