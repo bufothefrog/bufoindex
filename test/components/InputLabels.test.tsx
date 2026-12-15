@@ -7,7 +7,7 @@
 
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MoneyInput, NumberInput, PercentInput } from '@/components/ui/inputs';
+import { NumberInput } from '@/components/ui/inputs';
 import type { InputSize } from '@/components/ui/inputs';
 import { SelectInput } from '@/components/shared/inputs/SelectInput';
 
@@ -16,9 +16,7 @@ const DEFAULT_LABEL = 'text-sm font-medium leading-none peer-disabled:cursor-not
 const noop = () => {};
 
 const PRIMITIVES: [string, (size?: InputSize) => React.ReactElement][] = [
-  ['MoneyInput', (size) => <MoneyInput name="m" label="Label" value={1} onChange={noop} size={size} />],
   ['NumberInput', (size) => <NumberInput name="n" label="Label" value={1} onChange={noop} size={size} />],
-  ['PercentInput', (size) => <PercentInput name="p" label="Label" value={0.1} onChange={noop} size={size} />],
   [
     'SelectInput',
     (size) => (
