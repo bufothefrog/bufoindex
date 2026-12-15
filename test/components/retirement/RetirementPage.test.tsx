@@ -237,8 +237,17 @@ describe('the drawing example', () => {
     expect(panel('Does it last')).toHaveTextContent(lineText(resultLines(t, 'today')[0]));
     expect(panel('Does it last')).toHaveTextContent('Spend $2,888 a month');
     expect(panel('Year by year')).toHaveTextContent(lineText(yearLines(t, 'today')[2]));
-    // The year table: a row per age.
-    expect(within(step('Year by year')).getAllByRole('row')).toHaveLength(62);
+    // The year table: closed by default, a row per age when opened, closed again.
+    const years = within(step('Year by year'));
+    expect(years.queryAllByRole('row')).toHaveLength(0);
+    const toggle = years.getByRole('button', { name: 'All years' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(years.getAllByRole('row')).toHaveLength(62);
+    expect(years.getByRole('button', { name: 'Hide years' })).toHaveAttribute('aria-expanded', 'true');
+    await user.click(years.getByRole('button', { name: 'Hide years' }));
+    expect(years.queryAllByRole('row')).toHaveLength(0);
+    expect(years.getByRole('button', { name: 'All years' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it("switches to future dollars and back, a display preference only", async () => {

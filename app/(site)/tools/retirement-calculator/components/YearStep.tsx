@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FlowStep, MathPanel, type MathLine } from '@/components/flow';
+import { FlowStep, MathPanel, TextButton, type MathLine } from '@/components/flow';
 import { compactTick } from '@/lib/chart-scale';
 import type { ChartPoint, KeyPoint, YearRow } from '@/lib/calculators/retirement/traceLines';
 import KeyPointChart, { KeyPointList } from './KeyPointChart';
@@ -64,6 +64,24 @@ function YearTable({ rows }: { rows: readonly YearRow[] }) {
   );
 }
 
+/** The table behind an "All years" button, closed until asked for. */
+function YearsToggle({ rows }: { rows: readonly YearRow[] }) {
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  return (
+    <>
+      <TextButton aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        {open ? 'Hide years' : 'All years'}
+      </TextButton>
+      {open && (
+        <div id={id}>
+          <YearTable rows={rows} />
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Step 6: the balance by age, the retirement age dashed, the key points numbered and named under it. */
 export default function YearStep({ points, keyPoints, retirementAge, chartLabel, mathLines, rows, showMath }: YearStepProps) {
   const numbered = keyPoints.map((k, i) => ({ ...k, n: i + 1 }));
@@ -80,7 +98,7 @@ export default function YearStep({ points, keyPoints, retirementAge, chartLabel,
       {showMath && (
         <>
           <MathPanel open lines={mathLines} />
-          <YearTable rows={rows} />
+          <YearsToggle rows={rows} />
         </>
       )}
     </FlowStep>

@@ -274,16 +274,6 @@ export function MethodologyLayout({
           </button>
         </div>
       )}
-
-      {/* Footer */}
-      <div className="border-t border-border pt-6 mt-12">
-        <p className="max-w-prose text-sm text-muted-foreground">
-          This page is maintained alongside the code it describes: every entry is registered
-          by hand in <code className="font-mono">lib/formulas/</code>, names the function that
-          implements it, and has its worked example re-derived from that function by the test
-          suite.
-        </p>
-      </div>
     </div>
   );
 }
