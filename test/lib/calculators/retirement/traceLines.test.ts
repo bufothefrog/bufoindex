@@ -32,6 +32,8 @@ import {
   scenarioLines,
   scenarioRows,
   socialSecurityChips,
+  socialSecurityLabel,
+  chartLabel,
   titles,
   todayLabel,
   todayLines,
@@ -94,6 +96,7 @@ describe('the drawing example, today\'s dollars', () => {
       { age: 70, label: '70: $50,045', selected: false },
     ]);
     expect(healthcareLabel(T)).toBe('estimated from age');
+    expect(socialSecurityLabel(T)).toBe('$40,359 a year from 67');
     expect(texts(otherIncomeLines(T))).toEqual([
       "## Social Security, a year in today's dollars",
       '40,359 x 70% = 28,251 claimed at 62',
@@ -195,6 +198,10 @@ describe('the drawing example, today\'s dollars', () => {
       ['social-security', 67, '67: Social Security starts'],
       ['end', 90, '90: $1,064,710 left'],
     ]);
+    expect(chartLabel(T, 'today')).toBe(
+      "Balance by age in today's dollars: $25,000 at 30; 65: stop saving, $1,067,164; 67: Social Security starts; 90: $1,064,710 left"
+    );
+    expect(chartLabel(T, 'nominal')).toMatch(/^Balance by age in future dollars: \$25,000 at 30; 65: stop saving, \$3,002,853;/);
   });
 
   it('step 6: the year table and representative years', () => {

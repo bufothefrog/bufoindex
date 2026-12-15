@@ -100,8 +100,41 @@ describe('initial state', () => {
       errors: {},
       stale: false,
       hasCalculatedOnce: false,
+      pending: false,
       resultsKey: null,
     });
+  });
+});
+
+describe('pending', () => {
+  it('is true from a submit through the debounce and the run, false once it lands or fails', async () => {
+    const { runner, calls } = manualRunner();
+    const store = createCalculatorStore({ definition: definition(300), runner });
+    store.getState().submit(profileWith());
+    expect(store.getState().pending).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(store.getState().pending).toBe(true);
+    calls[0].resolve(DEFAULT_RESULTS);
+    await store.getState().flush();
+    expect(store.getState().pending).toBe(false);
+
+    store.getState().submit(profileWith({ 'person.age': 31 }));
+    store.getState().flush();
+    calls[1].reject(new Error('boom'));
+    await store.getState().flush();
+    expect(store.getState().pending).toBe(false);
+  });
+
+  it('is false at once for invalid values and for values that match the results on display', () => {
+    const store = createCalculatorStore({ definition: definition(300) });
+    store.getState().submit(profileWith(), { immediate: true });
+    store.getState().submit(profileWith({ 'person.age': 31 }));
+    expect(store.getState().pending).toBe(true);
+    store.getState().submit(profileWith());
+    expect(store.getState().pending).toBe(false);
+    store.getState().submit(profileWith({ 'person.age': 31 }));
+    store.getState().submit(profileWith({ 'person.retirementAge': 99 }));
+    expect(store.getState().pending).toBe(false);
   });
 });
 
