@@ -62,3 +62,11 @@ export function compactTick(value: number, top: number = value): string {
 export function percentTick(value: number): string {
   return `${formatCount(value, { maxDigits: 1 })}%`;
 }
+
+/**
+ * A tick label in its own unit, no currency sign: thousands below a million
+ * ("250K", "750K"), millions from there ("1M", "1.25M"), else the number.
+ */
+export function ownUnitTick(value: number): string {
+  return compactTick(value, value);
+}

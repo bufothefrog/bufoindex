@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { percentTick } from '@/lib/chart-scale';
-import KeyPointChart, { KeyPointList } from './KeyPointChart';
+import { KeyPointChart, KeyPointList } from '@/components/ui/charts/KeyPointChart';
 import { savingsRateKeyPoints, savingsRateMarkers, type SavingsRateMarkerInputs } from './savingsRateMarkers';
 
 export interface SavingsRateChartProps {

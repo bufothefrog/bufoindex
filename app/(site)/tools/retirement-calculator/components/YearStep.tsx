@@ -4,7 +4,7 @@ import React from 'react';
 import { FlowStep, MathPanel, TextButton, type MathLine } from '@/components/flow';
 import { compactTick } from '@/lib/chart-scale';
 import type { ChartPoint, KeyPoint, YearRow } from '@/lib/calculators/retirement/traceLines';
-import KeyPointChart, { KeyPointList } from './KeyPointChart';
+import { KeyPointChart, KeyPointList } from '@/components/ui/charts/KeyPointChart';
 
 export interface YearStepProps {
   points: readonly ChartPoint[];

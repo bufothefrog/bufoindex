@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactTick, niceStep, percentTick, rangeTicks, valueTicks } from '@/lib/chart-scale';
+import { compactTick, niceStep, ownUnitTick, percentTick, rangeTicks, valueTicks } from '@/lib/chart-scale';
 
 describe('chart scale', () => {
   it('round steps', () => {
@@ -41,5 +41,11 @@ describe('chart scale', () => {
     expect(compactTick(40)).toBe('40');
     expect(percentTick(20)).toBe('20%');
     expect(percentTick(2.5)).toBe('2.5%');
+  });
+
+  it('ticks each in its own unit', () => {
+    expect([0, 250_000, 500_000, 750_000, 1_000_000, 1_250_000].map(ownUnitTick)).toEqual(['0', '250K', '500K', '750K', '1M', '1.25M']);
+    expect(ownUnitTick(400)).toBe('400');
+    expect(valueTicks(922_371, 5)).toEqual([0, 250_000, 500_000, 750_000, 1_000_000]);
   });
 });
