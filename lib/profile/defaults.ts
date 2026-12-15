@@ -31,6 +31,7 @@ import {
 import { RetirementConstants } from '@/lib/constants/retirement';
 import { exampleAccountLists } from './accounts';
 import { derivedEmergencyFundBalance, derivedHsaCoverage, derivedTargetRetirementIncome } from './derived';
+import { stableKey } from '@/lib/fields/binding';
 import { getAt, isRecord, setAt } from '@/lib/fields/paths';
 import { isFiniteNumber } from '@/lib/fields/runtime';
 import type { Write } from '@/lib/fields/types';
@@ -469,6 +470,11 @@ function classifyPath(path: string): PathInfo | null {
     return rule ? { kind: 'rowField', list, index: Number(index), key: field, rule } : null;
   }
   return null;
+}
+
+/** True when the profile holds the default values with nothing answered; when it was saved does not count. */
+export function isDefaultProfile(profile: FinancialProfile): boolean {
+  return stableKey({ ...profile, updatedAt: 0 }) === stableKey(getDefaultFinancialProfile());
 }
 
 /**
