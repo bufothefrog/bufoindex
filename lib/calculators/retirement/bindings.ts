@@ -1,5 +1,5 @@
 /**
- * Retirement bindings (docs/rebuild-plan.md section 2.5): which profile
+ * Retirement bindings: which profile
  * value feeds each RetirementInputs leaf. The golden fixture in
  * test/lib/calculators/retirement/bindings.test.ts pins the result. Pure.
  *

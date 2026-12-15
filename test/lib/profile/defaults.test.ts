@@ -1,7 +1,7 @@
 /**
  * Profile v3 defaults, path registry, value rules, normalization and writes.
  *
- * Default profile (lib/profile/defaults.ts, docs/rebuild-plan.md section 2.3):
+ * Default profile (lib/profile/defaults.ts):
  * the PR 3 worked example (25, CA, single, retire at 65; $4,000 every two
  * weeks) plus every calculator input's home: the retirement and leverage
  * model constants, and the account list's worked example (a 401(k) with a

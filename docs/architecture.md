@@ -127,20 +127,9 @@ Two surfaces call these actions and the holdings reducers (`lib/calculators/port
 - While at least one account holds it, the sum of those accounts is the fund for the paycheck allocator and the overview cash card. Those accounts are left out of the invested total, the new cash routing and the rebalancer (a security only they hold is not sent). The emergency fund balance input is hidden on the emergency fund screens, and a note names the accounts ("Held in your accounts: <name> $X."). The stored leaf is kept and counts again once no account holds the fund.
 - To avoid typing the fund twice: ticking an empty brokerage, adding a cash account, or changing an empty row to cash copies the current emergency fund into its balance, but only when no account held the fund before. Unticking an account with no holdings whose balance still equals the stored fund sets its balance back to 0, so the same dollars never count in both the fund and the invested total.
 
-### Migration from version 2 (`lib/profile/migrateV2.ts`)
+### Older saved profiles
 
-`migrateProfile` runs `migrateV2Payload` on any payload older than version 3, then `normalizeProfile`. It never throws and does not mutate its input. In order:
-
-1. It reads the v2 leaves that version 3 removes: the invested balance B, the traditional and Roth IRA balances, and the monthly contribution, each with whether it was answered.
-2. Neither the lists (`portfolio.accounts` or `portfolio.holdings`) nor a typed balance answered: the v3 example lists, with any answered example price kept; the list stays unanswered.
-3. Lists answered: each account keeps its id and name, with a kind from a name hint (HSA, Roth 401(k), 401(k)/403(b)/457/TSP, Roth IRA, IRA) when the hint agrees with the stored tax type, else from the tax type; balance 0; holdings and securities kept. Only typed balances answered: no account rows.
-4. An answered IRA balance above the holdings of the rows of that kind adds a row for the rest ("Traditional IRA (rest)" or "Roth IRA (rest)", or a blank name when that kind had no holdings).
-5. An answered invested balance B above the value P of the rows so far adds "Other investments" (kind `401k` while `workplace.has401k` is true or unknown, else `brokerage`) with B - P. The invested total becomes max(B, P): nothing typed is lost and nothing is counted twice.
-6. Answered per-account deposits above 0 become `portfolio.newCash` overrides; the rest is Auto.
-7. The list is marked answered (steps 3 to 6).
-8. The monthly contribution stays Custom when it was answered, else Auto; the three removed leaves leave the payload and `provided`; version 3.
-
-Migration cannot know that an account holds the emergency fund, so a v2 profile that counted the same dollars in both its emergency fund and an account keeps counting them twice until the visitor ticks that account.
+`migrateProfile` (`lib/profile/migrate.ts`) normalizes any stored payload against the v3 defaults and never throws. There is no conversion step for versions 1 and 2: those only ever existed on the staging site before version 3 reached production, so their typed invested and IRA balances are dropped rather than turned into account rows. The tests still build profiles from the old v1 and v2 fixtures through `test/factories/migrateV2.ts`, the conversion the app ran before.
 
 ## Display dollars: nominal inside, converted at the edge
 
@@ -166,7 +155,7 @@ Vitest 5 + jsdom (`vitest.config.ts`; `@/` aliases repo root). Suites:
 
 - `test/lib/calculations/` — one file per calculation module, numeric assertions.
 - `test/lib/utils/` - seeded RNG distribution checks, display-dollar conversion, tax-rate lookups.
-- `test/lib/fields/`, `test/lib/calculators/`, `test/lib/profile/` - the field schema, each calculator's form and bindings, the profile form and completeness, profile defaults, the account derivations and writes (`accounts`, `accountWrites`), and the persisted-payload migration and normalization (`migrateV2`, `migrate`; the v2 payloads are in `test/factories/profile-90ef4ed-v2.ts`).
+- `test/lib/fields/`, `test/lib/calculators/`, `test/lib/profile/` - the field schema, each calculator's form and bindings, the profile form and completeness, profile defaults, the account derivations and writes (`accounts`, `accountWrites`), and the persisted-payload migration and normalization (`migrate`; the v2 payloads are in `test/factories/profile-90ef4ed-v2.ts`).
 - `test/lib/store/`, `test/lib/workers/` - the run store factory and each calculator's store, the profile and preference stores, and the worker runner.
 - `test/lib/formulas/` — the formula registry behind the methodology page.
 - `test/components/` — Testing Library component tests.

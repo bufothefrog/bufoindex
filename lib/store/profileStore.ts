@@ -13,8 +13,7 @@
  * markup match. Gate any profile-dependent UI on `hasHydrated`.
  *
  * Persisted data saved under another version goes through migrateProfile
- * (a version 2 payload is reshaped into the v3 account list first, then
- * normalized), and every payload is normalized, so a hand-edited value can
+ * (normalized against the v3 defaults), and every payload is normalized, so a hand-edited value can
  * never break the engine bindings. A payload saved under a later version is
  * read (normalized to v3) but never overwritten in that session, so a
  * rollback cannot delete the fields the later version added.
@@ -150,7 +149,7 @@ export const useProfileStore = create<ProfileState>()(
       migrate: (persisted, version) => {
         storedPayloadIsNewer = version > PROFILE_VERSION;
         const raw = (persisted as { profile?: unknown } | undefined)?.profile;
-        return { profile: raw === undefined ? undefined : migrateProfile(raw, version) } as {
+        return { profile: raw === undefined ? undefined : migrateProfile(raw) } as {
           profile: FinancialProfile;
         };
       },

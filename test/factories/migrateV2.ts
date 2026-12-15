@@ -1,5 +1,9 @@
 /**
- * The version 2 to version 3 payload step: the raw stored v2 profile is
+ * Test fixture builder: the version 2 to version 3 payload step the app ran
+ * before version 3 reached production. Tests use it to turn the stored v1
+ * and v2 fixtures into v3 profiles; the app itself no longer converts them.
+ *
+ * The step: the raw stored v2 profile is
  * reshaped into a v3-shaped raw object before normalizeProfile runs on it.
  * Pure; never throws; the input is not mutated.
  *
@@ -31,8 +35,9 @@
 
 import { getAt, isRecord, makeGet } from '@/lib/fields/paths';
 import { isFiniteNumber } from '@/lib/fields/runtime';
-import { ACCOUNT_KINDS, accountValue, exampleAccountLists, holdingsValue } from './accounts';
-import type { AccountKind, AccountRow } from './accountTypes';
+import { normalizeProfile } from '@/lib/profile/defaults';
+import { ACCOUNT_KINDS, accountValue, exampleAccountLists, holdingsValue } from '@/lib/profile/accounts';
+import type { AccountKind, AccountRow } from '@/lib/profile/accountTypes';
 
 const INVESTED_PATH = 'investing.investedBalance';
 const TRADITIONAL_PATH = 'ira.traditionalBalance';
@@ -262,4 +267,9 @@ export function migrateV2Payload(raw: unknown): Record<string, unknown> {
   }
   out.version = 3;
   return out;
+}
+
+/** A stored v1 or v2 payload as the v3 profile the old migration produced. */
+export function loadLegacyProfile(persisted: unknown) {
+  return normalizeProfile(migrateV2Payload(persisted));
 }

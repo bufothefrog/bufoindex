@@ -1,6 +1,5 @@
 /**
- * Calculator contracts (docs/rebuild-plan.md section 2.6, as amended by
- * section 0). A CalculatorMeta is what the registry, the shell and the
+ * Calculator contracts. A CalculatorMeta is what the registry, the shell and the
  * metadata need; a CalculatorDefinition is what the run store and
  * validation need. Pure types, no runtime.
  */

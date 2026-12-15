@@ -1,5 +1,5 @@
 /**
- * Leverage comparison bindings (docs/rebuild-plan.md section 2.5): how the
+ * Leverage comparison bindings: how the
  * profile feeds DcaComparisonInputs. Pure.
  *
  * The contribution, the horizon and the starting balance are nullable

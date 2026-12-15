@@ -1,7 +1,6 @@
 /**
  * Generic field renderers: any FieldSpec renders through one component tree,
- * on the calculator page and in the intake wizard (docs/rebuild-plan.md
- * section 2.10).
+ * on the calculator page and in the intake wizard.
  */
 
 export { FieldInput, FieldList } from './FieldInput';

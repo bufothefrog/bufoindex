@@ -1,6 +1,5 @@
 /**
- * Schema integrity across every form and calculator (docs/rebuild-plan.md
- * section 3, x1): the field specs, the profile and the engine bindings agree.
+ * Schema integrity across every form and calculator: the field specs, the profile and the engine bindings agree.
  *
  * - Every FieldSpec path (and every list row field) is a profile path.
  * - Every profile leaf and list has an input: a FieldSpec, or a custom

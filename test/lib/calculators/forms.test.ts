@@ -573,7 +573,7 @@ describe('profile v3: the accounts screen, question counts and completeness (con
       'portfolio.accounts',
       'portfolio.holdings',
     ];
-    const migrated = migrateProfile({ ...defaultPayloadAt90ef4ed(), provided: v2Paths }, 2);
+    const migrated = migrateProfile({ ...defaultPayloadAt90ef4ed(), provided: v2Paths });
     expect(profileCompleteness(migrated)).toEqual({ provided: 13, total: 13, missing: [] });
   });
 

@@ -9,8 +9,8 @@
  * 2026-11-11, before slice c7 deleted
  * app/tools/leverage-comparison/components/queryParams.ts, as
  * inputsFromQuery(new URLSearchParams(query)) for the query of
- * leverageLink(migrateProfile(v1, 1)); that query is kept as `link`. The
- * payloads now load through migrateProfile(v1, 1), as a stored v1 profile
+ * leverageLink(loadLegacyProfile(v1)); that query is kept as `link`. The
+ * payloads now load through loadLegacyProfile (test/factories/migrateV2.ts), as a stored v1 profile
  * does, with the investing leaves a case edits answered: profile v3 keeps an
  * answered invested balance as an account row ('Other investments') and an
  * answered monthly contribution as the Custom monthly investing figure; an
@@ -39,7 +39,7 @@ import { engineInputsFor, prepareRun } from '@/lib/calculators/runtime';
 import { isDerivedBinding } from '@/lib/fields/binding';
 import { makeGet } from '@/lib/fields/paths';
 import { applyProfileWrites, getDefaultFinancialProfile, normalizeProfile, patchWrites } from '@/lib/profile/defaults';
-import { migrateProfile } from '@/lib/profile/migrate';
+import { loadLegacyProfile } from '@/test/factories/migrateV2';
 import type { FinancialProfile, ProfilePatch } from '@/lib/profile/types';
 import { ownerRaw } from '@/test/factories/accountsFixtures';
 import { answeredEverywhere, defaultProfileAt3bb0132 } from '@/test/factories/profile-3bb0132';
@@ -78,7 +78,7 @@ function v1(edits: V1Edits): FinancialProfile {
     strategy: { ...V1_DEFAULT.strategy, ...edits.strategy },
     provided: Object.keys(edits.investing ?? {}).map((key) => `investing.${key}`),
   };
-  return migrateProfile(payload, 1);
+  return loadLegacyProfile(payload);
 }
 
 /** The model assumptions every captured link carried (the defaults). */

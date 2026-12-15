@@ -4,7 +4,7 @@
  * turn the answers into profile writes.
  *
  * Each intent asks its calculator's profile questions, a few related
- * questions per screen (docs/rebuild-plan.md section 2.12), with the facts
+ * questions per screen, with the facts
  * every calculator shares asked once, in the core. Assumptions, optional
  * screens and calculator-only screens stay on the calculator page
  * (intentAsksScreen). Questions come in the user's

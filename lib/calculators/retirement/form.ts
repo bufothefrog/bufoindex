@@ -1,5 +1,5 @@
 /**
- * Retirement calculator form (docs/rebuild-plan.md sections 2.12 and 2.14):
+ * Retirement calculator form:
  * every field the retirement engine uses, in topic screens. The calculator
  * page shows them all; the retirement intake asks the profile screens after
  * the core (the shared accounts screen and the target). Monthly investing

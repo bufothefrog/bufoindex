@@ -176,13 +176,6 @@ session that built it, to be confirmed or changed.
 - An account with a typed balance above 0 and holdings worth 0 counts the typed balance in the invested total but goes
   to the rebalancer with a value of 0. (PR 4)
 - The holdings editor has no per-account target column; targets are portfolio-wide. (PR 4)
-- A version 2 profile that typed the emergency fund and also held it in a brokerage account keeps that double count
-  after migration: the account migrates as an ordinary brokerage row, so the emergency fund and the invested total
-  stay as in version 2 until the visitor ticks "Holds my emergency fund" on that account (lib/profile/migrateV2.ts,
-  run from lib/profile/migrate.ts:33). (PR 4, example 6)
-- Typical values a version 2 visitor accepted with Next migrate as money the visitor entered: the example Roth IRA
-  (4,100) and Brokerage (8,775) rows become the visitor's own account rows, so the paycheck allocator's Roth IRA
-  balance can read 4,100 with ira.roth answered No (lib/profile/migrateV2.ts). (PR 4, example 8)
 - Not in the account model: per-account yields, cash accounts that are not the emergency fund, routing new cash to
   more than the first account of each kind, importing holdings, a rebalancer option to exclude an account, stronger
   rebalancer example numbers. (PR 4)

@@ -1,5 +1,5 @@
 /**
- * The form registries (docs/rebuild-plan.md section 2.4): every calculator's
+ * The form registries: every calculator's
  * FormSpec, the shared core, and the profile form derived from them, plus
  * profile completeness counted by topic screen (O14). Pure.
  *
