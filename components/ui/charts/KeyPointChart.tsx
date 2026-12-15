@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { prefersMotion } from '@/components/flow/motion';
-import { motionMs } from '@/components/flow/useFlowPulse';
+import { motionMs, prefersMotion } from '@/components/flow/motion';
 import { useChartTheme } from '@/components/ui/charts/useChartTheme';
 import { rangeTicks, valueTicks } from '@/lib/chart-scale';
 

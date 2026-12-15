@@ -18,6 +18,18 @@
 */
 @custom-variant dark (&:where(.dark *):not(.light *), &:is(.light .dark *));
 
+/*
+  wire-run: the wires' dots move, always, unless the visitor prefers reduced
+  motion or paused it in the footer (data-motion="paused" on the root).
+*/
+@custom-variant wire-run {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion='paused']) *) {
+      @slot;
+    }
+  }
+}
+
 @utility container {
   margin-inline: auto;
   padding-inline: 2rem;
@@ -106,9 +118,6 @@
     }
   }
 
-  /* A wire after an edit: a delay and a whole number of cycles, set per wire by
-     Flow (flowCascade.ts); with neither set it is the plain moving wire. */
-  --animate-flow-wave: flow-fall var(--motion-flow-cycle) linear var(--wire-delay, 0s) var(--wire-runs, infinite);
   --animate-roll-in: roll-in var(--motion-roll) cubic-bezier(0.2, 0.7, 0.3, 1);
   --animate-panel-open: panel-open var(--motion-panel) ease-out;
   --animate-updating-dot: updating-dot var(--motion-updating) ease-in-out infinite;
@@ -206,13 +215,6 @@
   --motion-burst: 500ms;
   /* One gap of a moving wire: the time a dot takes to reach the next one's place. */
   --motion-flow-cycle: 1s;
-  /* How long the wires flow after the page loads, and again after a result changes.
-     Whole cycles, so the dots stop where they rest. useFlowPulse reads both. */
-  --motion-flow-load: 4s;
-  --motion-flow-pulse: 2s;
-  /* After an edit, the wires below the edited step start one after another, this far
-     apart; each runs whole cycles, all done within --motion-flow-pulse. */
-  --motion-flow-stagger: 150ms;
   /* A changed character of a result figure sliding into place. */
   --motion-roll: 280ms;
   /* A panel opened in place fading in and sliding down. */

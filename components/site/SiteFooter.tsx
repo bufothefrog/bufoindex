@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import MotionToggle from './MotionToggle';
 import ResetMyNumbers from './ResetMyNumbers';
 
 export type SiteFooterProps = {
@@ -14,7 +15,10 @@ export default function SiteFooter({ className }: SiteFooterProps) {
       )}
     >
       <p>Not tax or investment advice.</p>
-      <ResetMyNumbers />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <ResetMyNumbers />
+        <MotionToggle />
+      </div>
     </footer>
   );
 }

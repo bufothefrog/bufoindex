@@ -125,7 +125,7 @@ export default function RetirementPlanner() {
       <Settings get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Retirement steps" pulse={results}>
+        <Flow aria-label="Retirement steps">
           <TodayStep get={get} write={write} mathLines={view?.todayMath ?? null} showMath={showMath} />
           <FlowWire label={view?.today} />
           <RetirementStep

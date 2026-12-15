@@ -68,6 +68,5 @@ describe('FlowSection motion entries', () => {
     expect(status).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Panel' }));
     expect(screen.getByText('Opened in place').closest('.panel-open')).not.toBeNull();
-    expect(screen.getByRole('list', { name: 'Wires from the edited step' })).toBeInTheDocument();
   });
 });
