@@ -67,7 +67,7 @@ describe('leverage page text', () => {
 
   it('says what to fix', () => {
     const nothing = { calculation: 'Enter a monthly contribution or a starting balance.' };
-    expect(fixLine(nothing)).toBe('Set each month or starting with above $0 to see the markets.');
+    expect(fixLine(nothing)).toBe('');
     expect(inputError(nothing)).toBe('Enter a monthly contribution or a starting balance.');
     expect(fixLine({ 'leverage.years': 'Years must be at most 60.' })).toBe('Years must be at most 60.');
     expect(inputError({ 'leverage.years': 'Years must be at most 60.' })).toBe('Years must be at most 60.');

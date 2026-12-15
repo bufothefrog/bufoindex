@@ -178,9 +178,11 @@ export default function LeveragePlanner() {
               <MethodStep title={view.titles.method} method={view.method} />
             </>
           ) : (
-            <li role="status" className="mt-6 text-row text-muted-foreground">
-              {ready && hasErrors ? fixLine(errors) : ready ? 'Running the markets' : <span className="sr-only">Loading results</span>}
-            </li>
+            (!ready || !hasErrors || fixLine(errors) !== '') && (
+              <li role="status" className="mt-6 text-row text-muted-foreground">
+                {ready && hasErrors ? fixLine(errors) : ready ? 'Running the markets' : <span className="sr-only">Loading results</span>}
+              </li>
+            )
           )}
         </Flow>
       </div>

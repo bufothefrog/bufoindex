@@ -111,9 +111,9 @@ export function yearTick(years: number): string {
 /** The engine's own rule, under 'calculation': something has to be invested. */
 const NOTHING_IN = 'Enter a monthly contribution or a starting balance.';
 
-/** The line that stands in for steps 3 to 7 while an input rule fails. */
+/** The line that stands in for steps 3 to 7 while an input rule fails; empty when step 1's header already says it. */
 export function fixLine(errors: FieldErrors): string {
-  if (errors.calculation === NOTHING_IN) return 'Set each month or starting with above $0 to see the markets.';
+  if (errors.calculation === NOTHING_IN) return '';
   return Object.values(errors)[0] ?? '';
 }
 
