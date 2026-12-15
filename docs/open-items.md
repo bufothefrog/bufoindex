@@ -48,6 +48,27 @@ When an item is done, delete its line. When work leaves something open, add a li
 - `result.incomeShortfall` (lib/calculations/core.ts:122) compares necessary expenses with take-home and leaves fun
   money out, while the "left to place" figure (`trace.toPlaceBeforeClamp`) subtracts it too, so the shortfall can be
   0 while nothing is left to place.
+- The "+$500 a month" retirement scenarios (`small-improvement` on track, `modest-fix` falling) report the projected
+  balance at the plan's retirement age while their required balance and Monte Carlo run use the scenario's own age,
+  so the legacy card compares balances dated to different years (lib/calculations/retirement.ts,
+  generateSophisticatedScenarios). The trace records both ages (`projectedAtAge`, `requiredAtAge`). Found while
+  adding the retirement trace; engine behaviour, not changed.
+- The retirement "Need" (the target income inflated to retirement, over 4%) leaves out healthcare and Social Security,
+  while the year-by-year projection and the Monte Carlo runs withdraw income + healthcare - Social Security; the
+  need and the simulation measure different spending (lib/calculations/retirement.ts, calculateRequiredBalance and
+  netAnnualWithdrawalParts). Found while adding the retirement trace.
+- A scenario's `monthlyWithdrawal` (and the page's "$3,188 a month") is the target income after tax, in today's
+  dollars, not what leaves the portfolio: healthcare and Social Security are not in it, and the tax rate is the 2026
+  federal rate on the whole target income (lib/calculations/retirement.ts, afterTaxMonthly). Found while adding the
+  retirement trace.
+- The falling-short "save to the goal" scenario solves the extra monthly saving with the custom closed form at
+  `accumulationReturn` even on a target-date plan, then projects it on the glide path, so the result need not meet
+  the goal (the fallingTdf test case: $1,000,684 against $1,025,000 in today's dollars)
+  (lib/calculations/retirement.ts, calculateMinimumSavingsNeeded). Found while adding the retirement trace.
+- When no age up to min(plan-to age - 5, 75) covers the need, findActualRetirementAge returns that cap and the scenario
+  still reads "Work until age 75" (the fallingTdf test case: $812,332 against $1,025,000 at 75)
+  (lib/calculations/retirement.ts). The on-track "+$500" scenario with no earlier age is named "Retire 0 years
+  later". Found while adding the retirement trace.
 
 ## 2. Open questions where a default is built
 
@@ -240,6 +261,10 @@ session that built it, to be confirmed or changed.
 - Test helpers (rebuild 1): mock next/navigation in the order-independent form
   `vi.mock('next/navigation', async () => (await import('@/test/utils/navigation')).nextNavigationFactory())`;
   `resetProfileStore` and `renderWithProfile` mark every seeded leaf as provided.
+- The retirement engine holds the monthly saving flat in nominal dollars for every year while the target income
+  inflates, so in today's dollars the saving shrinks each year (the drawing's $14,640 a year is worth $5,359 in its
+  35th year); and the savings years are deterministic: Monte Carlo draws returns for the spending years only
+  (lib/calculations/retirement.ts). Seen while adding the retirement trace.
 
 ## 4. Still open from the production audit (2026-10-08)
 
