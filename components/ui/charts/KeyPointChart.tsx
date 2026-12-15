@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { prefersMotion } from '@/components/flow/motion';
+import { motionMs } from '@/components/flow/useFlowPulse';
 import { useChartTheme } from '@/components/ui/charts/useChartTheme';
 import { rangeTicks, valueTicks } from '@/lib/chart-scale';
 
@@ -59,6 +61,22 @@ const TAG_BELOW = 26;
 const TAG_STEP = TAG_H + 2;
 const DOT_R = 5;
 
+/** The draw-in's timings when the stylesheet cannot be read. */
+const DRAW_MS = 400;
+const POINT_STAGGER_MS = 90;
+const POINT_MS = 180;
+
+/**
+ * The first sight of a chart: waiting (lines and key points hidden until it
+ * scrolls into view), drawing, then done for good, so later data changes
+ * redraw nothing. Without motion, or without IntersectionObserver, it starts done.
+ */
+type DrawState = 'waiting' | 'drawing' | 'done';
+
+function initialDraw(): DrawState {
+  return prefersMotion() && typeof IntersectionObserver !== 'undefined' ? 'waiting' : 'done';
+}
+
 const STROKES: Record<ChartSeriesStyle, { width: number; dash?: string }> = {
   main: { width: 3 },
   muted: { width: 2.5 },
@@ -108,6 +126,8 @@ export function KeyPointChart({
   const box = useRef<HTMLDivElement>(null);
   const theme = useChartTheme(box);
   const [width, setWidth] = useState<number | null>(null);
+  const [draw, setDraw] = useState<DrawState>(initialDraw);
+  const measured = width !== null;
 
   useLayoutEffect(() => {
     const node = box.current;
@@ -117,6 +137,32 @@ export function KeyPointChart({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const node = box.current;
+    if (draw !== 'waiting' || !measured || !node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setDraw('drawing');
+        observer.disconnect();
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [draw, measured]);
+
+  const markerCount = markers.length;
+  useEffect(() => {
+    if (draw !== 'drawing') return;
+    const total =
+      motionMs('--motion-chart-draw', DRAW_MS) +
+      Math.max(0, markerCount - 1) * motionMs('--motion-key-point-stagger', POINT_STAGGER_MS) +
+      motionMs('--motion-key-point', POINT_MS);
+    const timer = setTimeout(() => setDraw('done'), total + 50);
+    return () => clearTimeout(timer);
+    // The length is set when the drawing starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draw]);
 
   const lines: readonly ChartSeries[] = series ?? (points ? [{ id: 'line', points, style: 'main' }] : []);
   const all = lines.flatMap((line) => line.points);
@@ -142,6 +188,18 @@ export function KeyPointChart({
   const text = { fontFamily: theme.fontMono, fontSize: 11 } as const;
 
   const drawn = lines.map((line) => line.points.map((p) => [X(p.x), Y(p.y)] as const));
+  // Key points appear in number order, whatever order they come in.
+  const order = new Map([...markers].sort((a, b) => a.n - b.n).map((m, i) => [m.n, i]));
+  const lineDraw = (dashed: boolean): React.SVGProps<SVGPolylineElement> => {
+    if (draw === 'done') return {};
+    if (dashed) return { className: draw === 'waiting' ? 'chart-draw-wait' : 'chart-draw-fade' };
+    return { pathLength: 1, className: draw === 'waiting' ? 'chart-draw-wait-line' : 'chart-draw-line' };
+  };
+  const pointDraw = (n: number): React.SVGProps<SVGGElement> => {
+    if (draw === 'done') return {};
+    if (draw === 'waiting') return { className: 'chart-draw-wait' };
+    return { className: 'chart-draw-point', style: { '--key-point-order': order.get(n) ?? 0 } as React.CSSProperties };
+  };
   const dots: Box[] = markers
     .filter((m) => m.x !== null)
     .map((m) => {
@@ -213,6 +271,7 @@ export function KeyPointChart({
             <polyline
               key={line.id}
               data-series={line.id}
+              {...lineDraw(stroke.dash !== undefined)}
               fill="none"
               stroke={line.style === 'muted' ? theme.muted : theme.ink}
               strokeWidth={stroke.width}
@@ -223,7 +282,7 @@ export function KeyPointChart({
           );
         })}
         {tags.map((t) => (
-          <g key={t.n} data-marker={t.n}>
+          <g key={t.n} data-marker={t.n} {...pointDraw(t.n)}>
             {t.x !== null && <circle cx={t.cx} cy={t.cy} r={DOT_R} fill={theme.highlight} stroke={theme.ink} strokeWidth={2} />}
             <rect
               x={t.cx - TAG_W / 2}
