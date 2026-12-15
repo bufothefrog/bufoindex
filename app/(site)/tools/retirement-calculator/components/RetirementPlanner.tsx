@@ -177,7 +177,7 @@ export default function RetirementPlanner() {
                 showMath={showMath}
               />
               <FlowWire />
-              <SaveMoreStep inputs={view.inputs} showMath={showMath} />
+              <SaveMoreStep inputs={view.inputs} showMath={showMath} dollarMode={mode} />
               <FlowWire />
               <FlowStep
                 number={8}

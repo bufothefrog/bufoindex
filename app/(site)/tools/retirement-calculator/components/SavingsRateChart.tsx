@@ -12,9 +12,10 @@ export interface SavingsRateChartProps {
 
 /**
  * The savings rate each retirement age from 45 (or ten years out) to 70
- * requires (lib/calculations/savingsRate), the current savings rate as a
- * dashed level line and the planned age on the curve, both numbered and
- * named under the chart.
+ * requires to reach that age's need as step 4 figures it
+ * (lib/calculations/savingsRate), the current savings rate as a dashed level
+ * line and the planned age on the curve, both numbered and named under the
+ * chart.
  */
 export default function SavingsRateChart({ inputs }: SavingsRateChartProps) {
   const markers = useMemo(() => savingsRateMarkers(inputs), [inputs]);
@@ -30,10 +31,10 @@ export default function SavingsRateChart({ inputs }: SavingsRateChartProps) {
         markers={keys.map((k, i) => ({ n: i + 1, x: k.age, y: k.rate }))}
         levelAt={markers.currentSavingsRate}
         yTick={percentTick}
-        label={`Savings rate each retirement age needs, by age, in today's dollars. ${markers.sentence}`}
+        label={`Share of today's pay to save, by retirement age, to reach each age's need. ${markers.sentence}`}
       />
       <KeyPointList items={items} />
-      <figcaption className="pt-2 text-chip text-muted-foreground">Share of pay to save from today, by retirement age, in today&apos;s dollars.</figcaption>
+      <figcaption className="pt-2 text-chip text-muted-foreground">Share of today&apos;s pay to save each month from now, held flat, for the balance to reach the need at each retirement age.</figcaption>
     </figure>
   );
 }

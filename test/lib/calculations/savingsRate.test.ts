@@ -1,13 +1,15 @@
 /**
- * requiredSavingsCurve: the retirement "Savings Rate Impact" chart's PMT
- * logic, moved out of SavingsRateChart.tsx in rebuild slice c2.
+ * requiredSavingsCurve: the level monthly saving that brings the balance at
+ * each retirement age to the Need step 4 shows for that age, in nominal
+ * dollars: Need = target x (1 + inflation)^years / 4%, the balance grown as
+ * the engine grows it (the custom return, or the glide path by age).
  *
- * The fixtures below were first captured from the old component (r / 12 a
- * month). PR 5 moved the curve to the one monthly-rate convention,
- * i = (1 + r)^(1/12) - 1, and the three tables were re-pinned from an
- * independent re-implementation of that formula (not from the module under
- * test); the zero-return table did not move. The remaining cases are
- * hand-computed.
+ * The three tables pin a custom return at zero inflation, where the rule
+ * before the fix (today's-dollar target, accumulationReturn always) and the
+ * rule now agree, so they did not move. The cases with inflation or a
+ * target-date plan are hand-computed, or pinned from an independent
+ * re-implementation of the rule (not from the module under test) where the
+ * glide path makes hand arithmetic long.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -74,11 +76,14 @@ const DEFAULTS: RetirementInputs = {
   estimatedAnnualHealthcareCost: null,
 };
 
-describe('requiredSavingsCurve: re-pinned tables at the effective monthly rate', () => {
+/** The old defaults on a custom return with no inflation: the case the tables pin. */
+const FLAT = { ...DEFAULTS, riskProfile: 'custom', inflationRate: 0 } as const;
+
+describe('requiredSavingsCurve: re-pinned tables at the effective monthly rate (custom return, no inflation)', () => {
   // Before PR 5 (r / 12): age 45 39.796048695539085% / 3,316.34; age 60
   // 9.68914442360643% / 807.43; age 70 3.823944171098586% / 318.66.
   it('the old defaults: ages 45 to 70 at an 8% return', () => {
-    expectRowsClose(rows(DEFAULTS), [
+    expectRowsClose(rows(FLAT), [
       [45, 41.196350593962656, 3433.029216163555],
       [46, 37.31690315934331, 3109.741929945276],
       [47, 33.85954931208871, 2821.6291093407262],
@@ -110,7 +115,7 @@ describe('requiredSavingsCurve: re-pinned tables at the effective monthly rate',
 
   it('a zero return from 40: straight-line contributions, capped at 100% until age 57', () => {
     const inputs = {
-      ...DEFAULTS,
+      ...FLAT,
       startingAge: 40,
       startingBalance: 50000,
       targetIncome: 60000,
@@ -144,7 +149,7 @@ describe('requiredSavingsCurve: re-pinned tables at the effective monthly rate',
 
   it('a large balance from 50: capped at 60, then the balance alone gets there', () => {
     const inputs = {
-      ...DEFAULTS,
+      ...FLAT,
       startingAge: 50,
       startingBalance: 900000,
       targetIncome: 60000,
@@ -175,6 +180,8 @@ describe('requiredSavingsCurve: hand-computed cases', () => {
     startingBalance: 0,
     accumulationReturn: 0,
     currentIncome: 200000,
+    inflationRate: 0,
+    riskProfile: 'custom',
   };
 
   it('divides the gap evenly over the months at a zero return', () => {
@@ -251,6 +258,8 @@ describe('requiredSavingsCurve: the effective monthly rate and the start-of-year
     startingBalance: 0,
     accumulationReturn: 0.08,
     currentIncome: 100000,
+    inflationRate: 0,
+    riskProfile: 'custom',
   };
   const age45 = (inputs: SavingsRateInputs) => requiredSavingsCurve(inputs).find((p) => p.retirementAge === 45)!;
 
@@ -277,42 +286,141 @@ describe('requiredSavingsCurve: the effective monthly rate and the start-of-year
     expect(curve.every((p) => p.requiredMonthlySavings === 0 && p.requiredSavingsRate === 0)).toBe(true);
   });
 
-  it('the default profile: 45 1,596.62 / 18.423%; 55 549.10 / 6.336%; 65 149.60 / 1.726%', () => {
-    // Before PR 5: 45 1,542.35 / 17.796%; 50 897.75; 55 518.96 / 5.988%;
-    // 60 285.70; 65 138.04 / 1.593%; 70 43.03.
+  it('a share above 1 is clamped on a target-date plan too', () => {
+    const tdf = { ...e7, riskProfile: 'tdf' } as const;
+    expect(age45({ ...tdf, yearStartShare: 3 }).requiredMonthlySavings).toBeCloseTo(
+      age45({ ...tdf, yearStartShare: 1 }).requiredMonthlySavings,
+      10
+    );
+  });
+});
+
+describe('requiredSavingsCurve: the target inflated to each retirement age', () => {
+  const base: SavingsRateInputs = {
+    startingAge: 60,
+    targetIncome: 40000,
+    startingBalance: 0,
+    accumulationReturn: 0,
+    currentIncome: 200000,
+    inflationRate: 0.03,
+    riskProfile: 'custom',
+  };
+
+  it('a zero return: the inflated need spread evenly over the months', () => {
+    // At 70, 10 years: 40,000 x 1.03^10 = 40,000 x 1.3439164 = 53,756.66 a
+    // year; / 4% = 1,343,916.38 need. 120 months: 1,343,916.38 / 120 =
+    // 11,199.30 a month, 134,391.64 a year, 67.196% of 200,000.
+    const [point] = requiredSavingsCurve(base);
+    expect(point.retirementAge).toBe(70);
+    expect(point.years).toBe(10);
+    expect(point.inflatedTargetIncome).toBeCloseTo(53756.66, 2);
+    expect(point.requiredBalance).toBeCloseTo(1343916.38, 2);
+    expect(point.startingBalanceGrowth).toBe(0);
+    expect(point.growthPerMonthlyDollar).toBeCloseTo(120, 10);
+    expect(point.requiredMonthlySavings).toBeCloseTo(11199.3, 2);
+    expect(point.requiredSavingsRate).toBeCloseTo(67.196, 3);
+    expect(point.firstReturn).toBe(0);
+    expect(point.lastReturn).toBe(0);
+  });
+
+  it('E7 with 3% inflation: 1,000,000 x 1.03^20 / 568.9991 = 3,174.19 a month (38.09%)', () => {
+    // 1.03^20 = 1.8061112, so the need at 45 is 1,806,111.23. The growth of
+    // 1 a month over 240 months at i = 1.08^(1/12) - 1 is 568.9991 (the E7
+    // case above): 1,806,111.23 / 568.9991 = 3,174.19 a month, 38,090.28 a
+    // year, 38.090% of 100,000. Without the inflation it was 1,757.47.
+    const point = requiredSavingsCurve({ ...base, startingAge: 25, accumulationReturn: 0.08, currentIncome: 100000 }).find(
+      (p) => p.retirementAge === 45
+    )!;
+    expect(point.requiredBalance).toBeCloseTo(1806111.23, 2);
+    expect(point.growthPerMonthlyDollar).toBeCloseTo(568.9991, 4);
+    expect(point.requiredMonthlySavings).toBeCloseTo(3174.19, 2);
+    expect(point.requiredSavingsRate).toBeCloseTo(38.090, 3);
+  });
+});
+
+describe('requiredSavingsCurve: a target-date plan follows the glide path', () => {
+  // From 60 the glide path holds 50% stocks at 60 and 2 points fewer a year
+  // to 40% at 65, then half a point fewer a year: at 10% stocks and 4% bonds
+  // the yearly returns for ages 60 to 69 are 7.00, 6.88, 6.76, 6.64, 6.52,
+  // 6.40, 6.37, 6.34, 6.31, 6.28%.
+  const base: SavingsRateInputs = {
+    startingAge: 60,
+    targetIncome: 40000,
+    startingBalance: 100000,
+    accumulationReturn: 0.5, // ignored on a target-date plan
+    currentIncome: 100000,
+    inflationRate: 0,
+    riskProfile: 'tdf',
+  };
+
+  it('all saving at each year start: the products of the yearly returns', () => {
+    // Today's balance: 100,000 x 1.07 x 1.0688 x ... x 1.0628 = 100,000 x
+    // 1.8859197 = 188,591.97. Each year-start deposit of 12 grows by the
+    // returns of the years left: 12 x (1.8859197 + 1.7625417 + 1.6490847 +
+    // 1.5446653 + 1.4484859 + 1.3598253 + 1.2780313 + 1.2014960 + 1.1298627
+    // + 1.0628) = 12 x 14.3227125 = 171.87255 per 1 a month. Need 40,000 /
+    // 4% = 1,000,000: (1,000,000 - 188,591.97) / 171.87255 = 4,720.99 a
+    // month, 56,651.84 a year, 56.652% of 100,000.
+    const [point] = requiredSavingsCurve({ ...base, yearStartShare: 1 });
+    expect(point.retirementAge).toBe(70);
+    expect(point.startingBalanceGrowth).toBeCloseTo(188591.97, 2);
+    expect(point.growthPerMonthlyDollar).toBeCloseTo(171.87255, 5);
+    expect(point.requiredMonthlySavings).toBeCloseTo(4720.99, 2);
+    expect(point.requiredSavingsRate).toBeCloseTo(56.652, 3);
+    expect(point.firstReturn).toBeCloseTo(0.07, 12);
+    expect(point.lastReturn).toBeCloseTo(0.0628, 12);
+  });
+
+  it('all monthly: the same balance growth, 166.05783 per 1 a month (independent re-implementation)', () => {
+    // Each year compounds monthly at (1 + r)^(1/12) - 1 for that year's age,
+    // a deposit at each month end. (1,000,000 - 188,591.97) / 166.05783 =
+    // 4,886.30 a month, 58.636%.
+    const [point] = requiredSavingsCurve(base);
+    expect(point.startingBalanceGrowth).toBeCloseTo(188591.97, 2);
+    expect(point.growthPerMonthlyDollar).toBeCloseTo(166.05783, 5);
+    expect(point.requiredMonthlySavings).toBeCloseTo(4886.3, 2);
+    expect(point.requiredSavingsRate).toBeCloseTo(58.636, 3);
+  });
+});
+
+describe('requiredSavingsCurve: real profiles (target-date fund, 3% inflation)', () => {
+  // Pinned from an independent re-implementation of the rule.
+  it('the default profile: 45 2,626.80 / 30.309%; 55 1,347.36 / 15.546%; 65 808.26 / 9.326%', () => {
+    // Before the fix (today's-dollar target, 8% always): 45 1,596.62 / 18.423%;
+    // 55 549.10 / 6.336%; 65 149.60 / 1.726%.
     const inputs = engineInputsFor(RETIREMENT_CALCULATOR, getDefaultFinancialProfile());
+    expect(inputs.riskProfile).toBe('tdf');
     expect(yearStartShareOf(inputs.monthlySavings, inputs.yearStartSavings)).toBe(0);
     const curve = requiredSavingsCurve(inputs);
     const at = (age: number) => curve.find((p) => p.retirementAge === age)!;
-    expect(at(45).requiredMonthlySavings).toBeCloseTo(1596.62, 2);
-    expect(at(50).requiredMonthlySavings).toBeCloseTo(939.27, 2);
-    expect(at(55).requiredMonthlySavings).toBeCloseTo(549.1, 2);
-    expect(at(60).requiredMonthlySavings).toBeCloseTo(305.88, 2);
-    expect(at(65).requiredMonthlySavings).toBeCloseTo(149.6, 2);
-    expect(at(70).requiredMonthlySavings).toBeCloseTo(47.23, 2);
-    expect(at(45).requiredSavingsRate).toBeCloseTo(18.423, 3);
-    expect(at(55).requiredSavingsRate).toBeCloseTo(6.336, 3);
-    expect(at(65).requiredSavingsRate).toBeCloseTo(1.726, 3);
+    expect(at(45).requiredMonthlySavings).toBeCloseTo(2626.8, 2);
+    expect(at(50).requiredMonthlySavings).toBeCloseTo(1840.63, 2);
+    expect(at(55).requiredMonthlySavings).toBeCloseTo(1347.36, 2);
+    expect(at(60).requiredMonthlySavings).toBeCloseTo(1025.74, 2);
+    expect(at(65).requiredMonthlySavings).toBeCloseTo(808.26, 2);
+    expect(at(70).requiredMonthlySavings).toBeCloseTo(651.13, 2);
+    expect(at(45).requiredSavingsRate).toBeCloseTo(30.309, 3);
+    expect(at(55).requiredSavingsRate).toBeCloseTo(15.546, 3);
+    expect(at(65).requiredSavingsRate).toBeCloseTo(9.326, 3);
+    // 41,000 x 1.03^40 / 4% = 3,343,588.74, the Need step 4 shows at 65.
+    expect(at(65).requiredBalance).toBeCloseTo(3343588.74, 2);
   });
 
-  it('the owner with the Roth IRA once a year: share 7,500 / 38,340 = 0.19562; 45 927.07, 50 327.80, 55 to 70 zero', () => {
+  it('the owner with the Roth IRA once a year: share 7,500 / 38,340 = 0.19562; 45 1,882.56, 65 194.54', () => {
     const inputs = engineInputsFor(RETIREMENT_CALCULATOR, normalizeProfile(ownerYearStartRaw()));
     const share = yearStartShareOf(inputs.monthlySavings, inputs.yearStartSavings);
     expect(share).toBeCloseTo(0.19562, 5);
     const withShare = requiredSavingsCurve({ ...inputs, yearStartShare: share });
     const allMonthly = requiredSavingsCurve(inputs);
     const at = (curve: typeof withShare, age: number) => curve.find((p) => p.retirementAge === age)!;
-    // Before PR 5 (r / 12, all monthly): 902.98 (6.95%) and 315.90 (2.43%).
-    expect(at(withShare, 45).requiredMonthlySavings).toBeCloseTo(927.07, 2);
-    expect(at(withShare, 45).requiredSavingsRate).toBeCloseTo(7.13, 2);
-    expect(at(withShare, 50).requiredMonthlySavings).toBeCloseTo(327.8, 2);
-    expect(at(withShare, 50).requiredSavingsRate).toBeCloseTo(2.52, 2);
-    // The convention alone (share 0).
-    expect(at(allMonthly, 45).requiredMonthlySavings).toBeCloseTo(934.75, 2);
-    expect(at(allMonthly, 50).requiredMonthlySavings).toBeCloseTo(330.51, 2);
-    for (const age of [55, 60, 65, 70]) {
-      expect(at(withShare, age).requiredMonthlySavings).toBe(0);
-      expect(at(allMonthly, age).requiredMonthlySavings).toBe(0);
-    }
+    // Before the fix: 45 927.07 (7.13%), 50 327.80, 55 to 70 zero.
+    expect(at(withShare, 45).requiredMonthlySavings).toBeCloseTo(1882.56, 2);
+    expect(at(withShare, 45).requiredSavingsRate).toBeCloseTo(14.48, 2);
+    expect(at(withShare, 50).requiredMonthlySavings).toBeCloseTo(1154.51, 2);
+    expect(at(withShare, 65).requiredMonthlySavings).toBeCloseTo(194.54, 2);
+    expect(at(withShare, 70).requiredMonthlySavings).toBeCloseTo(48.04, 2);
+    // The same plan all monthly.
+    expect(at(allMonthly, 45).requiredMonthlySavings).toBeCloseTo(1900.63, 2);
+    expect(at(allMonthly, 65).requiredMonthlySavings).toBeCloseTo(196.36, 2);
   });
 });
