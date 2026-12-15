@@ -1,31 +1,18 @@
 /**
  * The calculator registry: the one place
- * calculator names, paths, descriptions and disclaimers live. The calculator
- * shell, the page metadata, the sitemap, the home page and
- * the 404 page read from it.
+ * calculator names, paths, descriptions and disclaimers live. The page
+ * metadata, the sitemap, the site header, the home page and the 404 page read
+ * from it.
  */
 
 import type { Metadata } from 'next';
 import { composeDisclaimer, DISCLAIMER } from '@/lib/constants/disclaimers';
 import type { CalculatorId, CalculatorMeta } from './types';
 
-/** The calculator's summary card copy. */
-export interface CalculatorCard {
-  title: string;
-  summary: string;
-  /** The call to action at the foot of the card. */
-  action: string;
-}
-
-/** A registry entry: the pinned CalculatorMeta plus its card copy. */
-export interface CalculatorEntry extends CalculatorMeta {
-  card: CalculatorCard;
-}
-
 /** Every calculator, in site order (the order of Home, the header menu and the sitemap). */
 export const CALCULATOR_IDS: readonly CalculatorId[] = ['paycheck', 'portfolio', 'leverage', 'retirement'];
 
-export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
+export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorMeta>> = {
   paycheck: {
     id: 'paycheck',
     title: 'Paycheck Allocator Calculator',
@@ -38,12 +25,6 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
     disclaimer: [DISCLAIMER.base, DISCLAIMER.taxEstimates, DISCLAIMER.advice],
     liveResultsLabel: 'Paycheck allocation results',
     dollarDisplay: 'fixed',
-    card: {
-      title: 'Paycheck Allocator',
-      summary:
-        'Bracket-aware monthly allocation across fixed costs, tax-advantaged accounts, and flexible spending, ordered by after-tax return.',
-      action: 'Allocate a Paycheck',
-    },
   },
   portfolio: {
     id: 'portfolio',
@@ -57,12 +38,6 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
     disclaimer: [DISCLAIMER.base, DISCLAIMER.prices, DISCLAIMER.advice],
     liveResultsLabel: 'Rebalancing results',
     dollarDisplay: 'none',
-    card: {
-      title: 'Portfolio Rebalancing',
-      summary:
-        'Multi-account rebalancing that directs new deposits toward underweight asset classes, with taxable selling off by default and account-placement advice.',
-      action: 'Rebalance with Cash Flow',
-    },
   },
   leverage: {
     id: 'leverage',
@@ -76,12 +51,6 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
     disclaimer: [DISCLAIMER.base, DISCLAIMER.simulated, DISCLAIMER.leveragedEtfs, DISCLAIMER.advice],
     liveResultsLabel: 'Leverage comparison results',
     dollarDisplay: 'fixed',
-    card: {
-      title: 'Leverage Comparison',
-      summary:
-        'Cash-flow dollar-cost averaging into a 2x fund versus a plain index fund, with start-of-year contributions side by side and the drawdowns shown.',
-      action: 'Compare Strategies',
-    },
   },
   retirement: {
     id: 'retirement',
@@ -95,28 +64,18 @@ export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {
     disclaimer: [DISCLAIMER.base, DISCLAIMER.simulated, DISCLAIMER.advice],
     liveResultsLabel: 'Retirement projection results',
     dollarDisplay: 'inflation-input',
-    card: {
-      title: 'Retirement Calculator',
-      summary:
-        'Monte Carlo retirement modeling with Social Security, healthcare costs, and side-by-side scenario comparison.',
-      action: 'Plan Retirement',
-    },
   },
 };
 
 /** The site-wide note at the foot of the home page. */
 export const SITE_DISCLAIMER = composeDisclaimer(DISCLAIMER.siteBase, DISCLAIMER.siteAssumptions, DISCLAIMER.advice);
 
-export function calculatorMeta(id: CalculatorId): CalculatorEntry {
-  return CALCULATORS[id];
-}
-
 /** The calculator's footer disclaimer, composed from its fragments. */
 export function calculatorDisclaimer(id: CalculatorId): string {
   return composeDisclaimer(...CALCULATORS[id].disclaimer);
 }
 
-/** The `metadata` export of the calculator's page, app/(site|legacy)/tools/<route>/page.tsx (the folder its `path` names). */
+/** The `metadata` export of the calculator's page, app/(site)/tools/<route>/page.tsx (the folder its `path` names). */
 export function calculatorMetadata(id: CalculatorId): Metadata {
   const { shortTitle, metaDescription } = CALCULATORS[id];
   return { title: shortTitle, description: metaDescription };

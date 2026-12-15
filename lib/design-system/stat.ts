@@ -1,8 +1,4 @@
-/**
- * A headline figure as data. Each calculator's headline(results, inputs)
- * returns these, rendered through StatGrid, so a figure is labelled and
- * formatted once.
- */
+/** A headline figure as data: labelled and formatted once. */
 
 import { formatValue, type FormatKind } from '@/lib/format';
 import type { Tone } from './tone';

@@ -16,7 +16,6 @@ import {
   SITE_DISCLAIMER,
   calculatorDisclaimer,
   calculatorHref,
-  calculatorMeta,
   calculatorMetadata,
 } from '@/lib/calculators/registry';
 import type { CalculatorId } from '@/lib/calculators/types';
@@ -97,9 +96,6 @@ const SHELLS: Record<CalculatorId, { path: string; title: string; description: s
 describe('calculator registry', () => {
   it('describes the leverage comparison as monthly against the start of each year, with no lump-sum wording', () => {
     const leverage = CALCULATORS.leverage;
-    expect(leverage.card.summary).toBe(
-      'Cash-flow dollar-cost averaging into a 2x fund versus a plain index fund, with start-of-year contributions side by side and the drawdowns shown.'
-    );
     expect(JSON.stringify(leverage)).not.toMatch(/lump/i);
   });
 
@@ -108,7 +104,6 @@ describe('calculator registry', () => {
     expect(Object.keys(CALCULATORS)).toEqual([...CALCULATOR_IDS]);
     for (const id of CALCULATOR_IDS) {
       expect(CALCULATORS[id].id).toBe(id);
-      expect(calculatorMeta(id)).toBe(CALCULATORS[id]);
     }
   });
 
@@ -122,7 +117,7 @@ describe('calculator registry', () => {
 
   it.each(CALCULATOR_IDS)('%s: path, heading and description equal the shell', (id) => {
     const { path, title, description } = SHELLS[id];
-    expect(calculatorMeta(id)).toMatchObject({ path, title, description });
+    expect(CALCULATORS[id]).toMatchObject({ path, title, description });
   });
 
   it.each(CALCULATOR_IDS)('%s: the composed disclaimer equals the shell footer', (id) => {
@@ -133,12 +128,6 @@ describe('calculator registry', () => {
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].shortTitle)).toEqual([
       'Paycheck Allocator',
       'Portfolio Rebalancer',
-      'Leverage Comparison',
-      'Retirement Calculator',
-    ]);
-    expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].card.title)).toEqual([
-      'Paycheck Allocator',
-      'Portfolio Rebalancing',
       'Leverage Comparison',
       'Retirement Calculator',
     ]);
