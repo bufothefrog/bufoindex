@@ -3,8 +3,7 @@
  *
  * One client-side record (persisted by lib/store/profileStore.ts under the
  * localStorage key 'bufo-profile') that holds every input of every
- * calculator. Nothing here leaves the browser. See docs/rebuild-plan.md
- * section 2.3 for the home of each calculator input.
+ * calculator. Nothing here leaves the browser.
  *
  * Layout:
  * - Facts about the person live in topic sections (person, income, ...).

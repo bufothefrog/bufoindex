@@ -2,7 +2,7 @@
  * Tests for the field-schema runtime: screen selection ('all' and
  * 'remaining'), visibility, validation (field checks, list rows, relations),
  * summaries and the paths a screen answers. The form below is synthetic but
- * shaped like the paycheck and retirement forms in docs/rebuild-plan.md.
+ * shaped like the paycheck and retirement forms.
  */
 
 import { describe, expect, it } from 'vitest';

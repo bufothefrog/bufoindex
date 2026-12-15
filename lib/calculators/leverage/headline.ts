@@ -1,6 +1,5 @@
 /**
- * The leverage comparison's headline figures (docs/rebuild-plan.md section
- * 2.11): the two median ending balances and the share of paths where the
+ * The leverage comparison's headline figures: the two median ending balances and the share of paths where the
  * leveraged fund ends behind, labelled and formatted once for the results
  * header and the dashboard card.
  *

@@ -1,5 +1,5 @@
 /**
- * Leverage comparison form (docs/rebuild-plan.md sections 2.12 and 2.14):
+ * Leverage comparison form:
  * every field the comparison uses.
  *
  * - comparison (calculator only): the contribution, the horizon and the

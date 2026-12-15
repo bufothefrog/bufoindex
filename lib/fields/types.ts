@@ -2,7 +2,7 @@
  * Field schema types. A FieldSpec describes one profile field (keyed by its
  * profile path); a FormSpec groups fields into topic screens. The same spec
  * drives the wizard, the calculator sections, validation, the collapsed
- * summaries and profile completeness. See docs/rebuild-plan.md section 2.4.
+ * summaries and profile completeness.
  *
  * The runtime that interprets these types lives in paths.ts, runtime.ts and
  * binding.ts; edge semantics are documented there.

@@ -1,6 +1,5 @@
 /**
- * Field specs only the retirement calculator asks (docs/rebuild-plan.md
- * section 2.14): the retirement target, Social Security and healthcare, and
+ * Field specs only the retirement calculator asks: the retirement target, Social Security and healthcare, and
  * the model assumptions. The facts other forms also ask come from
  * lib/fields/shared.ts. Pure.
  *

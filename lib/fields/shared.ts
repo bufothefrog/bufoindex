@@ -1,6 +1,5 @@
 /**
- * Field specs shared by more than one form or flow (docs/rebuild-plan.md
- * section 2.4): one spec per profile fact, imported by every form that asks
+ * Field specs shared by more than one form or flow: one spec per profile fact, imported by every form that asks
  * it, plus the core screens every calculator intent starts from and the
  * profile-only screens. Specs that only one calculator asks live with that
  * calculator (lib/calculators/<id>/).

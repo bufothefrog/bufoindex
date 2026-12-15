@@ -725,11 +725,11 @@ describe('a profile finished at 3bb0132', () => {
   };
 
   it('loads the unanswered months as the typical 3, never 1', () => {
-    expect(migrateProfile(saved, 2).cash.targetMonths).toBe(3);
+    expect(migrateProfile(saved).cash.targetMonths).toBe(3);
   });
 
   it('has one topic left, the emergency fund screen that now asks the months', () => {
-    const profile = migrateProfile(saved, 2);
+    const profile = migrateProfile(saved);
     expect(remainingIntakeScreens('profile', profile).map((screen) => screen.id)).toEqual(['emergency-fund']);
     expect(isProfileFinished(profile)).toBe(false);
     const completeness = profileCompleteness(profile);

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RebalancerPage from '@/app/(site)/tools/portfolio-rebalancing-calculator/page';
 import { NO_REBALANCED_ACCOUNT_MESSAGE } from '@/lib/calculators/portfolio/definition';
 import type { Write } from '@/lib/fields/types';
-import { migrateProfile } from '@/lib/profile/migrate';
+import { loadLegacyProfile } from '@/test/factories/migrateV2';
 import { MIGRATION_EXAMPLES } from '@/test/factories/profile-90ef4ed-v2';
 import { usePortfolioRebalancingStore } from '@/lib/store/portfolioRebalancingStore';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
@@ -261,7 +261,7 @@ describe('accounts that hold a typed balance', () => {
   });
 
   it('leads from typed IRA balances (example 4a) to a plan through "+ Add holding"', async () => {
-    useProfileStore.setState({ profile: migrateProfile(MIGRATION_EXAMPLES['4a'](), 2) });
+    useProfileStore.setState({ profile: loadLegacyProfile(MIGRATION_EXAMPLES['4a']()) });
     const user = await openEditor();
     expect(screen.getByRole('status')).toHaveTextContent(NO_REBALANCED_ACCOUNT_MESSAGE);
 
