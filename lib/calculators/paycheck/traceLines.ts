@@ -409,14 +409,29 @@ export interface ResultLine {
   stepId: PaycheckStepId;
   /** "401(k)", "HSA", "Roth IRA", "Card". */
   title: string;
-  /** "4% -> 6%" for a percent-of-pay account, "$92 -> $288" for a dollar account, or null. */
+  /** "4% -> 6%" for a percent-of-pay account, shown beside the title; null otherwise. */
   change: string | null;
   /** The amount per paycheck: "$80". */
   amount: string;
-  /** "adds $40 match", "avoids up to $1,200 interest a year", "reaches $9,000", or null. */
-  consequence: string | null;
+  /**
+   * The small line under the title: a dollar change that does not start from $0
+   * ("$92 -> $288"), then the consequence ("adds $40 match", "avoids up to
+   * $1,200 interest a year", "reaches $9,000"), joined with ", "; or null.
+   */
+  detail: string | null;
   /** The peek: what bound the amount, then its tax effect. */
   lines: TraceLine[];
+}
+
+/** A dollar account's change, or null when it starts from $0 (the amount beside it already says it). */
+export function dollarChange(before: number, after: number): string | null {
+  return before > 0 ? `${dollars(before)} -> ${dollars(after)}` : null;
+}
+
+/** The small line: the dollar change, then the consequence. */
+export function detailOf(change: string | null, consequence: string | null): string | null {
+  const parts = [change, consequence].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 function taxLine(amount: number, preTaxShare: number, taxRate: number, taxSaving: number): TraceLine {
@@ -438,7 +453,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: '401(k)',
         change: `${rate(f.currentRate)} -> ${rate(f.rateAfter)}`,
-        consequence: `adds ${dollars(f.matchAdded)} match`,
+        detail: `adds ${dollars(f.matchAdded)} match`,
         lines: [
           bound(f.shortPerPaycheck, { expression: 'short of the full match', result: money(f.shortPerPaycheck), equals: false }),
           { expression: `${mathRate(f.matchRate)} x ${money(amount)}`, result: money(f.matchAdded), after: 'match' },
@@ -450,7 +465,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: f.name,
         change: null,
-        consequence: `avoids up to ${dollars(f.annualInterestSaved)} interest a year`,
+        detail: `avoids up to ${dollars(f.annualInterestSaved)} interest a year`,
         lines: [
           bound(f.room, { expression: `${money(f.balance)} - ${money(f.minimumPerPaycheck)} minimum`, result: money(f.room), after: 'the rest of the balance' }),
           {
@@ -465,7 +480,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: 'Emergency fund',
         change: null,
-        consequence: step.binding === 'room' ? `reaches ${dollars(f.target)}` : null,
+        detail: step.binding === 'room' ? `reaches ${dollars(f.target)}` : null,
         lines: [
           bound(f.needed, { expression: `${money(f.target)} - ${money(f.held)}`, result: money(f.needed), after: 'to the target' }),
           `held at ${mathRate(f.apy)} APY`,
@@ -475,8 +490,8 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
       return {
         ...base,
         title: 'HSA',
-        change: `${dollars(f.beforePerPaycheck)} -> ${dollars(f.afterPerPaycheck)}`,
-        consequence: null,
+        change: null,
+        detail: detailOf(dollarChange(f.beforePerPaycheck, f.afterPerPaycheck), null),
         lines: [
           bound(f.roomPerPaycheck, { expression: `${money(f.room)} / ${per(trace)}`, result: money(f.roomPerPaycheck), after: 'to the limit' }),
           taxLine(amount, 1, f.taxRate, f.taxSaving),
@@ -486,8 +501,8 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
       return {
         ...base,
         title: 'Roth IRA',
-        change: `${dollars(f.beforePerPaycheck)} -> ${dollars(f.afterPerPaycheck)}`,
-        consequence: null,
+        change: null,
+        detail: detailOf(dollarChange(f.beforePerPaycheck, f.afterPerPaycheck), null),
         lines: [
           bound(f.roomPerPaycheck, { expression: `${money(f.room)} / ${per(trace)}`, result: money(f.roomPerPaycheck), after: 'to the limit' }),
           'after-tax: no tax saved now',
@@ -498,7 +513,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: f.recommendation === 'roth' ? 'Roth 401(k)' : f.recommendation === 'traditional' ? 'Traditional 401(k)' : '401(k)',
         change: f.rateBefore !== null && f.rateAfter !== null ? `${rate(f.rateBefore)} -> ${rate(f.rateAfter)}` : null,
-        consequence: null,
+        detail: null,
         lines: [
           bound(f.roomPerPaycheck, { expression: `${money(f.room)} / ${per(trace)}`, result: money(f.roomPerPaycheck), after: 'to the limit' }),
           taxLine(amount, f.preTaxShare, f.incomeTaxRate, f.taxSaving),
@@ -509,7 +524,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: 'After-tax 401(k)',
         change: null,
-        consequence: null,
+        detail: null,
         lines: [
           bound(f.roomPerPaycheck, { expression: `${money(f.room)} / ${per(trace)}`, result: money(f.roomPerPaycheck), after: 'to the limit' }),
           'converted to Roth: no tax saved now',
@@ -520,7 +535,7 @@ function resultLine(result: AllocationResult, step: PaycheckTraceStep, amount: n
         ...base,
         title: 'Taxable',
         change: null,
-        consequence: null,
+        detail: null,
         lines: [{ expression: 'cash left', result: money(amount), equals: false }],
       };
   }
@@ -558,7 +573,7 @@ export function planText(lines: readonly ResultLine[], trace: PaycheckTrace): st
   if (lines.length === 0) return 'Nothing to place this paycheck.';
   const rows = lines.map((line) => {
     const head = line.change ? `${line.title} ${line.change}` : line.title;
-    return `${head}: ${line.amount}${line.consequence ? ` (${line.consequence})` : ''}`;
+    return `${head}: ${line.amount}${line.detail ? ` (${line.detail})` : ''}`;
   });
   return [`Each paycheck: ${dollars(trace.toPlace)} to place`, ...rows, leftText(trace)].join('\n');
 }

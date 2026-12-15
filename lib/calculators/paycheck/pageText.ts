@@ -36,3 +36,10 @@ export function taxChipLabel(get: Get): string {
 export function ageChipLabel(get: Get): string {
   return `Age ${String(get(AGE.path) ?? '')}`.trim();
 }
+
+/** The risk-tolerance chips on this page: the name only, without the spec label's ordering note. */
+export const RISK_TOLERANCE_CHIPS = {
+  conservative: 'Conservative',
+  moderate: 'Moderate',
+  optimizer: 'Optimizer',
+} as const;

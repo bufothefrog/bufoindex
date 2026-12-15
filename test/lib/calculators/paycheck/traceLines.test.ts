@@ -20,6 +20,8 @@ import {
   payLines,
   placedLabel,
   planMathLines,
+  dollarChange,
+  detailOf,
   planText,
   rate,
   resultLines,
@@ -122,10 +124,10 @@ describe('the artboard example', () => {
 
   it('step 5: four result lines, what is left, the wire and the copy text', () => {
     const lines = resultLines(result);
-    expect(lines.map((l) => [l.title, l.change, l.amount, l.consequence])).toEqual([
+    expect(lines.map((l) => [l.title, l.change, l.amount, l.detail])).toEqual([
       ['401(k)', '4% -> 6%', '$80', 'adds $40 match'],
-      ['HSA', '$0 -> $169', '$169', null],
-      ['Roth IRA', '$92 -> $288', '$196', null],
+      ['HSA', null, '$169', null],
+      ['Roth IRA', null, '$196', '$92 -> $288'],
       ['401(k)', '6% -> 20.5%', '$582', null],
     ]);
     expect(lines.map((l) => l.id)).toEqual(result.allocations.map((a) => a.id));
@@ -141,8 +143,8 @@ describe('the artboard example', () => {
       [
         'Each paycheck: $1,027 to place',
         '401(k) 4% -> 6%: $80 (adds $40 match)',
-        'HSA $0 -> $169: $169',
-        'Roth IRA $92 -> $288: $196',
+        'HSA: $169',
+        'Roth IRA: $196 ($92 -> $288)',
         '401(k) 6% -> 20.5%: $582',
         '$0 left',
       ].join('\n')
@@ -150,6 +152,15 @@ describe('the artboard example', () => {
     const math = texts(planMathLines(lines, trace));
     expect(math[0]).toBe('# 401(k)  4% -> 6%  $80');
     expect(math[math.length - 1]).toBe('# $0 left');
+  });
+
+  it('the small line: a dollar change unless it starts from $0, then the consequence, joined by ", "', () => {
+    expect(dollarChange(92, 288)).toBe('$92 -> $288');
+    expect(dollarChange(0, 169)).toBeNull();
+    expect(detailOf('$92 -> $288', 'adds $40 match')).toBe('$92 -> $288, adds $40 match');
+    expect(detailOf(null, 'adds $40 match')).toBe('adds $40 match');
+    expect(detailOf('$92 -> $288', null)).toBe('$92 -> $288');
+    expect(detailOf(null, null)).toBeNull();
   });
 
   it('step 6: today against this plan', () => {
@@ -207,7 +218,7 @@ describe('other situations', () => {
     ]);
     expect(texts(rows[2].lines)).toEqual(['not reached: no money left to place']);
     const [, card] = resultLines(result);
-    expect([card.title, card.change, card.amount, card.consequence]).toEqual([
+    expect([card.title, card.change, card.amount, card.detail]).toEqual([
       'Card',
       null,
       '$947',
@@ -234,13 +245,13 @@ describe('other situations', () => {
       'Low Emergency Fund APY $60 a year',
     ]);
     const line = resultLines(short).find((l) => l.stepId === 'emergency-full')!;
-    expect(line.consequence).toBeNull();
+    expect(line.detail).toBeNull();
     expect(texts(line.lines)).toEqual(['min($16,000, $946.92 cash) = $946.92', 'held at 1% APY']);
     expect(texts(tenYearLines(short.trace))).toContain('of which cash $24,620 at 1%');
 
     const close = run(exampleWith({ preferences: { currentEmergencyFund: 8500 } }));
     const closing = resultLines(close).find((l) => l.stepId === 'emergency-full')!;
-    expect(closing.consequence).toBe('reaches $9,000');
+    expect(closing.detail).toBe('reaches $9,000');
     expect(texts(closing.lines)[0]).toBe('$9,000 - $8,500 = $500 to the target');
   });
 
@@ -281,8 +292,8 @@ describe('other situations', () => {
     expect(texts(rows[3].lines)[0]).toBe('$8,750 family + $1,000 catch-up = $9,750 limit a year');
     expect(texts(rows[6].lines)).toEqual(['cash left $451.92']);
     expect(resultLines(result).map((l) => [l.title, l.change, l.amount])).toEqual([
-      ['HSA', '$46 -> $337', '$290'],
-      ['Roth IRA', '$46 -> $331', '$285'],
+      ['HSA', null, '$290'],
+      ['Roth IRA', null, '$285'],
       ['Taxable', null, '$452'],
     ]);
   });
@@ -300,7 +311,7 @@ describe('other situations', () => {
       '$38,140 / 26 = $1,466.92 a paycheck',
     ]);
     expect(resultLines(result).map((l) => [l.title, l.change, l.amount])).toEqual([
-      ['HSA', '$0 -> $208', '$208'],
+      ['HSA', null, '$208'],
       ['Traditional 401(k)', '10% -> 11.5%', '$175'],
       ['After-tax 401(k)', null, '$1,467'],
       ['Taxable', null, '$1,320'],
@@ -331,7 +342,7 @@ describe('other situations', () => {
     expect(texts(zero.lines)).toEqual(['no target: expenses or months are 0']);
 
     const roth = resultLines(run(PAYCHECK_CASES.rothMatchRoth401k))[0];
-    expect([roth.change, roth.consequence]).toEqual(['2% -> 6%', 'adds $80 match']);
+    expect([roth.change, roth.detail]).toEqual(['2% -> 6%', 'adds $80 match']);
     expect(texts(roth.lines)[2]).toBe('after-tax: no tax saved now');
     expect(texts(orderRows(run(PAYCHECK_CASES.rothMatchRoth401k)).find((r) => r.id === 'roth-ira')!.lines)).toEqual([
       'not reached: no money left to place',
@@ -344,7 +355,7 @@ describe('other situations', () => {
     const thin = run(exampleWith({ income: { netPaycheck: 1553.08 } }));
     const match = resultLines(thin)[0];
     // 4% + 30 / 4,000 = 4.75%; the match on 30 is 15.
-    expect([match.change, match.amount, match.consequence]).toEqual(['4% -> 4.8%', '$30', 'adds $15 match']);
+    expect([match.change, match.amount, match.detail]).toEqual(['4% -> 4.8%', '$30', 'adds $15 match']);
     expect(texts(match.lines)[0]).toBe('min($80, $30 cash) = $30');
 
     // 30 left after the match and the HSA.

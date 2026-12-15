@@ -9,7 +9,7 @@ import {
   OPTIMIZATION_GOAL,
   RISK_TOLERANCE,
 } from '@/lib/calculators/paycheck/fields';
-import { ageChipLabel, frequencyChipLabel, taxChipLabel } from '@/lib/calculators/paycheck/pageText';
+import { ageChipLabel, frequencyChipLabel, RISK_TOLERANCE_CHIPS, taxChipLabel } from '@/lib/calculators/paycheck/pageText';
 import { STATE_TAX_RATES_2026 } from '@/lib/constants/states-2026';
 import { AGE, FILING_STATUS, PAY_FREQUENCY, STATE } from '@/lib/fields/shared';
 import { resolveOptions } from '@/lib/fields/runtime';
@@ -141,7 +141,7 @@ export default function Settings({ get, write, dollarMode, onDollarMode }: Setti
             <>
               <div>
                 <PanelLabel>Risk tolerance</PanelLabel>
-                <ChoiceChips spec={RISK_TOLERANCE} get={get} write={write} />
+                <ChoiceChips spec={RISK_TOLERANCE} get={get} write={write} labels={RISK_TOLERANCE_CHIPS} />
               </div>
               <div>
                 <PanelLabel>Optimization goal</PanelLabel>

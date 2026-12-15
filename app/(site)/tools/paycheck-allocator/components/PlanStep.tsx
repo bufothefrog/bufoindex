@@ -33,7 +33,7 @@ export default function PlanStep({ lines, left, copyText, mathLines, showMath }:
                       <span className="min-w-0 break-words">{head}</span>
                       {!showMath && <InfoPeek label={`Show the math for ${head}`} lines={line.lines} side="right" />}
                     </div>
-                    {line.consequence && <div className="pt-[3px] font-mono text-math leading-normal font-medium">{line.consequence}</div>}
+                    {line.detail && <div className="pt-[3px] font-mono text-math leading-normal font-medium">{line.detail}</div>}
                   </div>
                   <span className="text-right font-mono">{line.amount}</span>
                 </li>
