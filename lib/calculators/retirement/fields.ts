@@ -150,7 +150,7 @@ export const SOCIAL_SECURITY_BENEFIT: FieldSpec = {
       : `Social Security ${formatCurrency(value as number)}/yr`,
 };
 
-/** Renderer id of the claiming-age control (components/calculators/renderers/retirement.tsx). */
+/** Renderer id of the claiming-age control; only the retirement page draws it (its step 3), from its own chips. */
 export const CLAIMING_AGE_RENDERER = 'socialSecurityClaiming';
 
 /**
