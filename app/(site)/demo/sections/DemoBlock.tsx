@@ -1,6 +1,5 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { BaseCard } from '@/components/ui/cards';
 import { cn } from '@/lib/utils';
 
 export interface DemoSectionProps {
@@ -29,22 +28,16 @@ export interface DemoBlockProps {
   className?: string;
 }
 
-/**
- * A card that groups the entries for one component family. Below sm its
- * sides are narrower, so a full calculator card nested inside it (a
- * FieldSection with Restore defaults) still fits a 360px screen.
- */
-export function DemoBlock({ title, icon, children, className }: DemoBlockProps) {
+/** A card that groups the entries for one component family; narrower sides below sm keep a 360px screen. */
+export function DemoBlock({ title, icon: Icon, children, className }: DemoBlockProps) {
   return (
-    <BaseCard
-      title={title}
-      icon={icon}
-      className={cn('min-w-0', className)}
-      headerClassName="px-2 sm:px-6"
-      contentClassName="space-y-8 px-2 pb-3 sm:px-6 sm:pb-6"
-    >
-      {children}
-    </BaseCard>
+    <section className={cn('min-w-0 rounded-lg border bg-card text-card-foreground shadow-xs', className)}>
+      <h3 className="flex items-center gap-2 p-6 px-2 pb-4 text-lg font-semibold leading-none tracking-tight text-sage-700 sm:px-6 dark:text-sage-200">
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-sage-500 dark:text-sage-400" aria-hidden="true" />}
+        <span>{title}</span>
+      </h3>
+      <div className="space-y-8 px-2 pb-3 sm:px-6 sm:pb-6">{children}</div>
+    </section>
   );
 }
 

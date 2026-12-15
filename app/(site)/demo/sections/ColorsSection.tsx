@@ -1,8 +1,7 @@
 import React from 'react';
-import { Palette, Pipette, SwatchBook } from 'lucide-react';
-import { TONES, TONE_BORDER, TONE_FILL, TONE_SURFACE, TONE_TEXT } from '@/lib/design-system/tone';
+import { Palette, SwatchBook } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
+import { Code, DemoBlock, DemoSection } from './DemoBlock';
 
 /** Written out in full so Tailwind's source scan generates every class. */
 const SAGE_SCALE = [
@@ -58,22 +57,6 @@ export function ColorsSection() {
             </div>
           ))}
         </div>
-      </DemoBlock>
-
-      <DemoBlock title="Tone scale" icon={Pipette}>
-        <DemoEntry
-          name="TONE_TEXT, TONE_SURFACE, TONE_BORDER, TONE_FILL"
-          description={<>The one tone scale for results, alerts, tiles and progress (<Code>lib/design-system/tone.ts</Code>), each class with its dark-mode pair.</>}
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {TONES.map((tone) => (
-              <div key={tone} className={cn('flex items-center gap-3 rounded-lg border p-3', TONE_BORDER[tone], TONE_SURFACE[tone])}>
-                <span className={cn('h-8 w-2 shrink-0 rounded-full', TONE_FILL[tone])} aria-hidden="true" />
-                <span className={cn('font-mono text-sm font-medium', TONE_TEXT[tone])}>{tone}</span>
-              </div>
-            ))}
-          </div>
-        </DemoEntry>
       </DemoBlock>
     </DemoSection>
   );
