@@ -148,10 +148,15 @@
   --color-card-foreground: hsl(var(--card-foreground));
 
   /* Marigold: ink is the strong 2px border and the hard shadow; highlight is
-     the yellow of the result step, the wire labels and the step badge. */
+     the fill of the result step, the wire labels and the step badge: the
+     marigold yellow, or the calculator's own color inside [data-calculator]. */
   --color-ink: hsl(var(--ink));
   --color-highlight: hsl(var(--highlight));
   --color-highlight-foreground: hsl(var(--highlight-foreground));
+  --color-calc-paycheck: hsl(var(--calc-paycheck));
+  --color-calc-portfolio: hsl(var(--calc-portfolio));
+  --color-calc-leverage: hsl(var(--calc-leverage));
+  --color-calc-retirement: hsl(var(--calc-retirement));
 
   /* shadow-hard: reserved for flow steps, the primary button and the home tiles. */
   --shadow-hard: 4px 4px 0 0 hsl(var(--ink));
@@ -203,6 +208,11 @@
     --ink: 0 0% 6.7%; /* strong borders and the hard shadow: always the foreground */
     --highlight: 50.1 100% 68%; /* marigold #FFE45C */
     --highlight-foreground: 0 0% 6.7%;
+    /* One color per calculator, each under the same ink text as the highlight. */
+    --calc-paycheck: 50.1 100% 68%; /* marigold #FFE45C, the highlight */
+    --calc-portfolio: 140.5 61.3% 75.7%; /* green #9BE7B5 */
+    --calc-leverage: 15.9 100% 77.1%; /* coral #FFA98A */
+    --calc-retirement: 255.9 100% 86.7%; /* lilac #CDBBFF */
     --radius: 10px;
     --warning: 17.5 88.3% 40.4%; /* #C2410C */
   }
@@ -233,10 +243,39 @@
     /* The highlight keeps its ink text in both themes. */
     --highlight: 50.1 100% 68%;
     --highlight-foreground: 0 0% 6.7%;
+    --calc-paycheck: 50.1 100% 68%;
+    --calc-portfolio: 140.5 61.3% 75.7%;
+    --calc-leverage: 15.9 100% 77.1%;
+    --calc-retirement: 255.9 100% 86.7%;
     --warning: 27 96% 61%; /* #FB923C */
   }
 }
  
+/*
+  One highlight per page: inside [data-calculator] the highlight is that
+  calculator's color, so every bg-highlight, fill-highlight and ring-highlight
+  there follows it. The second selector re-applies it under a nested .light or
+  .dark wrapper (the result step's), which declares the highlight again.
+*/
+@layer base {
+  [data-calculator='paycheck'],
+  [data-calculator='paycheck'] :is(.light, .dark) {
+    --highlight: var(--calc-paycheck);
+  }
+  [data-calculator='portfolio'],
+  [data-calculator='portfolio'] :is(.light, .dark) {
+    --highlight: var(--calc-portfolio);
+  }
+  [data-calculator='leverage'],
+  [data-calculator='leverage'] :is(.light, .dark) {
+    --highlight: var(--calc-leverage);
+  }
+  [data-calculator='retirement'],
+  [data-calculator='retirement'] :is(.light, .dark) {
+    --highlight: var(--calc-retirement);
+  }
+}
+
 /*
   Tailwind CSS v4 defaults `border-color` to `currentcolor`. Default every
   element and pseudo-element to the themed `--border` token instead, so an
