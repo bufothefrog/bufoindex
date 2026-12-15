@@ -7,6 +7,7 @@ import {
   AddLink,
   Bar,
   Chip,
+  ChipLink,
   CopyPill,
   Flow,
   FlowStep,
@@ -271,6 +272,12 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             <Chip aria-expanded={chipOpen} filled={chipOpen} onClick={() => setChipOpen(!chipOpen)}>
               Age 30
             </Chip>
+          </div>
+        </DemoEntry>
+        <DemoEntry name="ChipLink" description={<>A chip drawn as an in-page link; its <Code>href</Code> is an anchor.</>}>
+          <div className="flex flex-wrap gap-2">
+            <ChipLink href="#main-content">Core 4</ChipLink>
+            <ChipLink href="#main-content">Intermediate 4</ChipLink>
           </div>
         </DemoEntry>
         <DemoEntry name="Pill and CopyPill" description={<>The step header&apos;s small button; <Code>CopyPill</Code> copies its <Code>text</Code> and says Copied for two seconds.</>}>

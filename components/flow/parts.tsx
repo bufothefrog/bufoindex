@@ -29,6 +29,9 @@ export interface ChipProps {
   children: React.ReactNode;
 }
 
+const CHIP = 'rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-chip font-medium';
+const CHIP_OUTLINED = 'bg-transparent text-foreground hover:bg-muted';
+
 /** A rounded toggle button with a 1.5px ink edge. */
 export function Chip({ pressed, onClick, filled = false, children, ...aria }: ChipProps) {
   return (
@@ -37,14 +40,25 @@ export function Chip({ pressed, onClick, filled = false, children, ...aria }: Ch
       aria-pressed={pressed}
       onClick={onClick}
       {...aria}
-      className={cn(
-        'rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-chip font-medium',
-        filled ? 'bg-ink text-background' : 'bg-transparent text-foreground hover:bg-muted',
-        FOCUS
-      )}
+      className={cn(CHIP, filled ? 'bg-ink text-background' : CHIP_OUTLINED, FOCUS)}
     >
       {children}
     </button>
+  );
+}
+
+export interface ChipLinkProps {
+  /** An in-page anchor ("#core"). */
+  href: `#${string}`;
+  children: React.ReactNode;
+}
+
+/** A chip drawn as a link that jumps to a section of the same page. */
+export function ChipLink({ href, children }: ChipLinkProps) {
+  return (
+    <a href={href} className={cn('inline-block', CHIP, CHIP_OUTLINED, FOCUS)}>
+      {children}
+    </a>
   );
 }
 
