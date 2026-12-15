@@ -1,8 +1,7 @@
 /**
- * The calculator registry against what each page shows today: the metadata
- * each calculator page exports (app/(site)/tools), the layout heading and description, and the
- * footer disclaimer each shell passes to CalculatorLayout (copied here as
- * golden strings, since the shells keep them inline until phase 3).
+ * The calculator registry against the metadata each calculator page exports
+ * (app/(site)/tools), and against the heading, description and footer
+ * disclaimer the old calculator shells rendered (golden strings).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -58,7 +57,7 @@ const GOLDEN_METADATA: Record<CalculatorId, { title: string; description: string
   },
 };
 
-/** What each shell renders today (CalculatorLayout title, description and disclaimer). */
+/** What each old shell rendered: path, title, description and disclaimer. */
 const SHELLS: Record<CalculatorId, { path: string; title: string; description: string; disclaimer: string }> = {
   paycheck: {
     path: '/tools/paycheck-allocator',

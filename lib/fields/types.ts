@@ -34,7 +34,7 @@ export interface FieldSpec {
   label: string;
   /** Question heading when the field is alone on a screen. */
   question?: string;
-  /** hint renders as LookupHint ("where to find this"). */
+  /** hint says where to find the value. */
   help?: Text; hint?: Text;
   placeholder?: string; unit?: { prefix?: string; suffix?: string };
   options?: readonly FieldOption[] | ((get: Get) => readonly FieldOption[]);

@@ -31,22 +31,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Format number with commas for real-time input formatting
- */
-export function formatNumberWithCommas(value: string): string {
-  if (!value) return '';
-  
-  // Remove any existing commas and non-digits
-  const digitsOnly = value.replace(/[^\d]/g, '');
-  
-  // Return empty string if no digits
-  if (!digitsOnly) return '';
-  
-  // Add commas every 3 digits from right
-  return digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
-/**
  * Clamp a number between min and max
  */
 export function clamp(value: number, min: number, max: number): number {

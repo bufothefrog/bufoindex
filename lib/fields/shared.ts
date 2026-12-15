@@ -204,7 +204,6 @@ export const MONTHLY_INVESTING: FieldSpec = {
   label: 'Monthly investing',
   min: 0,
   nullable: {
-    // NullableField appends ": <amount>" to the Auto label, so the label does not carry it.
     autoLabel: 'From your answers',
     overrideDefault: (get) => monthlyInvestingAuto(get),
   },

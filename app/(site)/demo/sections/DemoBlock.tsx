@@ -42,7 +42,7 @@ export function DemoBlock({ title, icon: Icon, children, className }: DemoBlockP
 }
 
 export interface DemoEntryProps {
-  /** The component or prop being shown, e.g. "StatTile tones". */
+  /** The component or prop being shown, e.g. "KeyPointChart and KeyPointList". */
   name: string;
   /** Where it is used and what to know before reusing it. */
   description?: React.ReactNode;

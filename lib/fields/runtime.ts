@@ -361,8 +361,8 @@ export function summarizeScreen(form: FormSpec, screen: ScreenSpec, get: Get): s
  * The writes for setting `spec` to `value`: its own write, then the spec's
  * coupled writes (onChange). The Get handed to onChange already sees the new
  * value, so a coupled write derives from what the visitor just entered; the
- * third argument still sees the value before the change. The calculator's
- * FieldInput builds writes with this.
+ * third argument still sees the value before the change. FlowFields builds
+ * writes with this.
  */
 export function fieldWrites(spec: FieldSpec, value: unknown, get: Get): Write[] {
   const after: Get = (path) => (path === spec.path ? value : get(path));
