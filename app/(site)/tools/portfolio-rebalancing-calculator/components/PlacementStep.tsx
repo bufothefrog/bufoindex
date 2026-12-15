@@ -4,7 +4,7 @@ import React, { useId, useState } from 'react';
 import { FlowStep } from '@/components/flow';
 import type { PlacementSuggestionRow } from '@/lib/calculators/portfolio/placement';
 import { taxTag } from '@/lib/calculators/portfolio/traceLines';
-import { Pill, Row } from './parts';
+import { Pill, Row } from '@/components/flow';
 
 export interface PlacementStepProps {
   suggestions: readonly PlacementSuggestionRow[];

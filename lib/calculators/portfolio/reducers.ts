@@ -1,6 +1,6 @@
 /**
  * The rebalancer's entity actions as pure functions over the profile's
- * portfolio lists (docs/rebuild-plan.md section 2.13). Each takes the lists
+ * portfolio lists. Each takes the lists
  * and returns new ones, or [lists, new id] when it creates an entity; the
  * lists passed in are never mutated, and a no-op returns them unchanged (the
  * same reference). The custom renderers turn a result into profile writes

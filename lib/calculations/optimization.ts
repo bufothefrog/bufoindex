@@ -7,6 +7,47 @@ import { CONTRIBUTION_LIMITS_2026, ROTH_IRA_PHASEOUT_2026, TOTAL_415C_BY_AGE } f
 import { calculateIncomeTaxRate, calculateHSATaxRate } from '../utils';
 import { floorMonthsToTenth, formatCurrency, formatPercent } from '@/lib/format';
 import { paycheckToMonthly, monthlyToPaycheck } from './core';
+import type {
+  Additional401kFigures,
+  EmergencyFundFigures,
+  EmployerMatchFigures,
+  HighInterestDebtFigures,
+  HsaFigures,
+  MegaBackdoorFigures,
+  PaycheckSkipReason,
+  PaycheckStepFigures,
+  RothIraFigures,
+} from './paycheckTrace';
+
+/**
+ * One step's outcome with the figures it computed on the way, for the trace
+ * (core.ts records it). Each calculateX below returns only `allocation`.
+ */
+export interface StepRun<F extends PaycheckStepFigures = PaycheckStepFigures> {
+  allocation: AllocationItem | null;
+  /** The figures computed before the step stopped or allocated; null when it stopped at once. */
+  figures: F | null;
+  /** Why no allocation was made; null when one was. */
+  skipReason: PaycheckSkipReason | null;
+  /** Which side of the step's min() set the amount; null without an allocation. */
+  binding: 'room' | 'cash' | null;
+}
+
+function stopped<F extends PaycheckStepFigures>(
+  skipReason: PaycheckSkipReason,
+  figures: F | null = null
+): StepRun<F> {
+  return { allocation: null, figures, skipReason, binding: null };
+}
+
+function allocated<F extends PaycheckStepFigures>(
+  allocation: AllocationItem,
+  figures: F,
+  room: number,
+  availableAmount: number
+): StepRun<F> {
+  return { allocation, figures, skipReason: null, binding: room <= availableAmount ? 'room' : 'cash' };
+}
 
 /**
  * Priority attached to each allocation.
@@ -76,31 +117,48 @@ export function calculateEmergencyFundCompletion(
   profile: PaycheckProfile,
   availableAmount: number
 ): AllocationItem | null {
+  return traceEmergencyFundCompletion(profile, availableAmount).allocation;
+}
+
+/** calculateEmergencyFundCompletion with the figures it computed. */
+export function traceEmergencyFundCompletion(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun<EmergencyFundFigures> {
   const monthlyExpenses = profile.preferences.necessaryExpenses;
   const currentEmergencyFund = profile.preferences.currentEmergencyFund;
   const targetMonths = profile.preferences.emergencyFundMonths;
   const targetAmount = monthlyExpenses * targetMonths;
+  const apy = profile.preferences.emergencyFundAPY;
+  const figures = (needed: number): EmergencyFundFigures => ({
+    kind: 'emergency-full',
+    monthlyExpenses,
+    targetMonths,
+    target: targetAmount,
+    held: currentEmergencyFund,
+    needed,
+    apy,
+  });
 
   // A non-positive target means expenses or the target months are 0. A $0
   // goal is not a funded emergency fund, so make no allocation rather than
   // letting `0 >= 0` read as "already complete".
-  if (!(targetAmount > 0)) return null;
+  if (!(targetAmount > 0)) return stopped('no-target', figures(0));
 
   // Already at target
-  if (currentEmergencyFund >= targetAmount) return null;
+  if (currentEmergencyFund >= targetAmount) return stopped('no-room', figures(0));
 
   const amountNeededTotal = targetAmount - currentEmergencyFund;
   const actualAllocation = Math.min(amountNeededTotal, availableAmount);
   
-  if (actualAllocation <= 0) return null;
+  if (actualAllocation <= 0) return stopped('no-cash', figures(amountNeededTotal));
   
   const currentMonths = currentEmergencyFund / monthlyExpenses;
-  const apy = profile.preferences.emergencyFundAPY;
   const apyLabel = `${(apy * 100).toFixed(1)}%`;
   const frequency = profile.income.frequency;
   const monthlyEquivalent = paycheckToMonthly(actualAllocation, frequency);
   
-  return {
+  return allocated({
     id: 'emergency-fund-completion',
     account: 'Emergency Fund',
     amount: actualAllocation, // Per-paycheck amount
@@ -114,7 +172,7 @@ export function calculateEmergencyFundCompletion(
     implementation: actualAllocation >= amountNeededTotal
       ? `Save ${formatCurrency(actualAllocation)} per paycheck to complete the ${targetMonths}-month emergency fund`
       : `Save ${formatCurrency(actualAllocation)} per paycheck toward the ${targetMonths}-month emergency fund (${formatCurrency(amountNeededTotal - actualAllocation)} more needed)`,
-  };
+  }, figures(amountNeededTotal), amountNeededTotal, availableAmount);
 }
 
 /**
@@ -125,15 +183,23 @@ export function calculateEmployerMatch(
   profile: PaycheckProfile, 
   availableAmount: number
 ): AllocationItem | null {
+  return traceEmployerMatch(profile, availableAmount).allocation;
+}
+
+/** calculateEmployerMatch with the figures it computed. */
+export function traceEmployerMatch(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun<EmployerMatchFigures> {
   const benefits = profile.benefits.employer401k;
-  if (!benefits.available) return null;
+  if (!benefits.available) return stopped('not-available');
 
   // With a 0% match rate (or a 0% matched-salary limit) there is no match to
   // capture, so this step has nothing to recommend — the deferral would be
   // ordinary unmatched 401k saving, which `calculateAdditional401k` handles
   // further down the order. analysis.ts `analyzeMissedBenefits` already treats
   // a 0% rate as "no missed match"; the two now agree.
-  if (benefits.matchPercent <= 0 || benefits.matchLimit <= 0) return null;
+  if (benefits.matchPercent <= 0 || benefits.matchLimit <= 0) return stopped('not-available');
 
   const annualSalary = profile.income.gross * 12;
   const maxMatchContribution = annualSalary * benefits.matchLimit;
@@ -143,23 +209,42 @@ export function calculateEmployerMatch(
   const monthlyAdditionalContribution = additionalContributionNeeded / 12;
   const frequency = profile.income.frequency;
   const paycheckAdditionalContribution = monthlyToPaycheck(monthlyAdditionalContribution, frequency);
+
+  const preTaxShare = preTaxDeferralShare(benefits);
+  const incomeTaxRate = calculateIncomeTaxRate(profile.taxes.federalBracket, profile.taxes.state);
+  const figures = (amount: number): EmployerMatchFigures => ({
+    kind: 'employer-match',
+    matchRate: benefits.matchPercent,
+    limitRate: benefits.matchLimit,
+    currentRate: benefits.currentContribution,
+    annualSalary,
+    limitAnnual: maxMatchContribution,
+    currentAnnual: currentAnnualContribution,
+    shortPerPaycheck: paycheckAdditionalContribution,
+    rateAfter: amount <= 0
+      ? benefits.currentContribution
+      : amount === paycheckAdditionalContribution
+        ? benefits.matchLimit
+        : benefits.currentContribution + amount / monthlyToPaycheck(annualSalary / 12, frequency),
+    matchAdded: amount * benefits.matchPercent,
+    preTaxShare,
+    incomeTaxRate,
+    taxSaving: amount * preTaxShare * incomeTaxRate,
+  });
   
-  if (paycheckAdditionalContribution <= 0) return null;
+  if (paycheckAdditionalContribution <= 0) return stopped('no-room', figures(0));
   
   const actualContribution = Math.min(paycheckAdditionalContribution, availableAmount);
   
-  if (actualContribution <= 0) return null;
+  if (actualContribution <= 0) return stopped('no-cash', figures(0));
   
   const monthlyEquivalent = paycheckToMonthly(actualContribution, frequency);
 
   // Only the pre-tax share of the employee deferral cuts this year's taxes: a
   // Roth election saves nothing today, a split election saves pro-rata.
-  const deferralTaxSaving =
-    actualContribution *
-    preTaxDeferralShare(benefits) *
-    calculateIncomeTaxRate(profile.taxes.federalBracket, profile.taxes.state);
+  const deferralTaxSaving = actualContribution * preTaxShare * incomeTaxRate;
 
-  return {
+  return allocated({
     id: 'employer-match',
     account: '401k Employer Match',
     amount: actualContribution, // Per-paycheck amount
@@ -173,7 +258,7 @@ export function calculateEmployerMatch(
     implementation: actualContribution === paycheckAdditionalContribution 
       ? `Increase 401k from ${formatPercent(benefits.currentContribution)} to ${formatPercent(benefits.matchLimit)}`
       : `Increase 401k by ${formatCurrency(actualContribution)} per paycheck (${formatCurrency(paycheckAdditionalContribution - actualContribution)} still needed for full match)`,
-  };
+  }, figures(actualContribution), paycheckAdditionalContribution, availableAmount);
 }
 
 /**
@@ -190,6 +275,14 @@ export function calculateHighInterestDebt(
   profile: PaycheckProfile, 
   availableAmount: number
 ): AllocationItem | null {
+  return traceHighInterestDebt(profile, availableAmount).allocation;
+}
+
+/** calculateHighInterestDebt with the figures it computed. */
+export function traceHighInterestDebt(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun<HighInterestDebtFigures> {
   const threshold = getHighInterestThreshold();
   
   const highInterestDebts = profile.debts.filter(debt => {
@@ -197,7 +290,7 @@ export function calculateHighInterestDebt(
     return debt.interestRate > threshold;
   });
   
-  if (highInterestDebts.length === 0) return null;
+  if (highInterestDebts.length === 0) return stopped('not-available');
 
   // Sort by interest rate, highest first
   highInterestDebts.sort((a, b) => b.interestRate - a.interestRate);
@@ -211,27 +304,37 @@ export function calculateHighInterestDebt(
   // The cap keeps the minimum plus the extra at or below the balance, so a
   // balance at or below one minimum payment per paycheck gives no step.
   const minimumPaymentPerPaycheck = monthlyToPaycheck(highestRateDebt.minimumPayment, frequency);
-  const extraPayment = Math.min(
-    availableAmount,
-    Math.max(0, highestRateDebt.balance - minimumPaymentPerPaycheck)
-  );
-
-  if (!(extraPayment > 0)) return null;
-
-  const monthlyEquivalent = paycheckToMonthly(extraPayment, frequency);
-  // Average-balance correction: payments reduce balance over the year,
-  // so average effective time is ~6 months, not 12
-  const uncappedAnnualSavings = monthlyEquivalent * 12 * highestRateDebt.interestRate * 0.5;
+  const room = Math.max(0, highestRateDebt.balance - minimumPaymentPerPaycheck);
+  const extraPayment = Math.min(availableAmount, room);
   // Interest avoided can never exceed a full year of interest on the balance
   // itself: once the debt is retired there is nothing left to accrue. Without
   // this cap a payment stream larger than the balance "saves" more than the
   // debt is worth.
   const maxAnnualInterest = Math.max(0, highestRateDebt.balance) * highestRateDebt.interestRate;
+  const figures = (annualInterestSaved: number): HighInterestDebtFigures => ({
+    kind: 'high-interest-debt',
+    name: highestRateDebt.name,
+    rate: highestRateDebt.interestRate,
+    threshold,
+    balance: highestRateDebt.balance,
+    minimumMonthly: highestRateDebt.minimumPayment,
+    minimumPerPaycheck: minimumPaymentPerPaycheck,
+    room,
+    annualInterestSaved,
+    maxAnnualInterest,
+  });
+
+  if (!(extraPayment > 0)) return stopped(room > 0 ? 'no-cash' : 'no-room', figures(0));
+
+  const monthlyEquivalent = paycheckToMonthly(extraPayment, frequency);
+  // Average-balance correction: payments reduce balance over the year,
+  // so average effective time is ~6 months, not 12
+  const uncappedAnnualSavings = monthlyEquivalent * 12 * highestRateDebt.interestRate * 0.5;
   const annualSavings = Math.min(uncappedAnnualSavings, maxAnnualInterest);
 
   const reasoning = `Paying off debt at ${formatPercent(highestRateDebt.interestRate)} is a certain return at that rate, above typical long-run market assumptions. Clearing this balance avoids up to ${formatCurrency(annualSavings)} of interest a year.`;
 
-  return {
+  return allocated({
     id: 'high-interest-debt',
     account: `${highestRateDebt.name} (${formatPercent(highestRateDebt.interestRate)})`,
     amount: extraPayment,
@@ -243,7 +346,7 @@ export function calculateHighInterestDebt(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Pay extra ${formatCurrency(extraPayment)} per paycheck toward ${highestRateDebt.name} (saves ${formatCurrency(annualSavings)}/year in interest)`,
-  };
+  }, figures(annualSavings), room, availableAmount);
 }
 
 /**
@@ -253,8 +356,16 @@ export function calculateHSAOptimal(
   profile: PaycheckProfile, 
   availableAmount: number
 ): AllocationItem | null {
+  return traceHSAOptimal(profile, availableAmount).allocation;
+}
+
+/** calculateHSAOptimal with the figures it computed. */
+export function traceHSAOptimal(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun<HsaFigures> {
   const hsa = profile.benefits.hsa;
-  if (!hsa.eligible) return null;
+  if (!hsa.eligible) return stopped('not-available');
 
   const baseAnnualLimit = hsa.coverageType === 'family'
     ? CONTRIBUTION_LIMITS_2026.hsa.family
@@ -262,27 +373,44 @@ export function calculateHSAOptimal(
 
   // Age-55 catch-up (IRC 223(b)(3)): a flat, non-indexed $1,000 on top of the
   // coverage-tier limit from the year the account holder turns 55.
-  const annualLimit = baseAnnualLimit
-    + (profile.preferences.age >= 55 ? CONTRIBUTION_LIMITS_2026.catchUp.hsa : 0);
+  const catchUp = profile.preferences.age >= 55 ? CONTRIBUTION_LIMITS_2026.catchUp.hsa : 0;
+  const annualLimit = baseAnnualLimit + catchUp;
 
   // Employer contributions count against the combined IRS cap (IRC 223(b)(4)(B));
   // employerContribution is annual, currentContribution is monthly
   const remainingAnnualRoom = annualLimit - hsa.employerContribution - hsa.currentContribution * 12;
 
-  if (remainingAnnualRoom <= 0) return null;
-
   const frequency = profile.income.frequency;
   const roomPerPaycheck = monthlyToPaycheck(remainingAnnualRoom / 12, frequency);
-  const recommendedContribution = Math.min(roomPerPaycheck, availableAmount);
-
-  if (recommendedContribution <= 0) return null;
-
   // HSA payroll deductions are FICA-exempt (IRC 3121), so include FICA in savings
   const annualGross = profile.income.gross * 12;
-  const taxSavings = recommendedContribution * calculateHSATaxRate(profile.taxes.federalBracket, profile.taxes.state, annualGross, profile.taxes.filingStatus);
+  const taxRate = calculateHSATaxRate(profile.taxes.federalBracket, profile.taxes.state, annualGross, profile.taxes.filingStatus);
+  const figures = (amount: number): HsaFigures => ({
+    kind: 'hsa-max',
+    coverage: hsa.coverageType,
+    baseLimit: baseAnnualLimit,
+    catchUp,
+    limit: annualLimit,
+    employerAnnual: hsa.employerContribution,
+    currentMonthly: hsa.currentContribution,
+    room: remainingAnnualRoom,
+    roomPerPaycheck,
+    beforePerPaycheck: monthlyToPaycheck(hsa.currentContribution, frequency),
+    afterPerPaycheck: monthlyToPaycheck(hsa.currentContribution, frequency) + amount,
+    taxRate,
+    taxSaving: amount * taxRate,
+  });
+
+  if (remainingAnnualRoom <= 0) return stopped('no-room', figures(0));
+
+  const recommendedContribution = Math.min(roomPerPaycheck, availableAmount);
+
+  if (recommendedContribution <= 0) return stopped('no-cash', figures(0));
+
+  const taxSavings = recommendedContribution * taxRate;
   const monthlyEquivalent = paycheckToMonthly(recommendedContribution, frequency);
 
-  return {
+  return allocated({
     id: 'hsa-contribution',
     account: 'HSA Contribution',
     amount: recommendedContribution,
@@ -294,7 +422,7 @@ export function calculateHSAOptimal(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Increase HSA by ${formatCurrency(recommendedContribution)} per paycheck (${formatCurrency(monthlyEquivalent * 12)}/year toward the ${formatCurrency(annualLimit)} limit)`,
-  };
+  }, figures(recommendedContribution), roomPerPaycheck, availableAmount);
 }
 
 /**
@@ -361,49 +489,89 @@ export function calculateRothIRA(
   profile: PaycheckProfile, 
   availableAmount: number
 ): AllocationItem | null {
+  return traceRothIRA(profile, availableAmount).allocation;
+}
+
+/** calculateRothIRA with the figures it computed. */
+export function traceRothIRA(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun<RothIraFigures> {
   const annualIncome = profile.income.gross * 12;
   
   // Check income eligibility for Roth IRA (from single source: lib/constants/irs-2026.ts)
   const phaseout = getRothPhaseout(profile.taxes.filingStatus);
   const rothPhaseoutStart = phaseout.start;
   const rothPhaseoutEnd = phaseout.end;
-  
-  if (annualIncome > rothPhaseoutEnd) return null; // Not eligible
 
   const age = profile.preferences.age;
-  let maxContribution: number = CONTRIBUTION_LIMITS_2026.ira
+  const baseLimit: number = CONTRIBUTION_LIMITS_2026.ira
     + (age >= 50 ? CONTRIBUTION_LIMITS_2026.catchUp.ira : 0);
+  const iraContributions = profile.benefits.ira?.currentContributions;
+  const currentMonthly = (iraContributions?.roth ?? 0) + (iraContributions?.traditional ?? 0);
+  const frequency = profile.income.frequency;
+  const figures = (
+    limit: number,
+    phaseoutFraction: number | null,
+    room: number,
+    roomPerPaycheck: number,
+    recommendation: RothIraFigures['recommendation'],
+    amount = 0
+  ): RothIraFigures => ({
+    kind: 'roth-ira',
+    annualIncome,
+    phaseoutStart: rothPhaseoutStart,
+    phaseoutEnd: rothPhaseoutEnd,
+    baseLimit,
+    phaseoutFraction,
+    limit,
+    currentMonthly,
+    room,
+    roomPerPaycheck,
+    minimum: 50,
+    recommendation,
+    beforePerPaycheck: monthlyToPaycheck(currentMonthly, frequency),
+    afterPerPaycheck: monthlyToPaycheck(currentMonthly, frequency) + amount,
+  });
+  
+  if (annualIncome > rothPhaseoutEnd) return stopped('income', figures(0, null, 0, 0, null)); // Not eligible
+
+  let maxContribution: number = baseLimit;
+  let phaseoutFraction: number | null = null;
 
   // Reduce contribution if in phaseout range
   if (annualIncome > rothPhaseoutStart) {
     const phaseoutAmount = (annualIncome - rothPhaseoutStart) / (rothPhaseoutEnd - rothPhaseoutStart);
+    phaseoutFraction = phaseoutAmount;
     maxContribution = Math.floor(maxContribution * (1 - phaseoutAmount));
   }
 
   // The IRS limit is combined across traditional + Roth IRAs;
   // currentContributions are stored monthly. Profiles restored from older
   // share links or saved state may lack the ira block entirely.
-  const iraContributions = profile.benefits.ira?.currentContributions;
   const existingAnnualContributions =
     ((iraContributions?.roth ?? 0) + (iraContributions?.traditional ?? 0)) * 12;
   const remainingAnnualRoom = maxContribution - existingAnnualContributions;
+  const roomPerPaycheck = monthlyToPaycheck(remainingAnnualRoom / 12, frequency);
 
-  if (remainingAnnualRoom <= 0) return null;
+  if (remainingAnnualRoom <= 0) {
+    return stopped('no-room', figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, null));
+  }
 
-  const frequency = profile.income.frequency;
-  const paycheckContribution = Math.min(
-    monthlyToPaycheck(remainingAnnualRoom / 12, frequency),
-    availableAmount
-  );
+  const paycheckContribution = Math.min(roomPerPaycheck, availableAmount);
 
-  if (paycheckContribution <= 50) return null; // Don't recommend tiny contributions
+  if (paycheckContribution <= 50) {
+    // Don't recommend tiny contributions
+    return stopped('below-minimum', figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, null));
+  }
   
   // Get smart recommendation
   const recommendation = determineRothVsTraditional(profile);
+  const asked = figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, recommendation);
   
   // Only recommend Roth IRA if Roth is preferred or mixed
   if (recommendation === 'traditional') {
-    return null; // Will be handled by Traditional IRA function instead
+    return stopped('traditional-preferred', asked); // Will be handled by Traditional IRA function instead
   }
   
   const cmp = bracketComparison(profile);
@@ -415,7 +583,7 @@ export function calculateRothIRA(
   
   const monthlyEquivalent = paycheckToMonthly(paycheckContribution, frequency);
 
-  return {
+  return allocated({
     id: 'roth-ira',
     account: 'Roth IRA',
     amount: paycheckContribution,
@@ -427,7 +595,7 @@ export function calculateRothIRA(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Contribute ${formatCurrency(paycheckContribution)} per paycheck to Roth IRA (${formatCurrency(monthlyEquivalent * 12)} annually)`,
-  };
+  }, figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, recommendation, paycheckContribution), roomPerPaycheck, availableAmount);
 }
 
 /**
@@ -438,8 +606,17 @@ export function calculateAdditional401k(
   availableAmount: number,
   plannedAllocations: AllocationItem[] = []
 ): AllocationItem | null {
+  return traceAdditional401k(profile, availableAmount, plannedAllocations).allocation;
+}
+
+/** calculateAdditional401k with the figures it computed. */
+export function traceAdditional401k(
+  profile: PaycheckProfile,
+  availableAmount: number,
+  plannedAllocations: AllocationItem[] = []
+): StepRun<Additional401kFigures> {
   const benefits = profile.benefits.employer401k;
-  if (!benefits.available) return null;
+  if (!benefits.available) return stopped('not-available');
 
   const annualSalary = profile.income.gross * 12;
   const currentAnnualContribution = annualSalary * benefits.currentContribution;
@@ -467,13 +644,38 @@ export function calculateAdditional401k(
 
   const remainingContributionRoom =
     maxAnnualContribution - currentAnnualContribution - plannedAnnualDeferral;
-
-  if (remainingContributionRoom <= 0) return null;
-
   const roomPerPaycheck = monthlyToPaycheck(remainingContributionRoom / 12, frequency);
+  const incomeTaxRate = calculateIncomeTaxRate(profile.taxes.federalBracket, profile.taxes.state);
+  const payPerPaycheck = monthlyToPaycheck(annualSalary / 12, frequency);
+  const rateBefore = annualSalary > 0 ? benefits.currentContribution + plannedAnnualDeferral / annualSalary : null;
+  const figures = (
+    amount: number,
+    recommendation: Additional401kFigures['recommendation'],
+    preTaxShare: number,
+    taxSaving: number
+  ): Additional401kFigures => ({
+    kind: 'additional-401k',
+    annualSalary,
+    currentRate: benefits.currentContribution,
+    currentAnnual: currentAnnualContribution,
+    limit: maxAnnualContribution,
+    plannedAnnual: plannedAnnualDeferral,
+    room: remainingContributionRoom,
+    roomPerPaycheck,
+    minimum: 50,
+    recommendation,
+    preTaxShare,
+    incomeTaxRate,
+    taxSaving,
+    rateBefore,
+    rateAfter: rateBefore === null ? null : rateBefore + amount / payPerPaycheck,
+  });
+
+  if (remainingContributionRoom <= 0) return stopped('no-room', figures(0, null, 0, 0));
+
   const recommendedContribution = Math.min(roomPerPaycheck, availableAmount);
 
-  if (recommendedContribution <= 50) return null;
+  if (recommendedContribution <= 50) return stopped('below-minimum', figures(0, null, 0, 0));
   
   // Get smart Roth vs Traditional recommendation
   const recommendation = determineRothVsTraditional(profile);
@@ -481,6 +683,7 @@ export function calculateAdditional401k(
   let accountType: string;
   let reasoning: string;
   let taxImpact: number;
+  let preTaxShare: number;
   
   const cmp = bracketComparison(profile);
 
@@ -488,19 +691,22 @@ export function calculateAdditional401k(
     accountType = 'Roth 401k';
     reasoning = `${ageLead(profile)}${cmp}. Roth 401k pays the tax now; Traditional defers it.`;
     taxImpact = 0; // Roth contributions are after-tax
+    preTaxShare = 0;
   } else if (recommendation === 'traditional') {
     accountType = 'Traditional 401k';
     reasoning = `${cmp}. Traditional 401k defers the tax; Roth would pay it now.`;
-    taxImpact = -recommendedContribution * calculateIncomeTaxRate(profile.taxes.federalBracket, profile.taxes.state);
+    taxImpact = -recommendedContribution * incomeTaxRate;
+    preTaxShare = 1;
   } else { // mixed
     accountType = '401k (Roth + Traditional)';
     reasoning = `${cmp}. Split between Roth and Traditional 401k, the tax is paid partly now and partly in retirement.`;
-    taxImpact = -recommendedContribution * 0.5 * calculateIncomeTaxRate(profile.taxes.federalBracket, profile.taxes.state);
+    taxImpact = -recommendedContribution * 0.5 * incomeTaxRate;
+    preTaxShare = 0.5;
   }
   
   const monthlyEquivalent = paycheckToMonthly(recommendedContribution, frequency);
 
-  return {
+  return allocated({
     id: 'additional-401k',
     account: accountType,
     amount: recommendedContribution,
@@ -512,7 +718,7 @@ export function calculateAdditional401k(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Increase ${accountType} contribution by ${formatCurrency(recommendedContribution)} per paycheck`,
-  };
+  }, figures(recommendedContribution, recommendation, preTaxShare, taxImpact === 0 ? 0 : -taxImpact), roomPerPaycheck, availableAmount);
 }
 
 /**
@@ -523,16 +729,23 @@ export function calculateMegaBackdoorRoth(
   availableAmount: number,
   plannedAllocations: AllocationItem[] = []
 ): AllocationItem | null {
+  return traceMegaBackdoorRoth(profile, availableAmount, plannedAllocations).allocation;
+}
+
+/** calculateMegaBackdoorRoth with the figures it computed. */
+export function traceMegaBackdoorRoth(
+  profile: PaycheckProfile,
+  availableAmount: number,
+  plannedAllocations: AllocationItem[] = []
+): StepRun<MegaBackdoorFigures> {
   const benefits = profile.benefits.employer401k;
-  if (!benefits.available || !benefits.afterTaxAvailable) return null;
+  if (!benefits.available || !benefits.afterTaxAvailable) return stopped('not-available');
 
   const annualIncome = profile.income.gross * 12;
 
   // Check income threshold - typically beneficial for higher earners
   // who are above Roth IRA limits
   const megaPhaseout = getRothPhaseout(profile.taxes.filingStatus);
-
-  if (annualIncome < megaPhaseout.end) return null; // Regular Roth IRA is better
 
   const annualSalary = profile.income.gross * 12;
   const currentAnnualContribution = annualSalary * benefits.currentContribution;
@@ -564,17 +777,32 @@ export function calculateMegaBackdoorRoth(
   const remainingAfterTaxRoom =
     totalLimit - currentAnnualContribution - employerMatch - plannedAnnualAdditions;
 
-  if (remainingAfterTaxRoom <= 0) return null;
-
   const frequency = profile.income.frequency;
   const roomPerPaycheck = monthlyToPaycheck(remainingAfterTaxRoom / 12, frequency);
+  const figures: MegaBackdoorFigures = {
+    kind: 'mega-backdoor',
+    annualIncome,
+    incomeFloor: megaPhaseout.end,
+    limit: totalLimit,
+    currentAnnual: currentAnnualContribution,
+    employerMatchAnnual: employerMatch,
+    plannedAnnual: plannedAnnualAdditions,
+    room: remainingAfterTaxRoom,
+    roomPerPaycheck,
+    minimum: 100,
+  };
+
+  if (annualIncome < megaPhaseout.end) return stopped('income', figures); // Regular Roth IRA is better
+
+  if (remainingAfterTaxRoom <= 0) return stopped('no-room', figures);
+
   const recommendedContribution = Math.min(roomPerPaycheck, availableAmount);
 
-  if (recommendedContribution <= 100) return null; // Only recommend for meaningful amounts
+  if (recommendedContribution <= 100) return stopped('below-minimum', figures); // Only recommend for meaningful amounts
 
   const monthlyEquivalent = paycheckToMonthly(recommendedContribution, frequency);
 
-  return {
+  return allocated({
     id: 'mega-backdoor-roth',
     account: 'Mega Backdoor Roth',
     amount: recommendedContribution,
@@ -589,7 +817,7 @@ export function calculateMegaBackdoorRoth(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Make after-tax 401k contributions of ${formatCurrency(recommendedContribution)} per paycheck, then convert to Roth`,
-  };
+  }, figures, roomPerPaycheck, availableAmount);
 }
 
 /**
@@ -599,22 +827,35 @@ export function calculateTaxableInvestment(
   profile: PaycheckProfile, 
   availableAmount: number
 ): AllocationItem | null {
-  if (availableAmount <= 0) return null;
+  return traceTaxableInvestment(profile, availableAmount).allocation;
+}
+
+/** calculateTaxableInvestment with its (empty) figures; it takes all the cash left. */
+export function traceTaxableInvestment(
+  profile: PaycheckProfile,
+  availableAmount: number
+): StepRun {
+  if (availableAmount <= 0) return stopped('no-cash');
 
   const monthlyEquivalent = paycheckToMonthly(availableAmount, profile.income.frequency);
 
   return {
-    id: 'taxable-investment',
-    account: 'Taxable Investment',
-    amount: availableAmount,
-    percentage: availableAmount / profile.income.netPaycheck,
-    priority: ALLOCATION_PRIORITY.taxableInvestment,
-    reasoning: 'Money left after the tax-advantaged steps above, invested in a taxable account.',
-    taxImpact: 0, // No immediate tax impact
-    category: 'investment',
-    monthlyEquivalent,
-    annualEquivalent: monthlyEquivalent * 12,
-    implementation: `Invest ${formatCurrency(availableAmount)} per paycheck in a taxable account`,
+    allocation: {
+      id: 'taxable-investment',
+      account: 'Taxable Investment',
+      amount: availableAmount,
+      percentage: availableAmount / profile.income.netPaycheck,
+      priority: ALLOCATION_PRIORITY.taxableInvestment,
+      reasoning: 'Money left after the tax-advantaged steps above, invested in a taxable account.',
+      taxImpact: 0, // No immediate tax impact
+      category: 'investment',
+      monthlyEquivalent,
+      annualEquivalent: monthlyEquivalent * 12,
+      implementation: `Invest ${formatCurrency(availableAmount)} per paycheck in a taxable account`,
+    },
+    figures: { kind: 'taxable-investment' },
+    skipReason: null,
+    binding: 'cash',
   };
 }
 

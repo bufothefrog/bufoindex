@@ -9,6 +9,7 @@ import {
   limitHsa,
   limitIra,
 } from '@/lib/calculations/contributionLimits';
+import { stepCondition } from '@/lib/calculations/stepStatus';
 
 /**
  * Copy for the emergency-fund steps when necessary expenses are $0: the target
@@ -64,74 +65,9 @@ export function calculateStepStatus(
       }
     });
 
-    // Determine if this step is not applicable
-    const isNotApplicable = (() => {
-      switch (step.id) {
-        case 'hsa-max':
-          return !profile.benefits.hsa.eligible;
-        case 'employer-match':
-          return !profile.benefits.employer401k.available;
-        case 'high-interest-debt':
-          return !profile.debts.some(d => d.interestRate > HIGH_INTEREST_THRESHOLD);
-        case 'mega-backdoor':
-          return !profile.benefits.employer401k.afterTaxAvailable;
-        default:
-          return false;
-      }
-    })();
-
-    // Determine if this step is complete
-    const isComplete = (() => {
-      if (isNotApplicable) return false;
-
-      switch (step.id) {
-        case 'employer-match':
-          return profile.benefits.employer401k.available &&
-                 profile.benefits.employer401k.currentContribution >= profile.benefits.employer401k.matchLimit;
-        case 'high-interest-debt':
-          return profile.debts.length === 0 ||
-                 !profile.debts.some(d => d.interestRate > HIGH_INTEREST_THRESHOLD && d.balance > 0);
-        // A target of $0 means necessary expenses have not been entered yet, not
-        // that the fund is funded: `0 >= 0` must not read as complete.
-        case 'emergency-full': {
-          const fullTarget = profile.preferences.necessaryExpenses * profile.preferences.emergencyFundMonths;
-          return fullTarget > 0 && profile.preferences.currentEmergencyFund >= fullTarget;
-        }
-        case 'hsa-max': {
-          if (!profile.benefits.hsa.eligible) return false;
-          const hsaAnnualContribution = profile.benefits.hsa.currentContribution * 12;
-          const limit = limitHsa(profile.benefits.hsa.coverageType, profile.preferences.age);
-          return hsaAnnualContribution >= (limit * 0.98);
-        }
-        case 'roth-ira': {
-          const rothContribution = profile.benefits.ira?.currentContributions?.roth || 0;
-          const rothAnnualContribution = rothContribution * 12;
-          return rothAnnualContribution >= (limitIra(profile.preferences.age) * 0.98);
-        }
-        case 'additional-401k': {
-          if (!profile.benefits.employer401k.available) return false;
-          const employee401kContribution = profile.income.gross * profile.benefits.employer401k.currentContribution * 12;
-          return employee401kContribution >= (limit401k(profile.preferences.age) * 0.98);
-        }
-        default:
-          return false;
-      }
-    })();
-
-    // Determine if this is urgent
-    const isUrgent = (() => {
-      if (isNotApplicable || isComplete) return false;
-
-      switch (step.id) {
-        case 'high-interest-debt':
-          return profile.debts.some(d => d.interestRate > HIGH_INTEREST_THRESHOLD && d.balance > 0);
-        case 'employer-match':
-          return profile.benefits.employer401k.available &&
-                 profile.benefits.employer401k.currentContribution < profile.benefits.employer401k.matchLimit;
-        default:
-          return false;
-      }
-    })();
+    // The status rule lives in lib/calculations/stepStatus.ts, which the
+    // engine's trace also records, so the cards and the trace agree.
+    const { isNotApplicable, isComplete, isUrgent } = stepCondition(step.id, profile);
 
     // Calculate urgency level
     const getUrgencyLevel = (): UrgencyLevel => {

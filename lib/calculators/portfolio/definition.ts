@@ -1,6 +1,5 @@
 /**
- * The portfolio rebalancer as a CalculatorDefinition (docs/rebuild-plan.md
- * section 2.6): its form, its bindings, the engine's own checks and the
+ * The portfolio rebalancer as a CalculatorDefinition: its form, its bindings, the engine's own checks and the
  * rebalance. The rebalance is cheap and synchronous, so it runs in-thread on
  * every edit, with no delay.
  */

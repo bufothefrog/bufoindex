@@ -1,6 +1,5 @@
 /**
- * The portfolio rebalancer's headline figures (docs/rebuild-plan.md section
- * 2.11): the cash the plan puts to work, what it leaves over, and the total
+ * The portfolio rebalancer's headline figures: the cash the plan puts to work, what it leaves over, and the total
  * drift from the target allocation before and after the plan, labelled and
  * formatted once for the results and the dashboard card. Pure.
  *

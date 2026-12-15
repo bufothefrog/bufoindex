@@ -10,7 +10,7 @@ import React, { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import { SliderRow, type SliderRowProps } from '@/components/flow';
+import { MoneySliderRow, SliderRow, type SliderRowProps } from '@/components/flow';
 import { ResizeObserverStub } from '../fields/harness';
 
 beforeAll(() => {
@@ -142,5 +142,35 @@ describe('SliderRow', () => {
     render(<Harness disabled />);
     expect(screen.getByRole('textbox', { name: 'US stocks' })).toBeDisabled();
     expect(screen.getByRole('slider', { name: 'US stocks' })).toHaveAttribute('data-disabled');
+  });
+});
+
+describe('MoneySliderRow', () => {
+  function Money({ initial }: { initial: number }) {
+    const [value, setValue] = useState(initial);
+    return <MoneySliderRow name="bills" label="Bills a month" value={value} onChange={setValue} min={0} floor={8000} />;
+  }
+
+  it('spans twice the amount, at least its floor, and grows when a typed amount passes it', async () => {
+    const user = userEvent.setup();
+    render(<Money initial={3000} />);
+    const slider = screen.getByRole('slider', { name: 'Bills a month' });
+    expect(slider).toHaveAttribute('aria-valuemax', '8000');
+    const box = screen.getByRole('textbox', { name: 'Bills a month' });
+    await user.clear(box);
+    await user.type(box, '12500{Enter}');
+    expect(box).toHaveValue('$12,500');
+    expect(slider).toHaveAttribute('aria-valuemax', '25000');
+    // It does not shrink back while the page is open.
+    await user.clear(box);
+    await user.type(box, '100{Enter}');
+    expect(slider).toHaveAttribute('aria-valuemax', '25000');
+  });
+
+  it('gives the label a wider phone column when asked', () => {
+    const { container } = render(
+      <SliderRow name="wide" label="Bills a month" value={1} onChange={() => undefined} min={0} max={10} labelWidth="wide" />
+    );
+    expect(container.querySelector('.grid')?.className).toContain('grid-cols-[minmax(0,90px)');
   });
 });

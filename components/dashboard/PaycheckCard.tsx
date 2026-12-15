@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import type { Route } from 'next';
 import { Wallet } from 'lucide-react';
 import { StatusAlert } from '@/components/calculators/shared/StatusAlert';
-import { StepProgressBar } from '@/components/paycheck-allocator/StepProgressBar';
+import { StepProgressBar } from './StepProgressBar';
 import { BaseCard } from '@/components/ui/cards';
 import { DENSE_CARD_CLASSES } from '@/components/ui/cards/density';
 import { KeyValueList } from '@/components/ui/results';

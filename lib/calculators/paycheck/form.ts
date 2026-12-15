@@ -1,6 +1,5 @@
 /**
- * Paycheck allocator form (docs/rebuild-plan.md sections 2.12 and 2.14):
- * every field the allocator uses, in topic screens. The calculator page
+ * Paycheck allocator form: every field the allocator uses, in topic screens. The calculator page
  * shows them all; the paycheck intake asks the six profile screens after
  * the core, debts included (O4). The assumptions are a collapsed card on the
  * page only (the intakes do not ask tier 'assumption' screens).

@@ -14,6 +14,8 @@ export interface PaycheckSummary {
   roth: number;
   /** Taxes and other deductions per paycheck, never below 0. */
   residualTaxes: number;
+  /** Taxable pay: gross less the pre-tax deferral. */
+  taxable: number;
   /**
    * residualTaxes over taxable pay (gross less the pre-tax deferral), as a
    * fraction; 0 when there is no taxable pay.
@@ -46,5 +48,5 @@ export function paycheckSummary(inputs: PaycheckProfile): PaycheckSummary {
   const taxable = grossPaycheck - traditional;
   const effectiveRate = taxable > 0 ? residualTaxes / taxable : 0;
 
-  return { traditional, roth, residualTaxes, effectiveRate, match };
+  return { traditional, roth, residualTaxes, taxable, effectiveRate, match };
 }

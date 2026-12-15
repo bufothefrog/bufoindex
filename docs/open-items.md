@@ -32,6 +32,22 @@ When an item is done, delete its line. When work leaves something open, add a li
   PR 1 left light mode as it was. Tokens unchanged; contrast not re-measured. (PR 1, audit W7)
 - At 1024 px the open "Leverage ratio" select on the leverage page cuts off its value (seen before PR 6 as well).
   Not re-checked. (PR 6)
+- The paycheck emergency-fund step allocates min(whole gap, cash) every paycheck, not the gap spread over time, and
+  the 10-year projection counts that per-paycheck amount as cash for all ten years without stopping once the gap is
+  filled (lib/calculations/optimization.ts, the emergency-full step; lib/calculations/projections.ts, the cash
+  stream). Found while adding the paycheck trace; engine behaviour, not changed.
+- When the Roth-versus-Traditional rule prefers Traditional, the paycheck Roth IRA step returns nothing and no IRA
+  allocation is made at all; its comment hands off to a Traditional IRA function that does not exist
+  (lib/calculations/optimization.ts:574). Found while adding the paycheck trace.
+- The paycheck step-status rule (lib/calculations/stepStatus.ts) disagrees with the engine for the HSA (it ignores
+  the employer contribution), the Roth IRA (it ignores traditional IRA contributions and the income phase-out) and
+  the 401(k) without a plan. The paycheck page takes its step 4 tags from the engine's outcome instead (`rowTag` in
+  lib/calculators/paycheck/traceLines.ts); the overview's paycheck card still uses the rule.
+- `paycheckSummary` (lib/calculations/paycheckSummary.ts) takes the deferral from the traditional plus Roth
+  contribution rates, while the match and extra 401(k) steps use `currentContribution`; the two can differ.
+- `result.incomeShortfall` (lib/calculations/core.ts:122) compares necessary expenses with take-home and leaves fun
+  money out, while the "left to place" figure (`trace.toPlaceBeforeClamp`) subtracts it too, so the shortfall can be
+  0 while nothing is left to place.
 
 ## 2. Open questions where a default is built
 

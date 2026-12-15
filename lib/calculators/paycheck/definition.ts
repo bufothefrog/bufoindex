@@ -1,6 +1,6 @@
 /**
- * The paycheck allocator for the run store and validation
- * (docs/rebuild-plan.md section 2.6). The allocation is cheap, so it
+ * The paycheck allocator for the run store and validation.
+ * The allocation is cheap, so it
  * runs in-thread, 150 ms after the last edit; the old store's artificial
  * 300 ms delay is gone (audit H4). Pure.
  */

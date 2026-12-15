@@ -1,6 +1,5 @@
 /**
- * Portfolio rebalancer form (docs/rebuild-plan.md sections 2.12 and 2.14):
- * every field the rebalancer uses, settings last (O3).
+ * Portfolio rebalancer form: every field the rebalancer uses, settings last (O3).
  *
  * - targets: the target mix, Custom included; Custom shows the class-targets
  *   editor (which also registers custom asset classes). Shown while an

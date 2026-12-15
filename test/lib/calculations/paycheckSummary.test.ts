@@ -39,6 +39,7 @@ describe('paycheckSummary', () => {
       traditional: 0,
       roth: 560, // 3,500 x 16%
       residualTaxes: 940, // 3,500 - 0 - 560 - 2,000
+      taxable: 3500, // no pre-tax deferral
       effectiveRate: 940 / 3500, // taxable pay is the whole gross
       match: 140, // min(560, 3,500 x 4%) x 100%
     });
@@ -80,7 +81,7 @@ describe('paycheckSummary', () => {
         { available: false, traditionalContribution: 0.06, rothContribution: 0.04, matchPercent: 0.5, matchLimit: 0.06 }
       )
     );
-    expect(summary).toEqual({ traditional: 0, roth: 0, residualTaxes: 750, effectiveRate: 0.25, match: 0 });
+    expect(summary).toEqual({ traditional: 0, roth: 0, residualTaxes: 750, taxable: 3000, effectiveRate: 0.25, match: 0 });
   });
 
   it('never reports negative taxes', () => {

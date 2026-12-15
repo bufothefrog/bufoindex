@@ -273,6 +273,9 @@ const REVIEWED: Readonly<Record<string, string>> = {
   'lib/dashboard/derive.ts': 'summarizeCashBuffer applies withDerivedValues.',
   'lib/profile/accounts.ts': 'Reads cash.emergencyFundBalance and hsa.coverage only through the derived get its callers pass.',
   'lib/calculators/portfolio/accountWrites.ts': 'Copies cash.emergencyFundBalance from the derived get of the accounts renderer.',
+  'lib/calculators/paycheck/accountRows.ts': 'Reads the emergency fund and hsa.coverage through the derived get of useCalculatorValues.',
+  'app/(site)/tools/paycheck-allocator/components/AccountsStep.tsx': 'Reads and writes the field specs through the derived get of useCalculatorValues.',
+  'app/(site)/tools/paycheck-allocator/components/Settings.tsx': 'Reads the retirement bracket spec through the derived get of useCalculatorValues.',
 };
 
 function sourceFiles(dir: string): string[] {

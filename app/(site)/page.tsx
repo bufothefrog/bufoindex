@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const TILES: ReadonlyArray<{ id: CalculatorId; question: string; example: string }> = [
-  { id: 'paycheck', question: 'Where should each paycheck go?', example: '$2,550 -> 5 steps' },
+  { id: 'paycheck', question: 'Where should each paycheck go?', example: '$2,550 -> 7 steps' },
   { id: 'retirement', question: 'Am I on track to retire?', example: '$1,540/mo -> $3,188/mo' },
   { id: 'portfolio', question: 'What should my deposit buy?', example: '$500 -> VXUS x5, BND x1' },
   { id: 'leverage', question: 'Is a 2x fund worth it?', example: '2x vs 1x, monthly' },
