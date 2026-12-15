@@ -1,13 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FlowStep, MathPanel, SliderRow, type MathLine } from '@/components/flow';
-import { TextButton } from './parts';
+import React from 'react';
+import { FlowStep, MathPanel, MoneySliderRow, TextButton, type MathLine } from '@/components/flow';
 
 /** The slider's floor; it grows when a typed amount goes past it, and never shrinks while the page is open. */
 const MIN_SLIDER_MAX = 2000;
-/** Typed amounts may go well past the slider. */
-const TYPED_MAX = 100_000_000;
 
 export interface NewCashAccount {
   id: string;
@@ -27,26 +24,17 @@ export interface NewCashStepProps {
   showMath: boolean;
 }
 
-function roundUp(value: number): number {
-  return Math.ceil(value / 1000) * 1000;
-}
-
 function CashRow({ account, onChange, onAuto }: { account: NewCashAccount } & Pick<NewCashStepProps, 'onChange' | 'onAuto'>) {
-  const [max, setMax] = useState(() => Math.max(MIN_SLIDER_MAX, roundUp(account.amount * 2)));
-  const sliderMax = account.amount > max ? roundUp(account.amount * 2) : max;
-  if (sliderMax !== max) setMax(sliderMax);
   return (
     <>
-      <SliderRow
+      <MoneySliderRow
         name={`cash-${account.id}`}
         label={account.name}
         value={account.amount}
         onChange={(amount) => onChange(account.id, amount)}
         min={0}
-        max={sliderMax}
-        inputMax={TYPED_MAX}
+        floor={MIN_SLIDER_MAX}
         step={10}
-        prefix="$"
       />
       {account.auto && (
         <div className="-mt-1.5 flex justify-end">

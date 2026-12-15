@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { Bar, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
 import type { AfterRow } from '@/lib/calculators/portfolio/traceLines';
 
 export interface AfterStepProps {
@@ -10,10 +10,6 @@ export interface AfterStepProps {
   showMath: boolean;
 }
 
-function percentWidth(fraction: number): string {
-  return `${Math.min(100, Math.max(0, fraction * 100))}%`;
-}
-
 /** Step 6: each class's share after the trades against its target. */
 export default function AfterStep({ rows, drift, mathLines, showMath }: AfterStepProps) {
   return (
@@ -21,16 +17,7 @@ export default function AfterStep({ rows, drift, mathLines, showMath }: AfterSte
       {rows.map((row) => (
         <div key={row.assetClass} className="grid grid-cols-[56px_minmax(0,1fr)_128px] items-center gap-3 py-[7px]">
           <span className="min-w-0 font-mono text-math leading-normal">{row.label}</span>
-          <div
-            role="img"
-            aria-label={`${row.label} ${row.share} after, target ${row.targetText}`}
-            className="relative h-2 rounded-[3px] bg-border"
-          >
-            <span className="absolute inset-y-0 left-0 rounded-[3px] bg-ink" style={{ width: percentWidth(row.fraction) }} />
-            {row.target > 0 && (
-              <span className="absolute -top-1 -bottom-1 border-l-2 border-ink" style={{ left: percentWidth(row.target) }} />
-            )}
-          </div>
+          <Bar fraction={row.fraction} marker={row.target} label={`${row.label} ${row.share} after, target ${row.targetText}`} />
           <span className="flex items-center justify-end font-mono text-math leading-normal whitespace-nowrap">
             {row.share}&nbsp;<span className="text-muted-foreground">/ {row.targetText}</span>
             {!showMath && <InfoPeek label={`Show the math for ${row.label} after`} lines={row.lines} />}

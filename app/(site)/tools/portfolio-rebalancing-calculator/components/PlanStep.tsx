@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import React from 'react';
+import { AccountHeading, CopyPill, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
 import type { PlanAccount } from '@/lib/calculators/portfolio/traceLines';
 import { cn } from '@/lib/utils';
-import { AccountHeading, Pill } from './parts';
 
 export interface PlanStepProps {
   accounts: readonly PlanAccount[];
@@ -17,40 +16,14 @@ export interface PlanStepProps {
   showMath: boolean;
 }
 
-type CopyState = 'idle' | 'copied' | 'failed';
-
-const COPY_LABEL: Record<CopyState, string> = { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' };
-
 /** Step 5, the yellow result: the trades per account in the trace's order, with each account's cash left. */
 export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, mathLines, showMath }: PlanStepProps) {
-  const [copy, setCopy] = useState<CopyState>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const onCopy = async () => {
-    let next: CopyState = 'copied';
-    try {
-      await navigator.clipboard.writeText(copyText);
-    } catch {
-      next = 'failed';
-    }
-    setCopy(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopy('idle'), 2000);
-  };
-
   return (
     <FlowStep
       number={5}
       title="Do this"
       variant="result"
-      right={
-        <Pill onClick={onCopy} aria-live="polite">
-          {COPY_LABEL[copy]}
-        </Pill>
-      }
+      right={<CopyPill text={copyText} />}
     >
       {!hasTrades ? (
         <p className="text-row">Nothing to trade.</p>

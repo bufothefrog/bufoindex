@@ -10,7 +10,7 @@ import { targetsSumLine, targetsTotal } from '@/lib/calculators/portfolio/traceL
 import { formatPercent } from '@/lib/format';
 import type { TargetMixPreset } from '@/lib/profile/types';
 import { cn } from '@/lib/utils';
-import { AddLink, Chip, FIELD, TextButton } from './parts';
+import { AddLink, Chip, FIELD, TextButton } from '@/components/flow';
 
 export interface TargetMixStepProps {
   mix: TargetMixPreset;

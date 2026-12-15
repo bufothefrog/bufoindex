@@ -89,7 +89,7 @@ import { useProfileStore } from '@/lib/store/profileStore';
 import AfterStep from './AfterStep';
 import HoldingsStep, { type EditAccount, type HoldingsAccount, type HoldingsActions } from './HoldingsStep';
 import NewCashStep from './NewCashStep';
-import { Chip } from './parts';
+import { Chip } from '@/components/flow';
 import PlacementStep from './PlacementStep';
 import PlanStep from './PlanStep';
 import ShortfallStep from './ShortfallStep';

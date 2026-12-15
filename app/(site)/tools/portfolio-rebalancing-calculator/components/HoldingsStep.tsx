@@ -12,7 +12,7 @@ import { holdingLine } from '@/lib/calculators/portfolio/traceLines';
 import { ACCOUNT_KIND_OPTIONS } from '@/lib/constants/labels';
 import type { AccountKind } from '@/lib/profile/accounts';
 import { cn } from '@/lib/utils';
-import { AccountHeading, AddLink, FIELD, Pill, Row, TextButton } from './parts';
+import { AccountHeading, AddLink, FIELD, Pill, Row, TextButton } from '@/components/flow';
 
 export interface HoldingsAccount {
   id: string;

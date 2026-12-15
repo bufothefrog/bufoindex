@@ -1,15 +1,24 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Cable, Calculator, Info, ListOrdered, Sliders, Workflow } from 'lucide-react';
+import { Cable, Calculator, Info, ListOrdered, MousePointerClick, Sliders, Workflow } from 'lucide-react';
 import {
+  AccountHeading,
+  AddLink,
+  Bar,
+  Chip,
+  CopyPill,
   Flow,
   FlowStep,
   FlowWire,
   InfoPeek,
   MathPanel,
+  MoneySliderRow,
+  Pill as FlowPill,
+  Row as FlowRow,
   ShowMathToggle,
   SliderRow,
+  TextButton,
   type MathLine,
 } from '@/components/flow';
 import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
@@ -64,26 +73,18 @@ const VXUS_PEEK: readonly MathLine[] = [
   'cash left $75',
 ];
 
-/** A row of a step: a label and a mono figure. */
+/** A step row in the gallery: the shared Row at the row size, no rule above the first. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-t border-border py-2 text-row first:border-t-0">
-      <span>{label}</span>
-      <span className="text-right font-mono">{children}</span>
-    </div>
+    <FlowRow label={label} className="text-row first:border-t-0">
+      {children}
+    </FlowRow>
   );
 }
 
-/** The small pill on a step header (Edit, Copy). */
+/** The shared header pill, inert in the gallery. */
 function Pill({ children }: { children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      className="rounded-full border border-current px-2.5 py-0.5 text-chip text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {children}
-    </button>
-  );
+  return <FlowPill>{children}</FlowPill>;
 }
 
 export interface FlowSectionProps {
@@ -170,6 +171,10 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [sample, setSample] = useState(60);
   const [invalidSample, setInvalidSample] = useState(120);
   const [cash, setCash] = useState(1000);
+  const [growing, setGrowing] = useState(3000);
+  const [chipOn, setChipOn] = useState(false);
+  const [chipOpen, setChipOpen] = useState(false);
+  const [picked, setPicked] = useState('traditional');
   const panelId = `${idPrefix}-flow-panel`;
 
   return (
@@ -246,6 +251,50 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry name="Disabled">
           <SliderRow name={`${idPrefix}-row-disabled`} label="Deposit" value={500} onChange={() => undefined} min={0} max={2000} step={50} prefix="$" disabled />
+        </DemoEntry>
+      </DemoBlock>
+
+      <DemoBlock title="Small controls" icon={MousePointerClick}>
+        <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel.</>}>
+          <div className="flex flex-wrap gap-2">
+            {[['traditional', 'Traditional'], ['roth', 'Roth'], ['split', 'Split']].map(([value, label]) => (
+              <Chip key={value} pressed={picked === value} filled={picked === value} onClick={() => setPicked(value)}>
+                {label}
+              </Chip>
+            ))}
+            <Chip pressed={chipOn} onClick={() => setChipOn(!chipOn)}>
+              Invested
+            </Chip>
+            <Chip aria-expanded={chipOpen} filled={chipOpen} onClick={() => setChipOpen(!chipOpen)}>
+              Age 30
+            </Chip>
+          </div>
+        </DemoEntry>
+        <DemoEntry name="Pill and CopyPill" description={<>The step header&apos;s small button; <Code>CopyPill</Code> copies its <Code>text</Code> and says Copied for two seconds.</>}>
+          <div className="flex flex-wrap gap-2">
+            <Pill>Open</Pill>
+            <CopyPill text="401(k) 4% -> 6%: $80" />
+          </div>
+        </DemoEntry>
+        <DemoEntry name="TextButton and AddLink" description="Muted text buttons: Done and Remove on an open row, the add link at the bottom of a step.">
+          <div className="flex items-center gap-4">
+            <TextButton>Done</TextButton>
+            <TextButton>Remove</TextButton>
+          </div>
+          <AddLink>+ Add account or debt</AddLink>
+        </DemoEntry>
+        <DemoEntry name="Row and AccountHeading" description="A label and a mono figure over a hairline; an account name with its tax tag.">
+          <AccountHeading name="Roth IRA" tag="tax-free" />
+          <FlowRow label="Roth IRA">$200 a month</FlowRow>
+        </DemoEntry>
+        <DemoEntry name="Bar" description={<>An ink fill on a hairline track; <Code>marker</Code> adds a target tick.</>}>
+          <div className="space-y-3">
+            <Bar fraction={0.313} label="Today, 31% of the longer bar" />
+            <Bar fraction={0.81} marker={0.6} label="US 81% after, target 60%" />
+          </div>
+        </DemoEntry>
+        <DemoEntry name="MoneySliderRow" description="A dollar slider with no upper bound: it spans twice the amount, at least its floor, and grows when a typed amount passes it.">
+          <MoneySliderRow name={`${idPrefix}-row-growing`} label="Bills a month" value={growing} onChange={setGrowing} min={0} floor={8000} />
         </DemoEntry>
       </DemoBlock>
 

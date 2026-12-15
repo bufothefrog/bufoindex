@@ -1,5 +1,13 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+
+/**
+ * The small controls the flow pages share: chips, the header pill and its
+ * Copy variant, rows, account headings, the edit fields' look, muted text
+ * buttons and the horizontal bar. Each takes what to show as props.
+ */
 
 const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background';
 
@@ -11,6 +19,11 @@ export interface ChipProps {
   'aria-describedby'?: string;
   /** Fills the chip in ink (the selected preset); setting chips stay outlined and say their state. */
   filled?: boolean;
+  /** A chip that opens a panel says so. */
+  'aria-expanded'?: boolean;
+  'aria-controls'?: string;
+  'aria-label'?: string;
+  id?: string;
   children: React.ReactNode;
 }
 
@@ -52,6 +65,43 @@ export function Pill({ children, className, ...props }: PillProps) {
     >
       {children}
     </button>
+  );
+}
+
+type CopyState = 'idle' | 'copied' | 'failed';
+
+const COPY_LABEL: Record<CopyState, string> = { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' };
+
+export interface CopyPillProps {
+  /** The text put on the clipboard. */
+  text: string;
+  className?: string;
+}
+
+/** The header pill that copies a step's text and says Copied (or Copy failed) for two seconds. */
+export function CopyPill({ text, className }: CopyPillProps) {
+  const [copy, setCopy] = useState<CopyState>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const onCopy = async () => {
+    let next: CopyState = 'copied';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      next = 'failed';
+    }
+    setCopy(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopy('idle'), 2000);
+  };
+
+  return (
+    <Pill onClick={onCopy} aria-live="polite" className={className}>
+      {COPY_LABEL[copy]}
+    </Pill>
   );
 }
 
@@ -135,5 +185,31 @@ export function AddLink({ children, className, ...props }: TextButtonProps) {
     >
       {children}
     </button>
+  );
+}
+
+function percentWidth(fraction: number): string {
+  return `${Math.min(100, Math.max(0, fraction * 100))}%`;
+}
+
+export interface BarProps {
+  /** The filled share, 0..1. */
+  fraction: number;
+  /** A target tick at this share, 0..1; none when left out or 0. */
+  marker?: number;
+  /** The bar's accessible name; it is an image. */
+  label: string;
+  className?: string;
+}
+
+/** An 8px bar: an ink fill on a hairline track, with an optional target tick. */
+export function Bar({ fraction, marker, label, className }: BarProps) {
+  return (
+    <div role="img" aria-label={label} className={cn('relative h-2 rounded-[3px] bg-border', className)}>
+      <span className="absolute inset-y-0 left-0 rounded-[3px] bg-ink" style={{ width: percentWidth(fraction) }} />
+      {marker !== undefined && marker > 0 && (
+        <span className="absolute -top-1 -bottom-1 border-l-2 border-ink" style={{ left: percentWidth(marker) }} />
+      )}
+    </div>
   );
 }

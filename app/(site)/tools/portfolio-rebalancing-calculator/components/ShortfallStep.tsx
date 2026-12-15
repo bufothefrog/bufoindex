@@ -2,7 +2,7 @@ import React from 'react';
 import { FlowStep, InfoPeek, MathPanel } from '@/components/flow';
 import { labelled, type GapRow } from '@/lib/calculators/portfolio/traceLines';
 import { cn } from '@/lib/utils';
-import { Row } from './parts';
+import { Row } from '@/components/flow';
 
 export interface ShortfallStepProps {
   rows: readonly GapRow[];
