@@ -172,8 +172,8 @@ describe('the artboard example', () => {
     expect(plan).toHaveAttribute('data-variant', 'result');
     expect(within(plan).getAllByRole('listitem').map(visibleText)).toEqual([
       '401(k) 4% -> 6%adds $40 match$80',
-      'HSA $0 -> $169$169',
-      'Roth IRA $92 -> $288$196',
+      'HSA$169',
+      'Roth IRA$92 -> $288$196',
       '401(k) 6% -> 20.5%$582',
     ]);
     expect(plan).toHaveTextContent('$0 left');
@@ -189,8 +189,8 @@ describe('the artboard example', () => {
   it('opens a peek with the trace lines', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    await user.click(screen.getByRole('button', { name: 'Show the math for HSA $0 -> $169' }));
-    expect(screen.getByRole('dialog', { name: 'Show the math for HSA $0 -> $169' })).toHaveTextContent(
+    await user.click(within(step('Do this each paycheck')).getByRole('button', { name: 'Show the math for HSA' }));
+    expect(screen.getByRole('dialog', { name: 'Show the math for HSA' })).toHaveTextContent(
       '$4,400 / 26 = $169.23 to the limit'
     );
     await user.click(screen.getByRole('button', { name: 'Show the math for 401(k) match' }));
@@ -244,8 +244,8 @@ describe('the artboard example', () => {
       [
         'Each paycheck: $1,027 to place',
         '401(k) 4% -> 6%: $80 (adds $40 match)',
-        'HSA $0 -> $169: $169',
-        'Roth IRA $92 -> $288: $196',
+        'HSA: $169',
+        'Roth IRA: $196 ($92 -> $288)',
         '401(k) 6% -> 20.5%: $582',
         '$0 left',
       ].join('\n')
@@ -294,7 +294,7 @@ describe('editing', () => {
     await settle();
     // At 6% the match is full: no match line, and the 401(k) match row is Full.
     const plan = within(step('Do this each paycheck')).getAllByRole('listitem').map(visibleText);
-    expect(plan[0]).toBe('HSA $0 -> $169$169');
+    expect(plan[0]).toBe('HSA$169');
     expect(visibleText(step('In order'))).toContain('Full401(k) match');
 
     // Split shows a fourth slider, the Roth part.
