@@ -42,7 +42,7 @@ export default function MethodStep({ title, method }: MethodStepProps) {
       }
     >
       {open && (
-        <>
+        <div className="panel-open">
           <div className="space-y-1.5 border-t border-border pt-2.5 text-row">
             {method.risk.map((sentence) => (
               <p key={sentence} className="m-0">
@@ -53,7 +53,7 @@ export default function MethodStep({ title, method }: MethodStepProps) {
           <MathPanel open lines={method.lines} />
           <ShortList heading="Not modeled" items={method.notModeled} />
           <ShortList heading="Default assumptions" items={method.defaults} />
-        </>
+        </div>
       )}
     </FlowStep>
   );

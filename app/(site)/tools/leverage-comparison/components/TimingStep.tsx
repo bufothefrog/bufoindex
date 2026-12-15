@@ -30,7 +30,7 @@ export default function TimingStep({ title, heads, rows, behind, mathLines, show
       }
     >
       {open && (
-        <>
+        <div className="panel-open">
           <div className="mt-1">
             <CompareTable
               caption={`Typical ending balances, monthly or at the start of each year, index fund and ${heads.leveraged} fund`}
@@ -42,7 +42,7 @@ export default function TimingStep({ title, heads, rows, behind, mathLines, show
             {behind.value}
           </Row>
           <MathPanel open={showMath} lines={mathLines} />
-        </>
+        </div>
       )}
     </FlowStep>
   );

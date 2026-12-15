@@ -36,7 +36,7 @@ export default function SetupStep({ result, inputs }: SetupStepProps) {
   return (
     <FlowStep number={7} title="Set it up at work" right={right}>
       {open && (
-        <div id={bodyId}>
+        <div id={bodyId} className="panel-open">
           <div role="group" aria-label="Automation level" className="flex flex-wrap gap-1.5 pb-2.5">
             {AUTOMATION_TIERS.map((option) => (
               <Chip key={option.value} pressed={tier === option.value} filled={tier === option.value} onClick={() => setTier(option.value)}>

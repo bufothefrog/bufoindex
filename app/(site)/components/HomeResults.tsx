@@ -3,6 +3,8 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { RollingText } from '@/components/flow/RollingText';
+import { UpdatingDots } from '@/components/flow/UpdatingDots';
 import { useFlowPulse } from '@/components/flow/useFlowPulse';
 import {
   flowValues,
@@ -12,6 +14,7 @@ import {
   retirementTile,
   tileQuestions,
   tileText,
+  TILE_UPDATING,
   type TileRun,
   type TileText,
 } from '@/lib/calculators/home';
@@ -97,9 +100,11 @@ export default function HomeResults({ className }: HomeResultsProps) {
               <span className="block font-mono tabular-nums">
                 {/* A no-break space holds an empty line's height, so nothing moves when the answer lands. */}
                 <span className="block truncate text-answer-sm font-semibold tracking-[-0.03em] sm:text-answer">
-                  {texts[id].answer || NBSP}
+                  <RollingText text={texts[id].answer || NBSP} />
                 </span>
-                <span className="block pt-1.25 text-math leading-normal font-medium">{texts[id].detail || NBSP}</span>
+                <span className="block pt-1.25 text-math leading-normal font-medium">
+                  {texts[id].detail === TILE_UPDATING.detail ? <UpdatingDots /> : texts[id].detail || NBSP}
+                </span>
               </span>
             </Link>
           </li>

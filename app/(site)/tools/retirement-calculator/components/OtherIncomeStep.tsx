@@ -88,7 +88,7 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
   return (
     <FlowStep number={3} title="Other income">
       {open === 'social-security' ? (
-        <section aria-label="Social Security" className="border-t border-border pt-[9px] pb-3">
+        <section aria-label="Social Security" className="panel-open border-t border-border pt-[9px] pb-3">
           <RowHead
             title="Social Security"
             auto={ssAuto}
@@ -130,7 +130,7 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
         closed('social-security', 'Social Security', socialSecurityText)
       )}
       {open === 'healthcare' ? (
-        <section aria-label="Healthcare" className="border-t border-border pt-[9px] pb-3">
+        <section aria-label="Healthcare" className="panel-open border-t border-border pt-[9px] pb-3">
           <RowHead
             title="Healthcare"
             auto={healthAuto}

@@ -24,7 +24,7 @@ export default function PlacementStep({ suggestions }: PlacementStepProps) {
         </Pill>
       }
     >
-      <div id={bodyId} hidden={!open}>
+      <div id={bodyId} hidden={!open} className="panel-open">
         {suggestions.length === 0 ? (
           <p className="text-row text-muted-foreground">Every holding is in its preferred account type.</p>
         ) : (

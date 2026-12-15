@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyPill, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
 import type { ResultHeadline, TypicalRow } from '@/lib/calculators/leverage/traceLines';
 
 export interface ResultStepProps {
@@ -24,7 +24,7 @@ export default function ResultStep({ title, headline, typicalHeading, typical, c
   const right = (
     <span className="flex items-center gap-2.5">
       <span role="status" className="font-mono text-chip text-highlight-foreground/80">
-        {updating ? 'updating' : ''}
+        {updating && <UpdatingDots />}
       </span>
       <CopyPill text={copyText} />
     </span>
@@ -34,12 +34,16 @@ export default function ResultStep({ title, headline, typicalHeading, typical, c
       <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2.5 py-[9px] ${HAIRLINE}`}>
         <div className="min-w-0">
           <div className="flex items-center font-mono text-tile leading-[1.1] font-semibold tracking-[-0.03em] sm:text-trade-sm">
-            <span className="min-w-0 break-words">{headline.count}</span>
+            <span className="min-w-0 break-words">
+              <RollingText text={headline.count} />
+            </span>
             {!showMath && <InfoPeek label={`Show the math for ${headline.count}`} lines={headline.lines} side="right" />}
           </div>
           <div className="pt-[3px] font-mono text-math leading-normal font-medium">{headline.caption}</div>
         </div>
-        <span className="text-right font-mono">{headline.percent}</span>
+        <span className="text-right font-mono">
+          <RollingText text={headline.percent} />
+        </span>
       </div>
       <section aria-label={typicalHeading}>
         <h4 className={`mt-3.5 mb-0.5 pt-2.5 font-mono text-badge leading-normal font-semibold tracking-[0.05em] uppercase ${HAIRLINE}`}>

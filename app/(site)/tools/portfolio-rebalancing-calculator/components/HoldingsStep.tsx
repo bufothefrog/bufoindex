@@ -309,7 +309,7 @@ export default function HoldingsStep({
       }
     >
       {editing ? (
-        <>
+        <div className="panel-open">
           {editAccounts.map((account) => (
             <AccountEditor
               key={account.id}
@@ -335,7 +335,7 @@ export default function HoldingsStep({
             />
             <TextButton onClick={() => actions.addAccount(newKind)}>+ Add account</TextButton>
           </div>
-        </>
+        </div>
       ) : (
         <>
           {withHoldings.length === 0 ? (

@@ -27,10 +27,10 @@ export default function SaveMoreStep({ inputs, showMath, dollarMode }: SaveMoreS
       }
     >
       {open && (
-        <>
+        <div className="panel-open">
           <SavingsRateChart inputs={inputs} />
           <MathPanel open={showMath} lines={savingsRateLines(savingsRateMarkers(inputs), dollarMode)} />
-        </>
+        </div>
       )}
     </FlowStep>
   );

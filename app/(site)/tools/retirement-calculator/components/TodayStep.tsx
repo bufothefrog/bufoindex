@@ -30,7 +30,7 @@ function SavedAccounts({ get, write, onDone }: Pick<TodayStepProps, 'get' | 'wri
   const [choosing, setChoosing] = useState(false);
   const accounts = savedAccounts(get);
   return (
-    <section aria-label="Saved" className="border-t border-border pt-[9px] pb-3">
+    <section aria-label="Saved" className="panel-open border-t border-border pt-[9px] pb-3">
       <div className="flex items-baseline justify-between gap-3 pb-1.5 font-semibold">
         <span>Saved</span>
         <TextButton onClick={onDone} className="-my-2 -mr-1 font-normal">
@@ -68,7 +68,7 @@ function SavedAccounts({ get, write, onDone }: Pick<TodayStepProps, 'get' | 'wri
         + Add account
       </AddLink>
       {choosing && (
-        <div role="group" aria-label="Add account" className="flex flex-wrap gap-1.5 pt-1.5">
+        <div role="group" aria-label="Add account" className="panel-open flex flex-wrap gap-1.5 pt-1.5">
           {ADDABLE_KINDS.map((option) => (
             <Chip
               key={option.kind}
@@ -136,7 +136,7 @@ export default function TodayStep({ get, write, mathLines, showMath }: TodayStep
             </TextButton>
           </div>
           {timingOpen && (
-            <div className="space-y-2 pb-2">
+            <div className="panel-open space-y-2 pb-2">
               {timing.map((spec) => (
                 <div key={spec.path}>
                   <div className="pb-1 text-row">{spec.label}</div>
