@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export type FlowStepVariant = 'default' | 'selected' | 'result';
@@ -15,6 +15,11 @@ export interface FlowStepProps {
   headingLevel?: 2 | 3 | 4;
   children?: React.ReactNode;
   className?: string;
+  /** Just revealed (a guided flow's Next): it fades and slides in. */
+  appear?: boolean;
+  /** Moves focus to the title once mounted, then calls onFocused. */
+  focusOnMount?: boolean;
+  onFocused?: () => void;
 }
 
 const HEADINGS = { 2: 'h2', 3: 'h3', 4: 'h4' } as const;
@@ -33,8 +38,22 @@ export function FlowStep({
   headingLevel = 3,
   children,
   className,
+  appear = false,
+  focusOnMount = false,
+  onFocused,
 }: FlowStepProps) {
   const titleId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // The callback can change identity every render; only the mount should focus.
+  const focused = useRef(onFocused);
+  useEffect(() => {
+    focused.current = onFocused;
+  });
+  useEffect(() => {
+    if (!focusOnMount) return;
+    headingRef.current?.focus();
+    focused.current?.();
+  }, [focusOnMount]);
   const Heading = HEADINGS[headingLevel];
   const isResult = variant === 'result';
 
@@ -47,12 +66,18 @@ export function FlowStep({
         'min-w-0 rounded-lg border-2 border-ink px-5 py-[18px] shadow-hard',
         isResult ? 'bg-highlight text-highlight-foreground' : 'bg-background text-foreground',
         variant === 'selected' && 'ring-4 ring-highlight',
+        appear && 'panel-open',
         className
       )}
     >
       <div className={cn(isResult && 'light [&_.text-muted-foreground]:text-highlight-foreground/80')}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
-          <Heading id={titleId} className="flex min-w-0 items-center gap-2.5 text-step font-semibold">
+          <Heading
+            id={titleId}
+            ref={headingRef}
+            tabIndex={focusOnMount || appear ? -1 : undefined}
+            className="flex min-w-0 items-center gap-2.5 text-step font-semibold focus:outline-hidden"
+          >
             <span
               aria-hidden="true"
               className={cn(

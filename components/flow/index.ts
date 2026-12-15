@@ -1,6 +1,7 @@
 export { Flow, type FlowProps } from './Flow';
 export { FlowStep, type FlowStepProps, type FlowStepVariant } from './FlowStep';
 export { FlowWire, type FlowWireProps } from './FlowWire';
+export { FlowAdd, FlowNext, type FlowAddProps, type FlowNextProps } from './FlowGuide';
 export { SliderRow, type SliderRowProps } from './SliderRow';
 export { MathLines, type MathLine, type MathLinesProps } from './MathLines';
 export { MathPanel, type MathPanelProps } from './MathPanel';

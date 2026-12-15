@@ -9,6 +9,8 @@ import {
   ChipLink,
   CopyPill,
   Flow,
+  FlowAdd,
+  FlowNext,
   FlowStep,
   FlowWire,
   InfoPeek,
@@ -186,6 +188,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [chipOpen, setChipOpen] = useState(false);
   const [picked, setPicked] = useState('traditional');
+  const [guided, setGuided] = useState({ shown: 1, open: 0, fresh: 0 });
   const panelId = `${idPrefix}-flow-panel`;
 
   return (
@@ -225,6 +228,42 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             </Flow>
             <Button className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">Run again</Button>
           </div>
+        </DemoEntry>
+      </DemoBlock>
+
+      <DemoBlock title="Guided flow">
+        <DemoEntry
+          name="FlowNext and FlowAdd"
+          description={<>A guided page reveals its stages one at a time: <Code>FlowNext</Code> at the bottom of the last stage, then one <Code>FlowAdd</Code> (&quot;+ name&quot;) under the last open what-if. A revealed <Code>FlowStep</Code> takes <Code>appear</Code> (it fades and slides in) and <Code>focusOnMount</Code> (focus moves to its title). The page keeps how far a visitor got (<Code>useGuide</Code>).</>}
+        >
+          <Flow aria-label="A guided flow">
+            <FlowStep number={1} title="Goal">
+              <Row label="Retire at">65</Row>
+              {guided.shown === 1 && <FlowNext onClick={() => setGuided({ shown: 2, open: 0, fresh: 1 })} />}
+            </FlowStep>
+            {guided.shown > 1 && (
+              <>
+                <FlowWire label="40 years saving" className={guided.fresh === 1 ? 'panel-open' : undefined} />
+                <FlowStep number={2} title="Answer" variant="result" appear={guided.fresh === 1} focusOnMount={guided.fresh === 1}>
+                  <div className="font-mono text-result-sm font-semibold sm:text-result">1,000 of 1,000</div>
+                </FlowStep>
+                {guided.open > 0 && (
+                  <>
+                    <FlowWire className={guided.fresh === 2 ? 'panel-open' : undefined} />
+                    <FlowStep number="+1" title="Year by year" appear={guided.fresh === 2} focusOnMount={guided.fresh === 2}>
+                      <TextButton onClick={() => setGuided({ shown: 1, open: 0, fresh: 0 })}>Start over</TextButton>
+                    </FlowStep>
+                  </>
+                )}
+                {guided.open === 0 && (
+                  <>
+                    <FlowWire className={guided.fresh === 1 ? 'panel-open' : undefined} />
+                    <FlowAdd name="Year by year" appear={guided.fresh === 1} onClick={() => setGuided({ shown: 2, open: 1, fresh: 2 })} />
+                  </>
+                )}
+              </>
+            )}
+          </Flow>
         </DemoEntry>
       </DemoBlock>
 
