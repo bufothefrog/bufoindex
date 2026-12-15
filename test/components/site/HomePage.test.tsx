@@ -52,8 +52,9 @@ afterEach(() => {
 });
 
 describe('home page', () => {
-  it('leads with the headline and nothing after it', () => {
+  it('leads with the headline and nothing after it', async () => {
     render(<HomePage />);
+    await settle();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Run the numbers$/);
     expect(metadata.title).toEqual({ absolute: 'BufoIndex' });
     expect(metadata.description).toMatch(/^Personal-finance calculators that show the math/);
@@ -120,16 +121,18 @@ describe('home page', () => {
     expect(boxes()[4]).toBe('Retirement');
   });
 
-  it('hides the drawing from screen readers and describes it', () => {
+  it('hides the drawing from screen readers and describes it', async () => {
     const { container } = render(<HomePage />);
+    await settle();
     expect(
       screen.getByText('Paycheck flows to Invest. Invest feeds Rebalance and Leverage, and both feed Retirement.')
     ).toBeInTheDocument();
     container.querySelectorAll('svg').forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'));
   });
 
-  it('has no source code link, one heading and no button', () => {
+  it('has no source code link, one heading and no button', async () => {
     render(<HomePage />);
+    await settle();
     expect(screen.queryByRole('link', { name: /source/i })).not.toBeInTheDocument();
     expect(screen.getAllByRole('link')).toHaveLength(4);
     expect(screen.queryAllByRole('heading')).toHaveLength(1);
