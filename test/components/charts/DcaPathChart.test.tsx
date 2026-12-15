@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import type { MedianPathPoint } from '@/lib/calculations/leverageComparison';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
-import type { ChartRow } from '@/app/(legacy)/demo/sections/DcaPathChart';
+import type { ChartRow } from '@/app/(site)/demo/sections/DcaPathChart';
 
 // The rows the chart hands to Recharts, captured from its ComposedChart.
 const plotted = vi.hoisted(() => ({ rows: [] as unknown[] }));
@@ -25,7 +25,7 @@ vi.mock('recharts', async (importOriginal) => {
   return { ...actual, ComposedChart };
 });
 
-const { default: DcaPathChart } = await import('@/app/(legacy)/demo/sections/DcaPathChart');
+const { default: DcaPathChart } = await import('@/app/(site)/demo/sections/DcaPathChart');
 const { ResponsiveContainer } = await import('recharts');
 
 // Two points: today and ten years out (month 120), where 3% a year divides by

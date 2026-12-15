@@ -4,7 +4,6 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ErrorPage from '@/app/(site)/error';
-import LegacyErrorPage from '@/app/(legacy)/error';
 
 describe('error page', () => {
   it('shows the headline and the sentence', () => {
@@ -20,9 +19,5 @@ describe('error page', () => {
     render(<ErrorPage error={new Error('boom')} reset={reset} />);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(reset).toHaveBeenCalledTimes(1);
-  });
-
-  it('is the same page for the legacy routes', () => {
-    expect(LegacyErrorPage).toBe(ErrorPage);
   });
 });

@@ -9,7 +9,7 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import FlowSection from '@/app/(legacy)/demo/sections/FlowSection';
+import FlowSection from '@/app/(site)/demo/sections/FlowSection';
 import { ResizeObserverStub } from '../fields/harness';
 
 beforeAll(() => {
