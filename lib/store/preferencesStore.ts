@@ -2,8 +2,9 @@
  * Site-wide display preferences (Zustand + persist, localStorage key
  * 'bufo-preferences', version 1): the dollar display mode shared by every
  * calculator (O15), and whether the flow pages show their
- * math (the Show math switch, off by default). Display only, never a
- * calculation input. `displayMode` and `showMath` are persisted;
+ * math (the Show math switch, off by default), and whether the wires move
+ * (the footer's Pause motion control, on by default). Display only, never a
+ * calculation input. `displayMode`, `showMath` and `motion` are persisted;
  * `hasHydrated` is runtime-only.
  *
  * Hydration and SSR follow the profile store: storage comes from
@@ -23,13 +24,16 @@ export interface PreferencesState {
   displayMode: DollarDisplayMode;
   /** The Show math switch: every step prints its math under it. */
   showMath: boolean;
+  /** False once the visitor pauses motion: the wires then stand still. */
+  motion: boolean;
   /** False during SSR and the hydration render; true once storage is read. */
   hasHydrated: boolean;
   setDisplayMode: (mode: DollarDisplayMode) => void;
   setShowMath: (on: boolean) => void;
+  setMotion: (on: boolean) => void;
 }
 
-type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'showMath'>;
+type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'showMath' | 'motion'>;
 
 export const PREFERENCES_STORAGE_KEY = 'bufo-preferences';
 const PREFERENCES_VERSION = 1;
@@ -50,27 +54,31 @@ export const usePreferencesStore = create<PreferencesState>()(
       return {
         displayMode: DEFAULT_DOLLAR_DISPLAY_MODE,
         showMath: false,
+        motion: true,
         hasHydrated: false,
         setDisplayMode: (mode) => set({ displayMode: mode }),
         setShowMath: (on) => set({ showMath: on }),
+        setMotion: (on) => set({ motion: on }),
       };
     },
     {
       name: PREFERENCES_STORAGE_KEY,
       version: PREFERENCES_VERSION,
       storage: createJSONStorage(browserLocalStorage),
-      partialize: (state): PersistedPreferences => ({ displayMode: state.displayMode, showMath: state.showMath }),
+      partialize: (state): PersistedPreferences => ({ displayMode: state.displayMode, showMath: state.showMath, motion: state.motion }),
       // Any other version passes through to merge, which keeps only valid values.
       migrate: (persisted) => persisted as PersistedPreferences,
       // Stored data is untrusted: anything but a known mode, or a boolean, keeps the default.
       merge: (persisted, current) => {
-        const stored = persisted as { displayMode?: unknown; showMath?: unknown } | undefined;
+        const stored = persisted as { displayMode?: unknown; showMath?: unknown; motion?: unknown } | undefined;
         const mode = stored?.displayMode;
         const showMath = stored?.showMath;
+        const motion = stored?.motion;
         return {
           ...current,
           displayMode: isDisplayMode(mode) ? mode : current.displayMode,
           showMath: typeof showMath === 'boolean' ? showMath : current.showMath,
+          motion: typeof motion === 'boolean' ? motion : current.motion,
         };
       },
       onRehydrateStorage: () => () => {

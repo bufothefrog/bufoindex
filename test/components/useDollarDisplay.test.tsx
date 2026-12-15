@@ -48,6 +48,7 @@ describe('useDollarDisplay', () => {
     expect(JSON.parse(window.localStorage.getItem('bufo-preferences') ?? 'null')?.state).toEqual({
       displayMode: 'nominal',
       showMath: false,
+      motion: true,
     });
   });
 

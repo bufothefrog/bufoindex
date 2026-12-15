@@ -17,6 +17,7 @@ function seed(state: unknown, version = 1): void {
 beforeEach(() => {
   store.getState().setDisplayMode('today');
   store.getState().setShowMath(false);
+  store.getState().setMotion(true);
   window.localStorage.clear();
 });
 
@@ -39,12 +40,12 @@ describe('preferences store', () => {
   it('persists the display mode and Show math, nothing else', () => {
     store.getState().setDisplayMode('nominal');
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: false },
+      state: { displayMode: 'nominal', showMath: false, motion: true },
       version: 1,
     });
     store.getState().setShowMath(true);
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: true },
+      state: { displayMode: 'nominal', showMath: true, motion: true },
       version: 1,
     });
   });
@@ -63,6 +64,26 @@ describe('preferences store', () => {
     seed({ displayMode: 'today' });
     await store.persist.rehydrate();
     expect(store.getState().showMath).toBe(false);
+  });
+
+  it('starts with motion on and persists a pause', () => {
+    expect(store.getInitialState().motion).toBe(true);
+    store.getState().setMotion(false);
+    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state.motion).toBe(false);
+  });
+
+  it('rehydrates a stored pause, and keeps motion on for an old payload or a bad value', async () => {
+    seed({ displayMode: 'today', showMath: false, motion: false });
+    await store.persist.rehydrate();
+    expect(store.getState().motion).toBe(false);
+    store.getState().setMotion(true);
+    seed({ displayMode: 'today', showMath: true });
+    await store.persist.rehydrate();
+    expect(store.getState().motion).toBe(true);
+    expect(store.getState().showMath).toBe(true);
+    seed({ displayMode: 'today', motion: 'off' });
+    await store.persist.rehydrate();
+    expect(store.getState().motion).toBe(true);
   });
 
   it('rehydrates a stored mode', async () => {
