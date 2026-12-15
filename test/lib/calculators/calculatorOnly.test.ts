@@ -26,22 +26,22 @@ const CALCULATOR_ONLY_PATHS = CALCULATOR_ONLY.flatMap(({ screen }) => screen.fie
 describe('calculator-only screens', () => {
   it('are the retirement monthly investing and claiming age, the new cash and the leverage comparison', () => {
     expect(CALCULATOR_ONLY.map(({ id, screen }) => [id, screen.id])).toEqual([
-      ['retirement', 'monthly-investing'],
-      ['retirement', 'claiming'],
       ['portfolio', 'new-cash'],
       ['leverage', 'comparison'],
+      ['retirement', 'monthly-investing'],
+      ['retirement', 'claiming'],
     ]);
     expect(CALCULATOR_ONLY_PATHS).toEqual([
-      'investing.monthlyContribution',
-      'ira.traditionalTiming',
-      'ira.rothTiming',
-      'investing.taxableTiming',
-      'retirementIncome.socialSecurityAge',
       'portfolio.newCash',
       'leverage.monthlyContribution',
       'leverage.years',
       'leverage.startingBalance',
       'strategy.leverageRatio',
+      'investing.monthlyContribution',
+      'ira.traditionalTiming',
+      'ira.rothTiming',
+      'investing.taxableTiming',
+      'retirementIncome.socialSecurityAge',
     ]);
   });
 
