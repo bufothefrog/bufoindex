@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ASSET_CLASS } from '@/lib/calculations/portfolioRebalancing';
 import {
-  acceptAccounts,
   addAccountRow,
   listHoldingsInstead,
   materializeRow,
@@ -16,7 +15,6 @@ import {
   setAccountField,
   setHoldsEmergencyFund,
   setNewCash,
-  useOneBalanceInstead,
   writeAccounts,
 } from '@/lib/calculators/portfolio/accountWrites';
 import type { Write } from '@/lib/fields/types';
@@ -27,7 +25,7 @@ import {
   newCashFor,
   type AccountRow,
 } from '@/lib/profile/accounts';
-import { applyWrites, beginnerRaw, getOf, rawWith, v3DefaultRaw, type RawPayload } from '@/test/factories/accountsFixtures';
+import { applyWrites, getOf, rawWith, v3DefaultRaw, type RawPayload } from '@/test/factories/accountsFixtures';
 
 const paths = (writes: readonly Write[]) => writes.map((w) => w.path);
 const valueAt = (writes: readonly Write[], path: string) => writes.find((w) => w.path === path)?.value;
@@ -67,23 +65,6 @@ describe('materializing', () => {
     expect(rowOf(run(raw, (g) => setAccountBalance(g, 'acc-401k', 30000)), 'acc-401k').balance).toBe(30000);
     expect(setAccountBalance(get, 'acc-401k', Number.NaN)).toEqual([]);
     expect(setAccountBalance(get, 'acc-missing', 5)).toEqual([]);
-  });
-
-  it('acceptAccounts stores only the rows in effect, dropping the hidden example and what only it used', () => {
-    const raw = rawWith({ 'investing.taxableMonthlyContribution': 0 });
-    const writes = acceptAccounts(getOf(raw));
-    expect(paths(writes)).toEqual(['portfolio.accounts', 'portfolio.holdings', 'portfolio.securities']);
-    expect(ids(valueAt(writes, 'portfolio.accounts'))).toEqual(['acc-401k']);
-    expect(valueAt(writes, 'portfolio.holdings')).toEqual([]);
-    expect(valueAt(writes, 'portfolio.securities')).toEqual([]);
-    const answered = rawWith({ 'investing.taxableMonthlyContribution': 0 }, ['portfolio.accounts']);
-    expect(acceptAccounts(getOf(answered))).toEqual([]);
-  });
-
-  it('acceptAccounts on the beginner stores [acc-401k] with no holdings', () => {
-    const after = run(beginnerRaw(), acceptAccounts);
-    expect(ids((after.portfolio as Record<string, unknown>).accounts)).toEqual(['acc-401k']);
-    expect((after.portfolio as Record<string, unknown>).holdings).toEqual([]);
   });
 
   it('writeAccounts keeps a security that no holding referenced before', () => {
@@ -262,23 +243,6 @@ describe('holdings or one balance', () => {
       'portfolio.holdings': holdings,
       'portfolio.securities': securities,
     });
-
-  it('a typed 5,000 with holdings worth 1,200 counts 1,200, and 5,000 again after "Use one balance instead"', () => {
-    const raw = typed(
-      5000,
-      [{ id: 'hld-1', accountId: 'acc-1', securityId: 'sec-1', shares: 12 }],
-      [
-        { id: 'sec-1', ticker: 'X', price: 100, assetClass: 'us-stock' },
-        { id: 'sec-loose', ticker: 'Y', price: 1, assetClass: 'other' },
-      ]
-    );
-    expect(investedBalance(getOf(raw))).toBe(1200);
-    const after = run(raw, (get) => useOneBalanceInstead(get, 'acc-1'));
-    expect(investedBalance(getOf(after))).toBe(5000);
-    const portfolio = after.portfolio as Record<string, unknown>;
-    expect(portfolio.holdings).toEqual([]);
-    expect(ids(portfolio.securities)).toEqual(['sec-loose']);
-  });
 
   it('"List holdings instead" adds one blank holding with its own blank security; the typed 80,000 still counts', () => {
     const raw = typed(80000, [], []);

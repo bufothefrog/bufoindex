@@ -24,13 +24,7 @@ export default function ToolsPage() {
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Tools</h1>
         <p className="text-muted-foreground">
           Every calculator runs client-side and shows the formulas behind its
-          numbers.{' '}
-          <Link
-            href="/"
-            className="text-sage-600 dark:text-sage-300 underline underline-offset-4 hover:text-sage-700 dark:hover:text-sage-200"
-          >
-            Prefer a few guided questions first?
-          </Link>
+          numbers.
         </p>
       </section>
 

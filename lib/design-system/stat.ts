@@ -1,7 +1,7 @@
 /**
  * A headline figure as data. Each calculator's headline(results, inputs)
- * returns these, and both its results header and its dashboard card render
- * them through StatGrid, so a figure is labelled and formatted once.
+ * returns these, rendered through StatGrid, so a figure is labelled and
+ * formatted once.
  */
 
 import { formatValue, type FormatKind } from '@/lib/format';

@@ -1,6 +1,5 @@
 /**
- * Generic field renderers: any FieldSpec renders through one component tree,
- * on the calculator page and in the intake wizard.
+ * Generic field renderers: any FieldSpec renders through one component tree.
  */
 
 export { FieldInput, FieldList } from './FieldInput';

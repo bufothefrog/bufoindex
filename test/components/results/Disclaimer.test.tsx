@@ -1,5 +1,5 @@
 /**
- * Disclaimer renders the footer line every calculator and the overview end
+ * Disclaimer renders the footer line every calculator ends
  * with, composed from the shared fragments.
  */
 

@@ -1,12 +1,12 @@
 /**
  * Props of the generic field renderers.
- * One component tree renders any FieldSpec, on the calculator page (size
- * 'md') and in the intake wizard (size 'lg').
+ * One component tree renders any FieldSpec, at size 'md' (the calculator
+ * page) or 'lg'.
  *
  * Writes. Every change reaches the caller as one Write[] in one onWrite
  * call: the field's own write first, then the spec's onChange writes. The
  * paths are profile paths (list rows by canonical index), so the profile
- * store's setValues and the wizard's applyWrites both accept them.
+ * store's setValues and applyWrites both accept them.
  */
 
 import type React from 'react';
@@ -39,10 +39,10 @@ export interface FieldInputProps {
    */
   errors?: FieldErrors;
   size?: FieldSize;
-  /** Visually hide the label of a choice group (the wizard heading asks it). */
+  /** Visually hide the label of a choice group (a heading asks it). */
   hideLabel?: boolean;
   renderers?: CustomRenderers;
-  /** Enter on a choice option selects it and advances (the wizard). */
+  /** Enter on a choice option selects it and advances. */
   onChooseAndAdvance?(v: FieldOption['value']): void;
   /** Prefix of the control's name and id (default 'field'); keeps ids unique per page. */
   idPrefix?: string;

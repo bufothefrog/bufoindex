@@ -1,8 +1,6 @@
 /**
  * Paycheck allocator form: every field the allocator uses, in topic screens. The calculator page
- * shows them all; the paycheck intake asks the six profile screens after
- * the core, debts included (O4). The assumptions are a collapsed card on the
- * page only (the intakes do not ask tier 'assumption' screens).
+ * shows them all. The assumptions are a collapsed card on the page.
  */
 
 import {
@@ -55,8 +53,7 @@ import {
 } from './fields';
 
 // The basics as the allocator page asks them: the shared help, with the
-// old input cards' placeholders. Core screens show on the calculator page
-// only (the intake asks the shared core).
+// old input cards' placeholders.
 const BASICS_OWN: readonly FieldSpec[] = [
   withOverrides(AGE, { placeholder: '25' }),
   withOverrides(GROSS_PAY, { placeholder: '2,500' }),
@@ -67,8 +64,7 @@ const BASICS: readonly FieldSpec[] = CORE_FIELDS.map(
   (spec) => BASICS_OWN.find((own) => own.path === spec.path) ?? spec
 );
 
-// Placeholders show only while a field is empty; help on the screens the
-// wizard also asks stays the intake's, word for word.
+// Placeholders show only while a field is empty.
 const EMERGENCY_BALANCE = withOverrides(EMERGENCY_FUND_BALANCE, {
   placeholder: '10,000',
   summary: (value) => `${formatCurrency(value as number)} saved`,

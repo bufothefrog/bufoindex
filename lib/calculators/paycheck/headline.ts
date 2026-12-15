@@ -1,6 +1,6 @@
 /**
  * The paycheck allocator's headline figures: where one take-home paycheck goes, labelled and formatted once for
- * the results (the payroll guide's paycheck flow) and the dashboard card.
+ * the results (the payroll guide's paycheck flow).
  * Pure.
  */
 

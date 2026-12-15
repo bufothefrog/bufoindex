@@ -14,8 +14,6 @@ export interface NavItem {
   label: string;
 }
 
-const OVERVIEW: NavItem = { href: '/overview', label: 'Overview' };
-
 /** The calculators, in registry order, by their short names and bare paths. */
 const CALCULATOR_ITEMS: readonly NavItem[] = CALCULATOR_IDS.map((id) => ({
   href: calculatorHref(id),
@@ -40,7 +38,7 @@ const LINK =
 
 /**
  * The bar at the top of every legacy route (app/(legacy)/LegacyShell.tsx): the site name as the
- * way home, a site navigation with Overview and the four calculators, and the
+ * way home, a site navigation with the four calculators, and the
  * theme toggle. From lg up the calculators sit inline; below that they
  * collapse into one "Calculators" disclosure button that opens a list. The
  * list closes on Escape (focus returns to the button), on choosing a link and
@@ -98,11 +96,6 @@ export function UtilityBar() {
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <nav aria-label="Site" className="flex min-w-0 items-center">
           <ul className="flex items-center gap-0.5 sm:gap-1">
-            <li>
-              <Link href={OVERVIEW.href as Route} aria-current={currentFor(pathname, OVERVIEW.href)} className={LINK}>
-                {OVERVIEW.label}
-              </Link>
-            </li>
             {CALCULATOR_ITEMS.map((item) => (
               <li key={item.href} className="hidden lg:block">
                 <Link href={item.href as Route} aria-current={currentFor(pathname, item.href)} className={LINK}>

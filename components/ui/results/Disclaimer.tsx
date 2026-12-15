@@ -7,7 +7,7 @@ export interface DisclaimerProps {
   className?: string;
 }
 
-/** The disclaimer line at the foot of a calculator or the overview. */
+/** The disclaimer line at the foot of a calculator. */
 export function Disclaimer({ text, className }: DisclaimerProps) {
   return (
     <div className={cn('mt-8 text-center lg:mt-12', className)}>

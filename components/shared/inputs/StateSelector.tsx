@@ -87,7 +87,7 @@ interface StateSelectorProps {
   required?: boolean;
   help?: string;
   error?: string;
-  /** md (default) is a 40px combobox; xl is the intake wizard's size (56px, text-lg, a text-base label). */
+  /** md (default) is a 40px combobox; xl is 56px with text-lg and a text-base label. */
   size?: InputSize;
 }
 

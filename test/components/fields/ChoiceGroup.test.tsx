@@ -1,5 +1,5 @@
 /**
- * ChoiceGroup keeps the intake wizard's keyboard model: Tab enters on the
+ * ChoiceGroup's keyboard model: Tab enters on the
  * selected option, the arrow keys (and Home / End) move and select, Space
  * selects, and Enter selects and advances through onChooseAndAdvance.
  */

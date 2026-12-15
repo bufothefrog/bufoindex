@@ -1,7 +1,7 @@
 /**
  * A stateful host for the field renderers: it keeps plain values, hands the
  * renderer a Get over them, applies every onWrite batch with applyWrites
- * (as the wizard's working copy does) and records each batch, so a test can
+ * and records each batch, so a test can
  * assert both what was written and what the visitor sees next.
  */
 

@@ -1,7 +1,6 @@
 /**
- * The site bar on every route: the way home, the Overview link, the four
- * calculators (inline from lg up, behind a "Calculators" disclosure below
- * that), aria-current on the current route, and the theme toggle. jsdom
+ * The site bar on every legacy route: the way home, the four calculators
+ * (inline from lg up, behind a "Calculators" disclosure below that), aria-current on the current route, and the theme toggle. jsdom
  * applies no media queries, so the inline links and the disclosure button are
  * both in the tree; the disclosure's list exists only while it is open.
  */
@@ -74,23 +73,21 @@ describe('UtilityBar', () => {
     expect(screen.queryByRole('link', { name: /Back/ })).not.toBeInTheDocument();
   });
 
-  it('links the overview and every calculator by its registry name and bare path', () => {
+  it('links every calculator by its registry name and bare path', () => {
     renderAt('/');
     const nav = siteNav();
-    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/overview');
     for (const [name, href] of CALCULATORS) {
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href);
     }
     const hrefs = within(nav)
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/overview', ...CALCULATORS.map(([, href]) => href)]);
+    expect(hrefs).toEqual(CALCULATORS.map(([, href]) => href));
   });
 
   it('marks the current route with aria-current="page" and nothing else', () => {
     const cases: Array<[string, string]> = [
       ['/', 'BufoIndex'],
-      ['/overview', 'Overview'],
       ...CALCULATORS.map(([name, href]) => [href, name] as [string, string]),
     ];
     for (const [path, name] of cases) {
@@ -109,7 +106,7 @@ describe('UtilityBar', () => {
   });
 
   it('marks no link on a route outside the navigation', () => {
-    renderAt('/start/choose');
+    renderAt('/tools');
     expect(screen.getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))).toEqual([]);
   });
 
@@ -125,12 +122,12 @@ describe('UtilityBar', () => {
   });
 
   it('names no current calculator on the button outside the calculators', () => {
-    renderAt('/overview');
+    renderAt('/tools');
     expect(disclosure()).toHaveAccessibleName('Calculators');
   });
 
   it('opens the calculator list from the disclosure button', () => {
-    renderAt('/overview');
+    renderAt('/tools');
     const button = disclosure();
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button.getAttribute('aria-controls')).toBeTruthy();
@@ -187,7 +184,7 @@ describe('UtilityBar', () => {
   it('closes when the route changes', () => {
     const { rerender } = renderAt('/');
     openList();
-    pathname.current = '/overview';
+    pathname.current = '/demo';
     rerender(
       <ThemeProvider>
         <UtilityBar />

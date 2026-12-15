@@ -1,17 +1,10 @@
 import React from 'react';
-import Link from 'next/link';
-import type { Route } from 'next';
 import type { LucideIcon } from 'lucide-react';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * Large, full-width tap target used by the landing-page intent picker (link
- * mode) and by the intake wizard's choice questions (radio mode).
- *
- * Server-renderable: it has no hooks, so link-mode cards render on the
- * server; radio-mode cards take event handlers and therefore render inside a
- * client parent (the wizard). Radio-mode cards expect a parent with
+ * Large, full-width radio card for ChoiceGroup. It expects a parent with
  * role="radiogroup" that handles arrow-key navigation.
  */
 
@@ -19,20 +12,10 @@ interface OptionCardBaseProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
-  /** 'emphasis' tints the card with the brand scale (e.g. "Continue with my profile"). */
-  tone?: 'default' | 'emphasis';
   className?: string;
 }
 
-export interface OptionCardLinkProps extends OptionCardBaseProps {
-  href: Route;
-  selected?: never;
-  onSelect?: never;
-  tabIndex?: never;
-}
-
-export interface OptionCardRadioProps extends OptionCardBaseProps {
-  href?: never;
+export interface OptionCardProps extends OptionCardBaseProps {
   selected: boolean;
   onSelect: () => void;
   /** Roving tabindex, managed by the parent radiogroup. */
@@ -44,16 +27,12 @@ export interface OptionCardRadioProps extends OptionCardBaseProps {
   tag?: { id: string; text: string };
 }
 
-export type OptionCardProps = OptionCardLinkProps | OptionCardRadioProps;
-
 const SURFACE =
   'group flex w-full min-h-[64px] items-center gap-4 rounded-xl border p-4 text-left transition-colors ' +
   'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 const TONE = {
   default: 'border-border bg-card text-card-foreground hover:border-sage-400 dark:hover:border-sage-500',
-  emphasis:
-    'border-sage-400 bg-sage-50 text-foreground hover:border-sage-500 dark:border-sage-500 dark:bg-sage-800/50 dark:hover:border-sage-400',
   selected: 'border-sage-400 bg-sage-50 text-foreground dark:border-sage-500 dark:bg-sage-800/50',
 } as const;
 
@@ -63,7 +42,7 @@ function CardBody({
   icon: Icon,
   selected,
   tag,
-}: OptionCardBaseProps & { selected?: boolean; tag?: OptionCardRadioProps['tag'] }) {
+}: OptionCardBaseProps & { selected?: boolean; tag?: OptionCardProps['tag'] }) {
   return (
     <>
       {Icon && (
@@ -101,21 +80,7 @@ function CardBody({
 }
 
 export function OptionCard(props: OptionCardProps) {
-  const { title, description, icon, tone = 'default', className } = props;
-
-  if (props.href !== undefined) {
-    return (
-      <Link href={props.href} className={cn(SURFACE, TONE[tone], className)}>
-        <CardBody title={title} description={description} icon={icon} />
-        <ChevronRight
-          className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-sage-600 dark:group-hover:text-sage-300"
-          aria-hidden="true"
-        />
-      </Link>
-    );
-  }
-
-  const { selected, onSelect, tabIndex, tag } = props;
+  const { title, description, icon, className, selected, onSelect, tabIndex, tag } = props;
   return (
     <button
       type="button"
@@ -124,7 +89,7 @@ export function OptionCard(props: OptionCardProps) {
       aria-describedby={tag?.id}
       tabIndex={tabIndex}
       onClick={onSelect}
-      className={cn(SURFACE, selected ? TONE.selected : TONE[tone], className)}
+      className={cn(SURFACE, selected ? TONE.selected : TONE.default, className)}
     >
       <CardBody title={title} description={description} icon={icon} selected={selected} tag={tag} />
       <span

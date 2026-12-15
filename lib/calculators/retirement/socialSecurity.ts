@@ -5,7 +5,7 @@
  * estimate from the visitor's yearly gross pay (estimateSocialSecurityBenefit
  * in lib/calculations/socialSecurityEstimate.ts). resolveSocialSecurityBenefit
  * is the one place the leaf turns into the number the engine and the page
- * use: the retirement binding (and through it the dashboard), the field's
+ * use: the retirement binding, the field's
  * Auto label and the claiming-age table all read it.
  *
  * A stored profile whose benefit was never answered (the old default 30000

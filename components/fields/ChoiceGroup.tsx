@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useRef } from 'react';
-import { OptionCard } from '@/components/guided/OptionCard';
+import { OptionCard } from './OptionCard';
 import type { FieldOption } from '@/lib/fields/types';
 import { cn } from '@/lib/utils';
 import { FieldMessages, fieldMessageIds } from '@/components/ui/FieldMessages';
@@ -24,15 +24,15 @@ export interface ChoiceGroupProps {
   error?: string;
   /** Visually hide the label (it still names the group). */
   hideLabel?: boolean;
-  /** stack: one card per row (the wizard); grid: two columns from sm up. */
+  /** stack: one card per row; grid: two columns from sm up. */
   layout?: ChoiceGroupLayout;
   size?: FieldSize;
   testId?: string;
-  /** The option with this value carries a "Typical" tag (the intake's accepted typical value). */
+  /** The option with this value carries a "Typical" tag. */
   typicalValue?: FieldOption['value'];
 }
 
-/** The tag on the option the intake's Next would accept. */
+/** The tag on the typical option. */
 const TYPICAL_TAG = 'Typical';
 
 /**

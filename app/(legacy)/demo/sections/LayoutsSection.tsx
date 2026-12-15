@@ -43,7 +43,7 @@ export function LayoutsSection({ idPrefix }: LayoutsSectionProps) {
               resultsLabel="Live layout results"
               inputSections={inputs('live-income')}
               resultSection={<StatGrid stats={RESULTS} />}
-              resultFooter={<p className="text-sm text-muted-foreground">The resultFooter slot (NextSteps on a calculator page).</p>}
+              resultFooter={<p className="text-sm text-muted-foreground">The resultFooter slot.</p>}
               disclaimer="Layout demonstration, not financial advice."
             />
           </div>

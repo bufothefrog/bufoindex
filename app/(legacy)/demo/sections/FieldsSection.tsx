@@ -13,8 +13,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { SliderField } from '@/components/ui/inputs';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { HoldingRow } from '@/components/calculators/renderers/portfolio-editors/HoldingRow';
-import type { Holding, Security } from '@/lib/calculations/portfolioRebalancing';
 import { applyWrites, makeGet } from '@/lib/fields/paths';
 import { validateFields } from '@/lib/fields/runtime';
 import type { FieldKind, FieldOption, FieldSpec, FormSpec, Write } from '@/lib/fields/types';
@@ -123,11 +121,6 @@ const INITIAL_VALUES = {
 /** The kinds that take the full width of the two-column grid (as in FieldSection). */
 const WIDE_KINDS: ReadonlySet<FieldKind> = new Set(['choice', 'list', 'custom']);
 
-const DEMO_SECURITIES: Security[] = [
-  { id: 'demo-vti', ticker: 'VTI', name: 'Vanguard Total US Stock', price: 250, assetClass: 'us-stock' },
-  { id: 'demo-bnd', ticker: 'BND', name: 'Vanguard Total Bond', price: 70, assetClass: 'bonds' },
-];
-
 export interface FieldsSectionProps {
   /** Keeps control names and ids unique when the gallery renders twice (light and dark). */
   idPrefix: string;
@@ -144,14 +137,6 @@ export function FieldsSection({ idPrefix }: FieldsSectionProps) {
   const [checked, setChecked] = useState(false);
   const [slider, setSlider] = useState(0.04);
   const [auto, setAuto] = useState(true);
-  // HoldingRow derives its input ids from the holding id, so each panel gets its own.
-  const [holding, setHolding] = useState<Holding>(() => ({
-    id: `${idPrefix}-holding`,
-    accountId: 'demo-acc',
-    securityId: 'demo-vti',
-    shares: 12,
-  }));
-  const [securities, setSecurities] = useState<Security[]>(DEMO_SECURITIES);
 
   const renderers: CustomRenderers = useMemo(
     () => ({
@@ -173,13 +158,10 @@ export function FieldsSection({ idPrefix }: FieldsSectionProps) {
       { path: 'demo.taxRate', value: INITIAL_VALUES.demo.taxRate },
     ]);
 
-  const updateSecurity = (id: string, patch: Partial<Security>) =>
-    setSecurities((current) => current.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-
   return (
     <DemoSection
       title="Fields"
-      intro="Every input on the calculator pages and in the intake renders from a FieldSpec in lib/fields through these components."
+      intro="Every input that renders from a FieldSpec in lib/fields goes through these components."
     >
       <DemoBlock title="FieldInput: every kind" icon={Rows3}>
         <p className="text-sm text-muted-foreground">
@@ -240,11 +222,11 @@ export function FieldsSection({ idPrefix }: FieldsSectionProps) {
       </DemoBlock>
 
       <DemoBlock title="Field building blocks" icon={ListChecks}>
-        <DemoEntry name="ChoiceGroup" description="A radio group of OptionCards; stack is the intake layout, grid the calculator layout.">
+        <DemoEntry name="ChoiceGroup" description="A radio group of OptionCards, in a stack or a grid layout.">
           <ChoiceGroup label="Target mix" options={MIX_OPTIONS} value={choice} onChange={setChoice} layout="stack" />
           <div className="mt-4">
             <ChoiceGroup
-              label="Target mix, unanswered in the intake"
+              label="Target mix, unanswered"
               options={MIX_OPTIONS}
               value={undefined}
               onChange={() => {}}
@@ -282,24 +264,6 @@ export function FieldsSection({ idPrefix }: FieldsSectionProps) {
           >
             <p className="text-sm text-muted-foreground">The field&apos;s own input renders here while Custom is selected.</p>
           </NullableField>
-        </DemoEntry>
-        <DemoEntry
-          name="HoldingRow"
-          description="The rebalancer's holding row (a custom renderer): ticker combobox, price, asset class and shares. context puts the account into each input's accessible name."
-        >
-          <HoldingRow
-            holding={holding}
-            security={securities.find((s) => s.id === holding.securityId) ?? null}
-            securities={securities}
-            index={0}
-            canRemove={false}
-            context="Demo account holding 1"
-            onChangeHolding={(patch) => setHolding((h) => ({ ...h, ...patch }))}
-            onChangeSecurity={(patch) => updateSecurity(holding.securityId, patch)}
-            onSelectSecurity={(securityId) => setHolding((h) => ({ ...h, securityId }))}
-            onCommitTicker={(ticker) => updateSecurity(holding.securityId, { ticker })}
-            onRemove={() => {}}
-          />
         </DemoEntry>
       </DemoBlock>
     </DemoSection>

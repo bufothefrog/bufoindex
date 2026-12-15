@@ -14,9 +14,8 @@ export interface ScreenNotesProps {
 }
 
 /**
- * A screen's visible notes, one tinted alert each. The calculator card
- * (FieldSection) and the intake wizard both render notes through this, so a
- * ScreenNote looks the same on both surfaces.
+ * A screen's visible notes, one tinted alert each, so a ScreenNote looks the
+ * same wherever it renders.
  */
 export function ScreenNotes({ screen, get }: ScreenNotesProps) {
   return (

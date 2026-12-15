@@ -9,7 +9,7 @@ import React from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FieldSections } from '@/components/fields';
-import { FORMS } from '@/lib/calculators/forms';
+import { FORMS } from '@/test/utils/forms';
 import { CALCULATOR_IDS } from '@/lib/calculators/registry';
 import { makeGet, setAt } from '@/lib/fields/paths';
 import { screensFor } from '@/lib/fields/runtime';

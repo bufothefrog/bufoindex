@@ -1,7 +1,7 @@
 /**
  * Site-wide display preferences (Zustand + persist, localStorage key
  * 'bufo-preferences', version 1): the dollar display mode shared by every
- * calculator and the dashboard (O15), and whether the flow pages show their
+ * calculator (O15), and whether the flow pages show their
  * math (the Show math switch, off by default). Display only, never a
  * calculation input. `displayMode` and `showMath` are persisted;
  * `hasHydrated` is runtime-only.

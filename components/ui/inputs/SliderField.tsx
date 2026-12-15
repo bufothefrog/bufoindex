@@ -26,7 +26,7 @@ export interface SliderFieldProps extends BaseInputProps {
   formatValue?: (value: number) => string;
   prefix?: string;
   suffix?: string;
-  /** xl is the intake wizard's size. */
+  /** xl is the largest size: a 56px control with large text. */
   size?: InputSize;
 }
 

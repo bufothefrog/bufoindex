@@ -5,7 +5,6 @@ import { AlertTriangle, History } from 'lucide-react';
 import { StatusAlert } from '@/components/calculators/shared/StatusAlert';
 import { FieldSections } from '@/components/fields';
 import type { CustomRenderers } from '@/components/fields';
-import { NextSteps } from '@/components/guided/NextSteps';
 import { CalculatorLayout } from '@/components/ui/layouts/CalculatorLayout';
 import type { InputsPlacement } from '@/components/ui/layouts/ResponsiveGrid';
 import { calculatorDisclaimer, calculatorMeta } from '@/lib/calculators/registry';
@@ -55,7 +54,7 @@ export interface CalculatorPageProps<E, R> {
 
 /**
  * The input cards as one row from lg up (two across, three from xl). From lg
- * to below xl a last card alone in its row spans the row, as on /overview.
+ * to below xl a last card alone in its row spans the row.
  */
 const INPUTS_ROW_CLASS =
   'lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:items-start lg:gap-6 lg:space-y-0 lg:max-xl:*:last:odd:col-span-2';
@@ -136,7 +135,7 @@ export default function CalculatorPage<E, R>({
   inputsPlacement = 'beside',
 }: CalculatorPageProps<E, R>) {
   const meta = calculatorMeta(definition.id);
-  const { ready, arrivedFromProfile } = useCalculatorBootstrap(definition, store);
+  const { ready } = useCalculatorBootstrap(definition, store);
   const { values, get, write } = useCalculatorValues();
 
   const results = store((state) => state.results);
@@ -204,7 +203,6 @@ export default function CalculatorPage<E, R>({
         title={meta.title}
         description={meta.description}
         resultsLabel={meta.liveResultsLabel}
-        showResultsKey={arrivedFromProfile ? 'profile' : undefined}
         inputsPlacement={inputsPlacement}
         inputSections={
           <FieldSections
@@ -220,7 +218,6 @@ export default function CalculatorPage<E, R>({
           />
         }
         resultSection={resultSection}
-        resultFooter={<NextSteps intent={definition.id} layout={inputsAbove ? 'columns' : 'stack'} />}
         errors={fieldErrors}
         disclaimer={calculatorDisclaimer(definition.id)}
       />

@@ -1,21 +1,12 @@
 /**
- * Helpers for the intake tests: what a flow asks now, read from the forms.
- *
- * askedScreens(flow) lists each screen the intake asks ('all' mode) with
- * each visible question's path, label, kind, help, options and bounds;
- * intakePaths(flow) lists every path a flow's intake can ask;
- * fromDefaults(overrides) is a Get over the default profile.
+ * Helpers for the form tests: askedScreen(form, screen) is one screen's
+ * wording with each visible question's path, label, kind, help, options and
+ * bounds; fromDefaults(overrides) is a Get over the default profile.
  */
 
-import { getIntakeScreens, intakeForm, type IntakeFlow } from '@/lib/constants/intake';
 import { resolveOptions, visibleScreenFields } from '@/lib/fields/runtime';
 import type { FieldOption, FormSpec, Get, ScreenSpec } from '@/lib/fields/types';
 import { getDefaultFinancialProfile, getProfileValue } from '@/lib/profile/defaults';
-
-/** Every profile path a flow's intake can ask, in order, deduplicated. */
-export function intakePaths(flow: IntakeFlow): string[] {
-  return Array.from(new Set(intakeForm(flow).screens.flatMap((screen) => screen.fields)));
-}
 
 /** A Get over the default profile, with `overrides` by path. */
 export const fromDefaults = (overrides: Record<string, unknown> = {}): Get => {
@@ -61,10 +52,4 @@ export function askedScreen(form: FormSpec, screen: ScreenSpec, get: Get = fromD
       };
     }),
   };
-}
-
-/** What the flow asks now ('all' mode), screen by screen, with each visible question's wording and bounds. */
-export function askedScreens(flow: IntakeFlow, get: Get = fromDefaults()): AskedScreen[] {
-  const form = intakeForm(flow);
-  return getIntakeScreens(flow, get).map((screen) => askedScreen(form, screen, get));
 }

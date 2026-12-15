@@ -1,6 +1,5 @@
 /**
- * Display formatters shared by every calculator, the dashboard and the
- * methodology pages (display only; nothing here feeds back into a model).
+ * Display formatters shared by every calculator and the methodology pages (display only; nothing here feeds back into a model).
  *
  * Rule: build each Intl.NumberFormat once at module scope and reuse it, never
  * per call. Constructing one costs about 30 microseconds against under 1 for

@@ -30,7 +30,7 @@ interface PercentInputProps extends BaseInputProps {
   min?: number; // In decimal format (e.g., 0 for 0%)
   max?: number; // In decimal format (e.g., 1 for 100%)
   precision?: number; // Decimal places to show (default: 1)
-  /** xl is the intake wizard's size. */
+  /** xl is the largest size: a 56px control with large text. */
   size?: InputSize;
   step?: number; // Step size in decimal format
   showSlider?: boolean; // Render a range slider below the input

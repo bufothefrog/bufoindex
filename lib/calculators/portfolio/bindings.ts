@@ -63,8 +63,7 @@ export function classTargetsFor(get: Get): ClassTarget[] | undefined {
 /**
  * The engine's own check on the portfolio-wide targets (their scope, then
  * their 100% sum), the message the calculator page shows on the
- * class-targets field; undefined when they pass. The intake runs it on the
- * screen that edits the custom targets, so Next stops there too.
+ * class-targets field; undefined when they pass.
  */
 export function classTargetsError(get: Get): string | undefined {
   const errors = validateRebalanceInputsV2({

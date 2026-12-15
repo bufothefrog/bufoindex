@@ -1,6 +1,5 @@
 /**
- * Dot-path access for plain data (the profile, wizard answers, engine
- * inputs). Pure and immutable.
+ * Dot-path access for plain data (the profile, engine inputs). Pure and immutable.
  *
  * - A path is dot separated: 'person.age', 'debts.0.balance'. The empty path
  *   addresses the root value.

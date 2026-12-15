@@ -1,7 +1,7 @@
 /**
  * The explainer budget of the forms (slice b1, fewer explainers): a form
  * says what to enter and nothing more. Every screen of the four calculator
- * forms and of the profile form is walked, for the default profile and for
+ * forms is walked, for the default profile and for
  * a profile that turns every conditional field and note on, so the budget
  * cannot silently grow back:
  *
@@ -18,7 +18,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { FORMS, PROFILE_FORM } from '@/lib/calculators/forms';
 import { CALCULATOR_IDS } from '@/lib/calculators/registry';
 import {
   listRows,
@@ -29,7 +28,8 @@ import {
   visibleScreenNotes,
 } from '@/lib/fields/runtime';
 import type { FieldSpec, FormSpec, Get, ScreenSpec } from '@/lib/fields/types';
-import { fromDefaults } from '@/test/utils/intake';
+import { FORMS } from '@/test/utils/forms';
+import { fromDefaults } from '@/test/utils/formWording';
 
 const SCREEN_BUDGET = 30;
 const LINE_BUDGET = 12;
@@ -62,7 +62,7 @@ const PROFILES: readonly [string, Get][] = [
   ['every conditional field on', fromDefaults(EVERYTHING_ON)],
 ];
 
-const FORM_LIST: readonly FormSpec[] = [...CALCULATOR_IDS.map((id) => FORMS[id]), PROFILE_FORM];
+const FORM_LIST: readonly FormSpec[] = CALCULATOR_IDS.map((id) => FORMS[id]);
 
 function words(text: string | undefined): number {
   if (!text) return 0;
@@ -73,7 +73,7 @@ function sentences(text: string): number {
   return text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length;
 }
 
-/** The option descriptions a choice (or a wizard Yes/No) renders. */
+/** The option descriptions a choice (or a Yes/No) renders. */
 function optionTexts(spec: FieldSpec, get: Get): string[] {
   if (spec.kind !== 'choice' && spec.kind !== 'boolean') return [];
   return resolveOptions(spec, get).flatMap((option) => (option.description ? [option.description] : []));

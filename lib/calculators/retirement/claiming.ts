@@ -5,7 +5,7 @@
  *
  * The claiming age is a calculator-only question (the 'claiming' screen in
  * ./form.ts, surface 'calculator'): it compares one run against another and
- * is not asked by the profile form or any intake. The benefit at each age
+ * is shown only on the calculator page. The benefit at each age
  * comes from the engine's own claiming-age adjustment
  * (calculateSocialSecurityBenefit), never a copy of its formula.
  */

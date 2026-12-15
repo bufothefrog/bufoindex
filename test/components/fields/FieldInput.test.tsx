@@ -3,7 +3,7 @@
  * must have a label linked to its control, help text in its accessible
  * description, and an announced error that replaces the help. Also covered:
  * visibleWhen, nullable auto/override, coupled onChange writes arriving in
- * the same onWrite call, the lg (wizard) size, hints, and custom renderers.
+ * the same onWrite call, the lg size, hints, and custom renderers.
  */
 
 import React from 'react';
@@ -386,7 +386,7 @@ describe('FieldInput: nullable fields', () => {
 });
 
 describe('FieldInput: size lg', () => {
-  it('renders the wizard size through the primitives with the same names and descriptions', () => {
+  it('renders the lg size through the primitives with the same names and descriptions', () => {
     renderField(AGE, { person: { age: 30 } }, { size: 'lg' });
     const box = screen.getByRole('textbox', { name: 'Age' });
     expect(box).toHaveValue('30');
@@ -406,7 +406,7 @@ describe('FieldInput: size lg', () => {
     expect(screen.getByRole('textbox', { name: 'Account name' })).toHaveValue('Roth');
   });
 
-  it('passes the wizard size to the state combobox', () => {
+  it('passes the lg size to the state combobox', () => {
     renderField(STATE, { person: { state: 'TX' } }, { size: 'lg' });
     expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-14', 'text-lg');
   });
@@ -482,7 +482,7 @@ describe('FieldInput: word units', () => {
   });
 });
 
-describe('FieldInput: a blank select (the wizard display layer)', () => {
+describe('FieldInput: a blank select (the display layer)', () => {
   const HSA_COVERAGE: FieldSpec = {
     path: 'hsa.coverage',
     kind: 'select',

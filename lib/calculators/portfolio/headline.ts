@@ -1,7 +1,7 @@
 /**
  * The portfolio rebalancer's headline figures: the cash the plan puts to work, what it leaves over, and the total
  * drift from the target allocation before and after the plan, labelled and
- * formatted once for the results and the dashboard card. Pure.
+ * formatted once. Pure.
  *
  * Every figure comes from the result, so the function takes no inputs; it
  * still fits a caller that passes (result, inputs).

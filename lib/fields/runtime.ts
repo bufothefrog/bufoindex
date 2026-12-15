@@ -289,8 +289,7 @@ export interface ValidateOptions {
 }
 
 /**
- * Relation (cross-field) errors only, keyed by checkOn. The wizard shows
- * these as the screen-level alert.
+ * Relation (cross-field) errors only, keyed by checkOn.
  */
 export function relationErrors(form: FormSpec, get: Get, options: ValidateOptions = {}): FieldErrors {
   const map = fieldMap(form);
@@ -392,8 +391,7 @@ export function summarizeScreen(form: FormSpec, screen: ScreenSpec, get: Get): s
 /**
  * The profile paths a screen answers: each visible field's path (a list
  * contributes its list path, never row paths), followed by the field's
- * covers. Deduplicated, in screen order. The wizard writes and marks
- * provided exactly these paths.
+ * covers. Deduplicated, in screen order.
  */
 export function screenPaths(form: FormSpec, screen: ScreenSpec, get: Get): string[] {
   const paths = new Set<string>();
@@ -409,7 +407,7 @@ export function screenPaths(form: FormSpec, screen: ScreenSpec, get: Get): strin
  * coupled writes (onChange). The Get handed to onChange already sees the new
  * value, so a coupled write derives from what the visitor just entered; the
  * third argument still sees the value before the change. The calculator's
- * FieldInput and the intake wizard both build writes with this.
+ * FieldInput builds writes with this.
  */
 export function fieldWrites(spec: FieldSpec, value: unknown, get: Get): Write[] {
   const after: Get = (path) => (path === spec.path ? value : get(path));

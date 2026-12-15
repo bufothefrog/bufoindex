@@ -2,8 +2,8 @@
  * CalculatorPage with a fake definition registered under the retirement id:
  * the registry heading and disclaimer, inputs from the profile (defaults
  * before hydration), write-through edits, a results skeleton until the first
- * run after hydration, stale results kept and marked, the URL handoff, and
- * live results (no Calculate button).
+ * run after hydration, stale results kept and marked, a stray query or hash
+ * ignored, and live results (no Calculate button).
  */
 
 import React from 'react';
@@ -86,14 +86,13 @@ beforeEach(() => {
 });
 
 describe('CalculatorPage', () => {
-  it('renders the registry heading, the form, the results, NextSteps and the disclaimer', () => {
+  it('renders the registry heading, the form, the results and the disclaimer', () => {
     renderWithProfile(page(<p>Methodology link</p>), { profile: { person: { age: 40, retirementAge: 65 } } });
     expect(screen.getByRole('heading', { level: 1, name: meta.title })).toBeInTheDocument();
     expect(screen.getByText(meta.description)).toBeInTheDocument();
     expect(ageBox()).toHaveValue('40');
     expect(screen.getByText('25 years left from age 40')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: meta.liveResultsLabel })).toHaveTextContent('25 years left');
-    expect(screen.getByText('What next?')).toBeInTheDocument();
     expect(screen.getByText(calculatorDisclaimer('retirement'))).toBeInTheDocument();
     expect(screen.getByText('Methodology link')).toBeInTheDocument();
   });
@@ -165,13 +164,6 @@ describe('CalculatorPage', () => {
     renderWithProfile(page());
     expect(screen.getByRole('alert')).toHaveTextContent('Engine exploded');
     expect(screen.queryByRole('status', { name: 'Loading results' })).not.toBeInTheDocument();
-  });
-
-  it('opens on Results after a profile handoff and strips ?from=profile', () => {
-    window.history.replaceState(null, '', '/tools/retirement-calculator?from=profile');
-    renderWithProfile(page());
-    expect(screen.getByRole('tab', { name: /Results/ })).toHaveAttribute('aria-selected', 'true');
-    expect(window.location.search).toBe('');
   });
 
   it('ignores a stray hash or legacy query and shows the visitor\'s own profile', () => {

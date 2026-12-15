@@ -26,8 +26,8 @@ import { NullableField } from './NullableField';
 import type { FieldInputProps, FieldListProps, FieldSize } from './types';
 
 /**
- * How the intake wizard shows a field it has not had an answer for (its
- * display layer over the working copy; the calculator pages pass none).
+ * How to show a field that has no answer yet (a display layer over the
+ * values; the calculator pages pass none).
  */
 export interface FieldDisplay {
   /**
@@ -50,17 +50,17 @@ export interface FieldDisplay {
 }
 
 export type FieldInputDisplayProps = FieldInputProps & {
-  /** The intake wizard's display layer; omitted on the calculator pages. */
+  /** The display layer for unanswered fields; omitted on the calculator pages. */
   display?: FieldDisplay;
 };
 
 /** The empty option of a blank select or state field. */
 export const BLANK_SELECT_LABEL = 'Select';
 
-/** Added to the label of a select's typical option in the wizard: "Individual (typical)". */
+/** Added to the label of a select's typical option: "Individual (typical)". */
 const TYPICAL_OPTION_SUFFIX = '(typical)';
 
-/** The wizard's lg is the primitives' xl; md renders them exactly as before. */
+/** The field size lg is the primitives' xl; md renders them exactly as before. */
 const INPUT_SIZE: Record<FieldSize, InputSize> = { md: 'md', lg: 'xl' };
 /** BaseInput + Input has no size prop of its own; these match the xl primitives. */
 const TEXT_SIZE: Record<FieldSize, string | undefined> = { md: undefined, lg: 'h-14 text-2xl' };
@@ -89,7 +89,7 @@ function TestIdBox({ testId, children }: { testId?: string; children: React.Reac
 
 /**
  * Renders one FieldSpec with the matching input primitive, at the
- * calculator size (md) or the wizard size (lg). Returns nothing while the
+ * calculator size (md) or the large size (lg). Returns nothing while the
  * spec's visibleWhen is false.
  */
 export function FieldInput({

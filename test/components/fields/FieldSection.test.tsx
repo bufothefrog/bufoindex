@@ -10,7 +10,7 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { FieldSection, FieldSections } from '@/components/fields';
-import { FORMS } from '@/lib/calculators/forms';
+import { FORMS } from '@/test/utils/forms';
 import { CORE_SCREENS } from '@/lib/fields/shared';
 import { getDefaultFinancialProfile, getProfileValue } from '@/lib/profile/defaults';
 import type { FieldSectionsProps } from '@/components/fields';

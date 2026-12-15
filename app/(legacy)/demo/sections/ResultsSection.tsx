@@ -103,11 +103,11 @@ export function ResultsSection() {
         </DemoEntry>
         <DemoEntry
           name="StatGrid from a headline"
-          description={<>A calculator&apos;s <Code>headline.ts</Code> returns StatSpec[]; the results header and the overview card both render it. <Code>fullWidth</Code> lets one figure lead; <Code>size=&quot;lg&quot;</Code> is the results header size.</>}
+          description={<>A calculator&apos;s <Code>headline.ts</Code> returns StatSpec[]; the results header renders it. <Code>fullWidth</Code> lets one figure lead; <Code>size=&quot;lg&quot;</Code> is the results header size.</>}
         >
           <StatGrid stats={HEADLINE} columns={2} fullWidth={['success']} size="lg" />
         </DemoEntry>
-        <DemoEntry name="StatTile loading and centered" description="loading keeps the tile's size while the value is pending (the overview's deferred simulations).">
+        <DemoEntry name="StatTile loading and centered" description="loading keeps the tile's size while the value is pending.">
           <div className="grid grid-cols-2 gap-3">
             <StatTile label="Median ending balance" value={null} format="currency" loading />
             <StatTile label="Scenarios run" value={500} format="count" align="center" />
@@ -188,7 +188,7 @@ export function ResultsSection() {
             <KeyValueList items={DETAILS} layout="grid" />
           </ExpandableListCard>
         </DemoEntry>
-        <DemoEntry name="Disclaimer" description="The footer line every calculator and the overview end with.">
+        <DemoEntry name="Disclaimer" description="The footer line every calculator ends with.">
           <Disclaimer text="Educational estimates, not financial advice." />
         </DemoEntry>
       </DemoBlock>
@@ -196,7 +196,7 @@ export function ResultsSection() {
       <DemoBlock title="Card shells" icon={Wallet}>
         <DemoEntry
           name="BaseCard and DENSE_CARD_CLASSES"
-          description={<>The overview cards and NextSteps spread <Code>DENSE_CARD_CLASSES</Code> (components/ui/cards/density.ts): tighter padding on phones, the default padding from sm up.</>}
+          description={<>Result cards spread <Code>DENSE_CARD_CLASSES</Code> (components/ui/cards/density.ts): tighter padding on phones, the default padding from sm up.</>}
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <BaseCard title="Default padding" icon={Wallet}>

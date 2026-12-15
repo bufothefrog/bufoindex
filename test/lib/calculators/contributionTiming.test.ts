@@ -19,7 +19,6 @@ import { PAYCHECK_CALCULATOR } from '@/lib/calculators/paycheck/definition';
 import { PORTFOLIO_CALCULATOR } from '@/lib/calculators/portfolio/definition';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor } from '@/lib/calculators/runtime';
-import { summarizeRetirement } from '@/lib/dashboard/derive';
 import { normalizeProfile } from '@/lib/profile/defaults';
 import { toTodaysDollars } from '@/lib/utils/displayDollars';
 import { ownerRaw, ownerYearStartRaw, v3DefaultRaw } from '@/test/factories/accountsFixtures';
@@ -204,15 +203,6 @@ describe('the owner with the Roth IRA once a year (ownerYearStartRaw)', () => {
     const inputs = engineInputsFor(RETIREMENT_CALCULATOR, yearly());
     expect(calculateProjectedBalance(inputs)).toBeCloseTo(13494440.92, 1);
     expect(calculateProjectedBalance(engineInputsFor(RETIREMENT_CALCULATOR, untouched()))).toBeCloseTo(13394066.77, 1);
-  });
-
-  it('overview: the +$500 lever keeps the yearly part (15,170,282.20 nominal, $4,650,554 today)', () => {
-    const outcome = summarizeRetirement(engineInputsFor(RETIREMENT_CALCULATOR, yearly()));
-    expect(outcome.status).toBe('ok');
-    if (outcome.status !== 'ok') return;
-    expect(outcome.lever.projectedBalance).toBeCloseTo(15170282.2, 1);
-    // 15,170,282.20 / 1.03^40 (3.262037792).
-    expect(Math.round(toTodaysDollars(outcome.lever.projectedBalance, 0.03, 40))).toBe(4650554);
   });
 
   it('leverage: the ec300fd owner inputs (400 a month, 40 years, 105,800 start); the timing leaf is not read', () => {

@@ -671,7 +671,7 @@ function loadUnansweredAsDefault(profile: FinancialProfile): FinancialProfile {
  * Leaves the form asks in whole units within a range, whose answered stored
  * value may predate that rule: cash.targetMonths once took any number, so
  * a stored answer of 2.5 months would block the allocator (whole
- * months only) while the overview computed with 2.5. An answered value loads
+ * months only). An answered value loads
  * as the nearest whole number, half up (2.5 is 3), within the range, and
  * stays answered; every page then reads the same value. Like
  * UNANSWERED_LOADS_AS, the rule applies to stored payloads only.

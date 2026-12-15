@@ -144,7 +144,7 @@ export function ControlsSection({ idPrefix }: ControlsSectionProps) {
           </div>
           <MoneyInput
             name={`${idPrefix}-blank`}
-            label="Unanswered (intake)"
+            label="Unanswered"
             value={blankMoney}
             onChange={setBlankMoney}
             onClear={() => setBlankMoney(null)}

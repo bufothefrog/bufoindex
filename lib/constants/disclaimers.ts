@@ -23,15 +23,6 @@ export const DISCLAIMER = {
   siteBase: 'Educational tools only.',
   /** Home page. */
   siteAssumptions: 'Results depend on the assumptions you enter and are not predictions.',
-  /** Overview dashboard: opens its footer. */
-  overview:
-    'This overview provides educational information only and should not be considered personalized financial advice.',
-  /** Overview dashboard. */
-  overviewModel:
-    'Every figure is a model output from the inputs and assumptions shown; the profile is stored only in this browser.',
-  /** Overview dashboard: closes its footer. */
-  consultAdvisor:
-    'Consider consulting with a qualified financial advisor before making significant financial decisions.',
 } as const;
 
 export type DisclaimerFragment = (typeof DISCLAIMER)[keyof typeof DISCLAIMER];

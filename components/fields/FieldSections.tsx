@@ -43,8 +43,7 @@ export function FieldSections({
     return screen.tier === 'assumption';
   };
   // A core screen with no answered field holds only placeholder defaults, so
-  // its collapsed line shows the description rather than those defaults
-  // (coreSummary leaves unanswered facts out the same way).
+  // its collapsed line shows the description rather than those defaults.
   const summarize = (screen: ScreenSpec): boolean =>
     screen.tier !== 'core' || visibleScreenFields(form, screen, get).some((spec) => answered.has(spec.path));
   const isCollapsed = (screen: ScreenSpec) => pinned[screen.id] ?? startsCollapsed(screen);
