@@ -11,7 +11,7 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { KeyPointChart, type ChartMarker, type ChartSeries } from '@/components/ui/charts';
 import { ownUnitTick } from '@/lib/chart-scale';
-import { ResizeObserverStub } from '../fields/harness';
+import { ResizeObserverStub } from '@/test/utils/resizeObserver';
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub);
