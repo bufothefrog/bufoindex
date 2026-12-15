@@ -24,6 +24,8 @@ export interface SliderRowProps {
   disabled?: boolean;
   /** A small control after the typed value (a Remove button); the row gains a fourth column for it. */
   action?: React.ReactNode;
+  /** wide gives the label 90px on a phone (5rem by default), so labels such as "Bills a month" stay on one line. */
+  labelWidth?: 'default' | 'wide';
   className?: string;
 }
 
@@ -55,6 +57,7 @@ export function SliderRow({
   invalid = false,
   disabled = false,
   action,
+  labelWidth = 'default',
   className,
 }: SliderRowProps) {
   const labelId = useId();
@@ -84,9 +87,13 @@ export function SliderRow({
       <div
         className={cn(
           'grid items-center gap-2 sm:gap-3',
-          action
-            ? 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem_auto] sm:grid-cols-[110px_minmax(0,1fr)_88px_auto]'
-            : 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[110px_minmax(0,1fr)_88px]',
+          labelWidth === 'wide'
+            ? action
+              ? 'grid-cols-[minmax(0,90px)_minmax(0,1fr)_4.75rem_auto] sm:grid-cols-[110px_minmax(0,1fr)_88px_auto]'
+              : 'grid-cols-[minmax(0,90px)_minmax(0,1fr)_4.75rem] sm:grid-cols-[110px_minmax(0,1fr)_88px]'
+            : action
+              ? 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem_auto] sm:grid-cols-[110px_minmax(0,1fr)_88px_auto]'
+              : 'grid-cols-[minmax(0,5rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[110px_minmax(0,1fr)_88px]',
           disabled && 'opacity-50'
         )}
       >

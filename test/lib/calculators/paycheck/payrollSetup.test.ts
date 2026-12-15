@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { calculateOptimalAllocation } from '@/lib/calculations/core';
 import {
   AUTOMATION_TIERS,
-  IMPLEMENTATION_TIPS,
   payrollSetup,
   setupLineText,
   setupText,
@@ -20,9 +19,8 @@ const lines = (tier: 'basic' | 'intermediate' | 'advanced', r = result) =>
   payrollSetup(tier, r, EXAMPLE).setup.map((l) => setupLineText(l));
 
 describe('payrollSetup', () => {
-  it('lists the three levels and the tips', () => {
+  it('lists the three levels', () => {
     expect(AUTOMATION_TIERS.map((t) => t.value)).toEqual(['basic', 'intermediate', 'advanced']);
-    expect(IMPLEMENTATION_TIPS).toHaveLength(4);
   });
 
   it('basic: everything to checking, then one transfer per allocation', () => {
@@ -38,7 +36,6 @@ describe('payrollSetup', () => {
       '- Roth IRA: $196 bi-weekly',
       '- 401k (Roth + Traditional): $582 bi-weekly',
     ]);
-    expect(basic.pros).toEqual(['Simple to set up', 'Works with any employer']);
   });
 
   it('intermediate: checking and one savings account', () => {

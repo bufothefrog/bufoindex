@@ -19,14 +19,6 @@ export const AUTOMATION_TIERS: readonly { value: AutomationTier; label: string; 
   { value: 'advanced', label: 'Advanced', description: 'Multi-account split' },
 ];
 
-/** General notes shown under every level. */
-export const IMPLEMENTATION_TIPS: readonly string[] = [
-  'Contact your HR/Payroll department with the account routing information',
-  'Changes typically take 1-2 pay periods to take effect',
-  'Keep backup transfers set up during the transition period',
-  'Review and adjust quarterly based on income or expense changes',
-];
-
 /** One setup line: plain, an indented list item, or a blank spacer. */
 export type SetupLine = { kind: 'line'; text: string } | { kind: 'item'; text: string } | { kind: 'gap' };
 
@@ -35,8 +27,6 @@ export interface SetupInstructions {
   title: string;
   description: string;
   setup: SetupLine[];
-  pros: string[];
-  cons: string[];
 }
 
 const line = (text: string): SetupLine => ({ kind: 'line', text });
@@ -63,8 +53,6 @@ export function payrollSetup(tier: AutomationTier, result: AllocationResult, pro
           ...allocations.map((allocation) => item(`${allocation.account}: ${formatCurrency(allocation.amount)} ${phrase}`)),
           ...(remaining > 0 ? [item(`Investment account: ${formatCurrency(remaining)} ${phrase}`)] : []),
         ],
-        pros: ['Simple to set up', 'Works with any employer'],
-        cons: ['Requires manual management', 'Delays in transfers'],
       };
     case 'intermediate':
       return {
@@ -78,8 +66,6 @@ export function payrollSetup(tier: AutomationTier, result: AllocationResult, pro
           line('Then manually allocate the investment portion:'),
           ...allocations.map((allocation) => item(`${allocation.account}: ${formatCurrency(allocation.amount)}`)),
         ],
-        pros: ['Automates savings', 'Keeps spending money separate'],
-        cons: ['Still requires some manual allocation'],
       };
     case 'advanced':
       return {
@@ -93,8 +79,6 @@ export function payrollSetup(tier: AutomationTier, result: AllocationResult, pro
           GAP,
           line('Note: Most payroll systems support 3-4 account splits maximum'),
         ],
-        pros: ['Fully automated', 'No manual transfers needed'],
-        cons: ['Requires employer support', 'Limited account splits'],
       };
   }
 }
