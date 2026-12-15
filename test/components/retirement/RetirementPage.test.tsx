@@ -280,10 +280,11 @@ describe('the drawing example', () => {
     expect(within(seven).queryByRole('img')).not.toBeInTheDocument();
     await user.click(within(seven).getByRole('button', { name: 'Open' }));
     expect(within(seven).getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(seven).getByRole('img')).toHaveAccessibleName(/^Savings rate each retirement age needs/);
+    expect(within(seven).getByRole('img')).toHaveAccessibleName(/^Share of today's pay to save, by retirement age, to reach each age's need\./);
     expect(within(seven).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '1saving 14% of pay now',
-      expect.stringMatching(/^265: needs about \d+%$/),
+      // 1,164 a month brings the balance at 65 to step 4's 2,884,209 need.
+      '265: needs about 13%',
     ]);
   });
 
