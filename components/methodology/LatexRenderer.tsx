@@ -1,5 +1,4 @@
 /**
- * LaTeX Renderer Component
  * Shows a formula that renderLatex already turned into KaTeX markup on the
  * server, so no KaTeX code runs in the browser.
  */
@@ -23,7 +22,7 @@ function LatexRenderer({
 }: LatexRendererProps) {
   const baseClasses = inline
     ? 'inline-block'
-    : 'block text-center my-4 overflow-x-auto';
+    : 'block overflow-x-auto';
   const label = `Mathematical formula: ${latex}`;
   // A display formula wider than its box scrolls sideways inside the box (the
   // page itself does not), so it takes a tab stop: keyboard users can then
@@ -69,7 +68,8 @@ export function DisplayLatex({ latex, html, className = '' }: Omit<LatexRenderer
       latex={latex}
       html={html}
       inline={false}
-      className={`p-4 bg-muted/30 rounded-lg border ${className}`}
+      // KaTeX centres display math with a 1em margin, unlayered CSS that only ! outranks; the drawing sets it flush left.
+      className={`rounded-md border border-border px-3 py-[18px] text-row sm:text-step [&_.katex-display]:m-0! [&_.katex-display>.katex]:text-left! ${className}`}
     />
   );
 }

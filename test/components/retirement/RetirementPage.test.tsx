@@ -512,7 +512,7 @@ describe('the result step alone', () => {
 describe('the methodology page', () => {
   it('renders in the site shell with its formulas', () => {
     render(<MethodologyPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Retirement Calculator Methodology' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Search formulas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Retirement methodology' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Monte Carlo Success Probability' })).toBeInTheDocument();
   });
 });
