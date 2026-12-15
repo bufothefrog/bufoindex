@@ -5,6 +5,8 @@
  */
 
 import React from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
@@ -121,5 +123,13 @@ describe('Flow', () => {
     );
     expect(screen.getByRole('list', { name: 'Steps' })).not.toHaveAttribute('data-flowing');
     expect(container.querySelector('[data-wire]')?.className).toContain('wire-run:before:animate-flow-fall');
+  });
+
+  it('stops the wires only under reduced motion: the wire-run variant reads no pause attribute', () => {
+    const css = readFileSync(resolve(__dirname, '../../../app/globals.css'), 'utf8');
+    const variant = /@custom-variant wire-run \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(variant).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(variant).toContain('@slot;');
+    expect(css).not.toContain('data-motion');
   });
 });

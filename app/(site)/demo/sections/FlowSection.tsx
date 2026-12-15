@@ -268,7 +268,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry
           name="Flowing"
-          description={<>The dots always flow, one gap a second. They stand still under reduced motion and when the footer&apos;s Pause motion is on.</>}
+          description={<>The dots always flow, one gap a second. They stand still under reduced motion.</>}
         >
           <Flow aria-label="Flowing wires">
             <FlowWire />

@@ -17,7 +17,7 @@ const plexMono = IBM_Plex_Mono({
 
 // Applies the persisted theme (same localStorage key as contexts/ThemeContext.tsx)
 // before first paint so dark-preference users don't get a white flash.
-const themeInitScript = `(function(){try{var t=localStorage.getItem('bufo-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=document.documentElement.classList;c.remove('light','dark');c.add(d?'dark':'light');}catch(e){}try{var p=JSON.parse(localStorage.getItem('bufo-preferences')||'null');if(p&&p.state&&p.state.motion===false)document.documentElement.setAttribute('data-motion','paused');}catch(e){}})();`
+const themeInitScript = `(function(){try{var t=localStorage.getItem('bufo-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var c=document.documentElement.classList;c.remove('light','dark');c.add(d?'dark':'light');}catch(e){}})();`
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://bufoindex.com'),

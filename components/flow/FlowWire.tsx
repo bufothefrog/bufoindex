@@ -7,7 +7,7 @@ export interface FlowWireProps {
   className?: string;
 }
 
-/** The dotted connector between two steps; hidden from screen readers when it carries no label. Its dots always flow, unless motion is reduced or paused. */
+/** The dotted connector between two steps; hidden from screen readers when it carries no label. Its dots always flow, unless motion is reduced. */
 export function FlowWire({ label, className }: FlowWireProps) {
   const hasLabel = label !== undefined && label !== null && label !== '';
   return (

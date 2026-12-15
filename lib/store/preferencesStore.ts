@@ -1,10 +1,10 @@
 /**
  * Site-wide display preferences (Zustand + persist, localStorage key
  * 'bufo-preferences', version 1): the dollar display mode shared by every
- * calculator (O15), and whether the wires move (the footer's Pause motion
- * control, on by default). Display only, never a calculation input.
- * `displayMode` and `motion` are persisted; `hasHydrated` is runtime-only.
- * Older payloads may still carry `showMath`; merge drops it.
+ * calculator (O15), and each guided calculator's reveal state. Display only,
+ * never a calculation input. `displayMode` and `guide` are persisted;
+ * `hasHydrated` is runtime-only. Older payloads may still carry `showMath`
+ * or `motion`; merge drops them.
  *
  * Hydration and SSR follow the profile store: storage comes from
  * browserLocalStorage, so on the server (any Node version) persist runs
@@ -23,18 +23,15 @@ import { DEFAULT_DOLLAR_DISPLAY_MODE, type DollarDisplayMode } from '@/lib/utils
 
 export interface PreferencesState {
   displayMode: DollarDisplayMode;
-  /** False once the visitor pauses motion: the wires then stand still. */
-  motion: boolean;
   /** Per calculator, the stages revealed so far; absent until the first visit decides it. */
   guide: Partial<Record<CalculatorId, GuideState>>;
   /** False during SSR and the hydration render; true once storage is read. */
   hasHydrated: boolean;
   setDisplayMode: (mode: DollarDisplayMode) => void;
-  setMotion: (on: boolean) => void;
   setGuide: (id: CalculatorId, state: GuideState) => void;
 }
 
-type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'motion' | 'guide'>;
+type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'guide'>;
 
 export const PREFERENCES_STORAGE_KEY = 'bufo-preferences';
 const PREFERENCES_VERSION = 1;
@@ -69,11 +66,9 @@ export const usePreferencesStore = create<PreferencesState>()(
       markHydrated = () => set({ hasHydrated: true });
       return {
         displayMode: DEFAULT_DOLLAR_DISPLAY_MODE,
-        motion: true,
         guide: {},
         hasHydrated: false,
         setDisplayMode: (mode) => set({ displayMode: mode }),
-        setMotion: (on) => set({ motion: on }),
         setGuide: (id, state) => set((current) => ({ guide: { ...current.guide, [id]: state } })),
       };
     },
@@ -83,20 +78,17 @@ export const usePreferencesStore = create<PreferencesState>()(
       storage: createJSONStorage(browserLocalStorage),
       partialize: (state): PersistedPreferences => ({
         displayMode: state.displayMode,
-        motion: state.motion,
         guide: state.guide,
       }),
       // Any other version passes through to merge, which keeps only valid values.
       migrate: (persisted) => persisted as PersistedPreferences,
-      // Stored data is untrusted: anything but a known mode, or a boolean, keeps the default.
+      // Stored data is untrusted: anything but a known mode keeps the default.
       merge: (persisted, current) => {
-        const stored = persisted as { displayMode?: unknown; motion?: unknown; guide?: unknown } | undefined;
+        const stored = persisted as { displayMode?: unknown; guide?: unknown } | undefined;
         const mode = stored?.displayMode;
-        const motion = stored?.motion;
         return {
           ...current,
           displayMode: isDisplayMode(mode) ? mode : current.displayMode,
-          motion: typeof motion === 'boolean' ? motion : current.motion,
           guide: readGuides(stored?.guide),
         };
       },

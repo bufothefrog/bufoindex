@@ -16,7 +16,6 @@ function seed(state: unknown, version = 1): void {
 
 beforeEach(() => {
   store.getState().setDisplayMode('today');
-  store.getState().setMotion(true);
   store.setState({ guide: {} });
   window.localStorage.clear();
 });
@@ -36,7 +35,7 @@ describe('preferences store', () => {
   it('persists the display mode, nothing else', () => {
     store.getState().setDisplayMode('nominal');
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', motion: true, guide: {} },
+      state: { displayMode: 'nominal', guide: {} },
       version: 1,
     });
   });
@@ -50,23 +49,13 @@ describe('preferences store', () => {
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state).not.toHaveProperty('showMath');
   });
 
-  it('starts with motion on and persists a pause', () => {
-    expect(store.getInitialState().motion).toBe(true);
-    store.getState().setMotion(false);
-    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state.motion).toBe(false);
-  });
-
-  it('rehydrates a stored pause, and keeps motion on for an old payload or a bad value', async () => {
-    seed({ displayMode: 'today', showMath: false, motion: false });
+  it('reads an older payload that still carries motion and drops it', async () => {
+    seed({ displayMode: 'nominal', showMath: false, motion: false });
     await store.persist.rehydrate();
-    expect(store.getState().motion).toBe(false);
-    store.getState().setMotion(true);
-    seed({ displayMode: 'today', showMath: true });
-    await store.persist.rehydrate();
-    expect(store.getState().motion).toBe(true);
-    seed({ displayMode: 'today', motion: 'off' });
-    await store.persist.rehydrate();
-    expect(store.getState().motion).toBe(true);
+    expect(store.getState().displayMode).toBe('nominal');
+    expect(store.getState()).not.toHaveProperty('motion');
+    store.getState().setDisplayMode('today');
+    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state).toEqual({ displayMode: 'today', guide: {} });
   });
 
   it('rehydrates a stored mode', async () => {

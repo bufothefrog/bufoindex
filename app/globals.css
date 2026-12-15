@@ -20,13 +20,11 @@
 
 /*
   wire-run: the wires' dots move, always, unless the visitor prefers reduced
-  motion or paused it in the footer (data-motion="paused" on the root).
+  motion. There is no pause control, by the owner's choice.
 */
 @custom-variant wire-run {
   @media (prefers-reduced-motion: no-preference) {
-    &:where(:root:not([data-motion='paused']) *) {
-      @slot;
-    }
+    @slot;
   }
 }
 
