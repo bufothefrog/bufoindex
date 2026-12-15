@@ -23,6 +23,7 @@ import {
   TextButton,
   type MathLine,
 } from '@/components/flow';
+import { Button } from '@/components/ui/button';
 import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
 
 /** Static figures copied from the approved rebalancer mockup; nothing here is computed. */
@@ -176,6 +177,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [cash, setCash] = useState(1000);
   const [growing, setGrowing] = useState(3000);
   const [chipOn, setChipOn] = useState(false);
+  const [runs, setRuns] = useState(0);
   const [chipOpen, setChipOpen] = useState(false);
   const [picked, setPicked] = useState('traditional');
   const panelId = `${idPrefix}-flow-panel`;
@@ -217,6 +219,18 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
           <ol className="m-0 list-none p-0">
             <FlowWire label="$8,775 + $500 = $9,275" />
           </ol>
+        </DemoEntry>
+        <DemoEntry
+          name="Flowing"
+          description={<>In a <Code>Flow</Code> the dots flow after load and for each new <Code>pulse</Code> value, then rest.</>}
+        >
+          <Flow aria-label="Flowing wires" pulse={runs}>
+            <FlowWire />
+            <FlowWire label="$1,000" />
+          </Flow>
+          <Button onClick={() => setRuns(runs + 1)} className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">
+            Run again
+          </Button>
         </DemoEntry>
       </DemoBlock>
 

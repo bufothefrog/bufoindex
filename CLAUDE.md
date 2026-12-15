@@ -29,7 +29,8 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
     page.tsx             # Home: "Run the numbers", then components/HomeResults: four question
                          #   tiles with the visitor's own answers (useHomeRuns submits the saved
                          #   profile to the four run stores; words from lib/calculators/home.ts)
-                         #   and MoneyFlowDiagram with each box's value (a stacked list below lg)
+                         #   and MoneyFlowDiagram with each box's value, its calculator boxes
+                         #   linking to them (a stacked list below lg)
     tools/portfolio-rebalancing-calculator/  # The rebalancer flow (components/: one file per step)
     tools/paycheck-allocator/  # The paycheck flow (components/: one file per step)
     tools/retirement-calculator/  # The retirement flow (components/: one file per step,
@@ -47,7 +48,7 @@ components/
                          #   TickerCombobox), charts/ (useChartTheme, KeyPointChart)
   fields/                # FlowFields: a FieldSpec as chips, a slider row or a select in the
                          #   flow look
-  flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
+  flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, useFlowPulse, SliderRow,
                          #   MoneySliderRow, MathPanel, ShowMathToggle, InfoPeek,
                          #   SettingChips, and parts.tsx (Chip, ChipLink, Pill, PillLink, CopyPill,
                          #   Row, AccountHeading, FIELD, TextButton, AddLink, Bar) (props only)
@@ -111,6 +112,8 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 ### Marigold
 
 The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (yellow fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-trade`, `text-result`, `text-title`, `text-answer`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Every calculator page is built from `components/flow/`.
+
+**Motion.** CSS first: keyframes and the timings live in `app/globals.css` (`--motion-press`, `--motion-color`, `--motion-burst`, `--motion-flow-cycle`, `--motion-flow-load`, `--motion-flow-pulse`), and every animation or transition is `motion-safe` only, so under reduced motion nothing moves. Animate only transform, opacity, colors, `stroke-dashoffset` or `background-position`. Wire dots (FlowWire, the Home diagram) flow for `--motion-flow-load` after load and for `--motion-flow-pulse` after a result changes (`useFlowPulse` in `components/flow/`, fed by `Flow`'s `pulse` prop, the page's run-store result), and on Home while a tile or box is hovered or focused; they never loop unattended (WCAG 2.2.2). What carries `shadow-hard` and is clickable gets `key-press` (sinks 4px into its shadow); the primary button also gets `ButtonDots` (a link drawn with `buttonVariants()` adds `<ButtonDots />` itself). Home's yellow follows hover and keyboard focus between tiles and diagram boxes (`data-calculator`), Paycheck at rest. Every yellow is the highlight token, never a second yellow, so a per-calculator color can later override `--highlight` on one tile, box or page. No animation library.
 
 ### Theming - non-negotiable
 
