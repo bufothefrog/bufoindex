@@ -1,5 +1,5 @@
 /**
- * Portfolio rebalancer bindings (docs/rebuild-plan.md section 2.5): how the
+ * Portfolio rebalancer bindings: how the
  * profile feeds RebalanceInputsV2. Pure.
  *
  * - Accounts: only the accounts the rebalancer works on (rebalancedAccounts

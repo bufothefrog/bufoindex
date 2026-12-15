@@ -1,5 +1,5 @@
 /**
- * Paycheck bindings (docs/rebuild-plan.md section 2.5): which profile value
+ * Paycheck bindings: which profile value
  * feeds each PaycheckProfile leaf. They reproduce the old profile mapper
  * (toPaycheckProfile; test/lib/calculators/paycheck/bindings.test.ts keeps
  * its output as the golden fixture). Pure.

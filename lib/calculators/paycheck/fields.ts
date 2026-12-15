@@ -1,6 +1,5 @@
 /**
- * Field specs only the paycheck allocator asks (docs/rebuild-plan.md
- * section 2.14): bonuses and fun money, the 401(k), the HSA, IRAs, debts and
+ * Field specs only the paycheck allocator asks: bonuses and fun money, the 401(k), the HSA, IRAs, debts and
  * the allocator's assumptions. The facts other forms also ask come from
  * lib/fields/shared.ts. Pure.
  *
