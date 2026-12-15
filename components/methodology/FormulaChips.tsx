@@ -36,7 +36,7 @@ export function FormulaChips({ panels }: FormulaChipsProps) {
         ))}
       </div>
       {current && (
-        <div id={panelId} role="region" aria-label={current.label} className="mt-3.5 border-t-2 border-ink pt-3.5 text-row">
+        <div key={current.label} id={panelId} role="region" aria-label={current.label} className="panel-open mt-3.5 border-t-2 border-ink pt-3.5 text-row">
           {current.content}
         </div>
       )}

@@ -29,7 +29,7 @@ export interface ChipProps {
   children: React.ReactNode;
 }
 
-const CHIP = 'rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-chip font-medium';
+const CHIP = 'press-shrink rounded-full border-[1.5px] border-ink px-2.5 py-[3px] text-chip font-medium';
 const CHIP_OUTLINED = 'bg-transparent text-foreground hover:bg-muted';
 
 /** A rounded toggle button with a 1.5px ink edge. */
@@ -74,7 +74,7 @@ export function Pill({ children, className, ...props }: PillProps) {
       type="button"
       {...props}
       className={cn(
-        'rounded-full border border-ink px-2.5 py-[3px] text-chip text-muted-foreground hover:text-foreground',
+        'press-shrink rounded-full border border-ink px-2.5 py-[3px] text-chip text-muted-foreground hover:text-foreground',
         FOCUS,
         className
       )}
@@ -98,7 +98,7 @@ export function PillLink({ href, children, className, ...aria }: PillLinkProps) 
       href={href}
       {...aria}
       className={cn(
-        'inline-block rounded-full border border-ink px-2.5 py-[3px] text-chip text-muted-foreground hover:text-foreground',
+        'press-shrink inline-block rounded-full border border-ink px-2.5 py-[3px] text-chip text-muted-foreground hover:text-foreground',
         FOCUS,
         className
       )}
@@ -201,7 +201,7 @@ export function TextButton({ children, className, ...props }: TextButtonProps) {
       type="button"
       {...props}
       className={cn(
-        'inline-flex min-h-8 items-center rounded-sm px-1 text-math leading-normal text-muted-foreground hover:text-foreground',
+        'press-dip inline-flex min-h-8 items-center rounded-sm px-1 text-math leading-normal text-muted-foreground hover:text-foreground',
         FOCUS,
         className
       )}
@@ -218,7 +218,7 @@ export function AddLink({ children, className, ...props }: TextButtonProps) {
       type="button"
       {...props}
       className={cn(
-        'block min-h-8 rounded-sm pt-[9px] text-left text-math leading-normal text-muted-foreground hover:text-foreground',
+        'press-dip block min-h-8 rounded-sm pt-[9px] text-left text-math leading-normal text-muted-foreground hover:text-foreground',
         FOCUS,
         className
       )}

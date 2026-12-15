@@ -30,4 +30,8 @@ export {
   type RowProps,
   type TextButtonProps,
 } from './parts';
+export { RollingText, rollParts, ROLL_MS, type RollingTextProps, type RollParts } from './RollingText';
+export { UpdatingDots, type UpdatingDotsProps } from './UpdatingDots';
+export { prefersMotion, hasInteracted, usePanelOpen } from './motion';
+export { cascadeRuns, applyCascade, itemOf, type CascadeTimings, type FlowItemKind, type WireRun } from './flowCascade';
 export { SettingChips, PanelLabel, type SettingChipsProps, type SettingPanel } from './SettingChips';

@@ -106,6 +106,35 @@
     }
   }
 
+  /* A wire after an edit: a delay and a whole number of cycles, set per wire by
+     Flow (flowCascade.ts); with neither set it is the plain moving wire. */
+  --animate-flow-wave: flow-fall var(--motion-flow-cycle) linear var(--wire-delay, 0s) var(--wire-runs, infinite);
+  --animate-roll-in: roll-in var(--motion-roll) cubic-bezier(0.2, 0.7, 0.3, 1);
+  --animate-panel-open: panel-open var(--motion-panel) ease-out;
+  --animate-updating-dot: updating-dot var(--motion-updating) ease-in-out infinite;
+
+  @keyframes roll-in {
+    from {
+      transform: translateY(0.5em);
+      opacity: 0;
+    }
+  }
+  @keyframes panel-open {
+    from {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+  }
+  @keyframes updating-dot {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    35% {
+      opacity: 1;
+    }
+  }
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -181,6 +210,20 @@
      Whole cycles, so the dots stop where they rest. useFlowPulse reads both. */
   --motion-flow-load: 4s;
   --motion-flow-pulse: 2s;
+  /* After an edit, the wires below the edited step start one after another, this far
+     apart; each runs whole cycles, all done within --motion-flow-pulse. */
+  --motion-flow-stagger: 150ms;
+  /* A changed character of a result figure sliding into place. */
+  --motion-roll: 280ms;
+  /* A panel opened in place fading in and sliding down. */
+  --motion-panel: 200ms;
+  /* A chart's line drawing itself the first time it is seen, then each key point
+     appearing in number order, this far apart, each taking --motion-key-point. */
+  --motion-chart-draw: 400ms;
+  --motion-key-point-stagger: 90ms;
+  --motion-key-point: 180ms;
+  /* One round of the three "updating" dots, which pulse in turn while a run is on. */
+  --motion-updating: 900ms;
 }
 
 @layer base {
@@ -418,3 +461,96 @@
   }
 }
 
+/*
+  A small press for the chips, pills and text buttons (no hard shadow): they
+  shrink a little while pressed. Without motion nothing changes.
+*/
+@utility press-shrink {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: transform;
+    transition-duration: var(--motion-press);
+    transition-timing-function: ease;
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+}
+
+/* The same for a muted text button (Done, Remove, + Add): it dips 1px while pressed. */
+@utility press-dip {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: transform;
+    transition-duration: var(--motion-press);
+    transition-timing-function: ease;
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+}
+
+/*
+  A panel opened in place: it fades in and slides down a few px when it
+  appears (on mount, or when `hidden` comes off). Closing is instant.
+*/
+@utility panel-open {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: var(--animate-panel-open);
+  }
+}
+
+/*
+  A chart's first sight (KeyPointChart): each solid line draws itself
+  (pathLength 1, so one dash is the whole line), a dashed one fades in, and
+  then each key point fades and grows in, in number order (--key-point-order).
+  KeyPointChart adds these only while it draws and only when motion is allowed.
+*/
+/* Before it is seen: hidden on screen only, so a printout shows the chart whole. */
+@utility chart-draw-wait {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    opacity: 0;
+  }
+}
+@utility chart-draw-wait-line {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+}
+@utility chart-draw-line {
+  @media (prefers-reduced-motion: no-preference) {
+    stroke-dasharray: 1 1;
+    animation: chart-draw var(--motion-chart-draw) ease-out both;
+  }
+}
+@utility chart-draw-fade {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: chart-fade var(--motion-chart-draw) ease-out both;
+  }
+}
+@utility chart-draw-point {
+  @media (prefers-reduced-motion: no-preference) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: chart-point var(--motion-key-point) ease-out both;
+    animation-delay: calc(var(--motion-chart-draw) + var(--key-point-order, 0) * var(--motion-key-point-stagger));
+  }
+}
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes chart-point {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
