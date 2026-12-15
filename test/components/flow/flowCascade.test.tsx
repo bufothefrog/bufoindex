@@ -9,7 +9,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cascadeRuns, Flow, FlowStep, FlowWire, itemOf, type FlowItemKind } from '@/components/flow';
 
-const T = { staggerMs: 90, cycleMs: 1000, pulseMs: 2000 };
+const T = { staggerMs: 150, cycleMs: 1000, pulseMs: 2000 };
 const ITEMS = ['step', 'wire', 'step', 'wire', 'step', 'wire', 'step'] as const;
 
 describe('cascadeRuns', () => {
@@ -25,7 +25,7 @@ describe('cascadeRuns', () => {
     expect(cascadeRuns(ITEMS, 2, T)).toEqual([
       { delayMs: 0, runs: 0 },
       { delayMs: 0, runs: 1 },
-      { delayMs: 90, runs: 1 },
+      { delayMs: 150, runs: 1 },
     ]);
   });
 
@@ -86,7 +86,7 @@ describe('Flow', () => {
     const [above, next, last] = wires(container);
     expect(run(above)).toEqual(['0ms', '0']);
     expect(run(next)).toEqual(['0ms', '1']);
-    expect(run(last)).toEqual(['90ms', '1']);
+    expect(run(last)).toEqual(['150ms', '1']);
     rerender(<Steps pulse={2} />);
     expect(wires(container).map(run)).toEqual([
       ['', ''],
