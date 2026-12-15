@@ -2,8 +2,7 @@
  * The payroll setup guide's instructions: how to route one paycheck's plan
  * through direct deposit at three automation levels. Built from the result's
  * own allocations and leftover and the paycheck flow (./headline); nothing is
- * recomputed here. Pure; the old PayrollSetupGuide and the new page both read
- * it.
+ * recomputed here. Pure; the paycheck page's step 7 reads it.
  */
 
 import { PAY_FREQUENCY_META } from '@/lib/constants/frequency';
@@ -89,9 +88,7 @@ export function payrollSetup(tier: AutomationTier, result: AllocationResult, pro
         description: 'Direct deposit splits to multiple accounts automatically',
         setup: [
           line(`Account 1 - Checking: ${formatCurrency(flow.spending)}`),
-          ...allocations
-            .slice(0, 3)
-            .map((allocation, index) => line(`Account ${index + 2} - ${allocation.account}: ${formatCurrency(allocation.amount)}`)),
+          ...allocations.map((allocation, index) => line(`Account ${index + 2} - ${allocation.account}: ${formatCurrency(allocation.amount)}`)),
           ...(remaining > 0 ? [line(`Account ${allocations.length + 2} - Investment: ${formatCurrency(remaining)}`)] : []),
           GAP,
           line('Note: Most payroll systems support 3-4 account splits maximum'),

@@ -14,6 +14,7 @@ import {
   leftText,
   mathRate,
   money,
+  noteRows,
   orderMathLines,
   orderRows,
   payLines,
@@ -22,6 +23,7 @@ import {
   planText,
   rate,
   resultLines,
+  rowTag,
   signedDollars,
   signedMoney,
   spendingLines,
@@ -165,6 +167,23 @@ describe('the artboard example', () => {
       'plan: $4,160 401(k) + $3,120 match + $4,731.12 tax saved + $26,700 placed = $38,711.12 a year',
       '$618,683.49 - $193,889.06 = +$424,794.43',
     ]);
+  });
+
+  it("step 6 in today's dollars: each balance over 1.03^10, the bars unchanged", () => {
+    const today = { mode: 'today' as const, inflationRate: 0.03 };
+    expect(tenYearRows(trace, today).map((r) => [r.label, r.value])).toEqual([
+      ['Today', '$144,272'],
+      ['This plan', '$460,359'],
+    ]);
+    expect(tenYearRows(trace, today).map((r) => r.fraction)).toEqual(tenYearRows(trace).map((r) => r.fraction));
+    expect(differenceText(trace, today)).toBe('+$316,087');
+    expect(texts(tenYearLines(trace, today)).slice(5)).toEqual([
+      "in today's dollars, at 3% inflation a year:",
+      '$193,889.06 / (1 + 3%)^10 = $144,271.67 today',
+      '$618,683.49 / (1 + 3%)^10 = $460,358.62 this plan',
+      '$460,358.62 - $144,271.67 = +$316,086.95',
+    ]);
+    expect(tenYearLines(trace, { mode: 'nominal', inflationRate: 0.03 })).toEqual(tenYearLines(trace));
   });
 });
 
@@ -361,6 +380,49 @@ describe('other situations', () => {
   });
 });
 
+describe('row tags follow what the engine did', () => {
+  const tagOf = (result: AllocationResult, id: string) => orderRows(result).find((r) => r.id === id)!.tagText;
+
+  it('takes the tag from the skip reason before the status rule', () => {
+    expect(rowTag({ state: 'open', skipReason: 'not-available' })).toEqual({ tag: 'none', text: 'None' });
+    expect(rowTag({ state: 'urgent', skipReason: 'income' })).toEqual({ tag: 'none', text: 'None' });
+    expect(rowTag({ state: 'open', skipReason: 'no-room' })).toEqual({ tag: 'full', text: 'Full' });
+    expect(rowTag({ state: 'open', skipReason: 'no-target' })).toEqual({ tag: 'full', text: 'Full' });
+    expect(rowTag({ state: 'urgent', skipReason: 'below-minimum' })).toEqual({ tag: 'short', text: 'Short' });
+    expect(rowTag({ state: 'open', skipReason: 'traditional-preferred' })).toEqual({ tag: 'open', text: 'Open' });
+    expect(rowTag({ state: 'complete', skipReason: null })).toEqual({ tag: 'full', text: 'Full' });
+    expect(rowTag({ state: 'not-applicable', skipReason: null })).toEqual({ tag: 'none', text: 'None' });
+  });
+
+  it('no 401(k): the extra 401(k) step is None, not Open', () => {
+    // The status rule says open; the engine skipped the step: no plan.
+    expect(tagOf(run(PAYCHECK_CASES.no401k), 'additional-401k')).toBe('None');
+  });
+
+  it('income over the phase-out: the Roth IRA is None, not Open', () => {
+    expect(tagOf(run(PAYCHECK_CASES.highEarnerMega), 'roth-ira')).toBe('None');
+  });
+
+  it('a $0 emergency target: Full, not Open', () => {
+    expect(tagOf(run(PAYCHECK_CASES.zeroExpensesFunInverted), 'emergency-full')).toBe('Full');
+  });
+});
+
+describe('notes that belong to no step', () => {
+  it('low-interest debt: one Note row after the steps, with its yearly cost', () => {
+    const result = run(PAYCHECK_CASES.highInterestDebt);
+    const rows = noteRows(result);
+    expect(rows.map((r) => [r.tagText, r.tag, r.label, r.figure, r.noteIds])).toEqual([
+      ['Note', 'note', 'Low-Interest Debt Prepayment', '$24 a year', ['low-interest-debt-prepayment']],
+    ]);
+    expect(texts(rows[0].lines)).toEqual(['Low-Interest Debt Prepayment $24 a year']);
+  });
+
+  it('none in the example', () => {
+    expect(noteRows(run())).toEqual([]);
+  });
+});
+
 describe('plain ASCII everywhere', () => {
   it('every string the formatter returns, for every case', () => {
     for (const inputs of Object.values(PAYCHECK_CASES)) {
@@ -383,6 +445,8 @@ describe('plain ASCII everywhere', () => {
         tenYearRows(trace),
         differenceText(trace),
         tenYearLines(trace),
+        tenYearLines(trace, { mode: 'today', inflationRate: 0.03 }),
+        noteRows(result),
       ]);
       expect(all).toMatch(/^[\x20-\x7e]*$/);
       expect(all).not.toMatch(/\byou should\b/i);

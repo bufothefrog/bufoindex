@@ -54,12 +54,13 @@ describe('payrollSetup', () => {
     ]);
   });
 
-  it('advanced: up to three allocation accounts after checking', () => {
+  it('advanced: every allocation account after checking', () => {
     expect(lines('advanced')).toEqual([
       'Account 1 - Checking: $1,523',
       'Account 2 - 401k Employer Match: $80',
       'Account 3 - HSA Contribution: $169',
       'Account 4 - Roth IRA: $196',
+      'Account 5 - 401k (Roth + Traditional): $582',
       '',
       'Note: Most payroll systems support 3-4 account splits maximum',
     ]);

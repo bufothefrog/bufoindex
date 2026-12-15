@@ -16,6 +16,7 @@ import type {
 import type { PaycheckStepId, StepState } from '@/lib/calculations/stepStatus';
 import { formatCount, formatCurrency, formatPercent } from '@/lib/format';
 import type { AllocationResult, SkippedItem } from '@/lib/types';
+import { displayDollars, type DollarDisplayMode } from '@/lib/utils/displayDollars';
 
 /** One line of shown math (components/flow MathLines). */
 export type TraceLine = MathLine;
@@ -127,7 +128,7 @@ export function spendingLines(trace: PaycheckTrace): TraceLine[] {
 // Step 4: In order
 // ---------------------------------------------------------------------------
 
-export type RowTag = 'short' | 'none' | 'full' | 'open';
+export type RowTag = 'short' | 'none' | 'full' | 'open' | 'note';
 
 const TAGS: Readonly<Record<StepState, { tag: RowTag; text: string }>> = {
   urgent: { tag: 'short', text: 'Short' },
@@ -158,7 +159,8 @@ const ALWAYS_SHOWN: ReadonlySet<PaycheckStepId> = new Set([
 ]);
 
 export interface OrderRow {
-  id: PaycheckStepId;
+  /** The step's id, or the note's id on a Note row. */
+  id: string;
   label: string;
   tag: RowTag;
   /** "Short", "None", "Full", "Open". */
@@ -323,6 +325,25 @@ export function stepLines(result: AllocationResult, step: PaycheckTraceStep): Tr
   return [...figureLines(result.trace, step, step.figures, amountOf(result, step)), ...notes];
 }
 
+/**
+ * A row's tag, from what the engine did rather than the status rule alone
+ * (the rule ignores some inputs the engine uses): a step skipped as not
+ * available or for income is None, one with no room or no target left is
+ * Full, and otherwise the status rule's tag stands.
+ */
+export function rowTag(step: Pick<PaycheckTraceStep, 'state' | 'skipReason'>): { tag: RowTag; text: string } {
+  switch (step.skipReason) {
+    case 'not-available':
+    case 'income':
+      return TAGS['not-applicable'];
+    case 'no-room':
+    case 'no-target':
+      return TAGS.complete;
+    default:
+      return TAGS[step.state];
+  }
+}
+
 /** The rows of step 4, in the engine's order. */
 export function orderRows(result: AllocationResult): OrderRow[] {
   return result.trace.steps
@@ -336,7 +357,7 @@ export function orderRows(result: AllocationResult): OrderRow[] {
           : f?.kind === 'emergency-full' && step.state === 'complete'
             ? dollars(f.held)
             : null;
-      const { tag, text } = TAGS[step.state];
+      const { tag, text } = rowTag(step);
       return {
         id: step.id,
         label: ROW_LABELS[step.id],
@@ -347,6 +368,30 @@ export function orderRows(result: AllocationResult): OrderRow[] {
         noteIds: step.noteIds,
       };
     });
+}
+
+/**
+ * The notes that belong to no step (trace.otherNoteIds, low-interest debt),
+ * as extra rows after the steps, tagged Note; the figure is the note's
+ * yearly cost when it has one.
+ */
+export function noteRows(result: AllocationResult): OrderRow[] {
+  return result.trace.otherNoteIds.flatMap((id): OrderRow[] => {
+    const item = result.skippedItems.find((note) => note.id === id);
+    if (!item) return [];
+    const cost = item.opportunityCost.annual;
+    return [
+      {
+        id: item.id,
+        label: item.item,
+        tag: 'note',
+        tagText: 'Note',
+        figure: cost > 0 ? `${dollars(cost)} a year` : null,
+        lines: noteLines(result, [id]),
+        noteIds: [id],
+      },
+    ];
+  });
 }
 
 /** The Show math panel of step 4: a heading per row, then its lines. */
@@ -522,6 +567,21 @@ export function planText(lines: readonly ResultLine[], trace: PaycheckTrace): st
 // Step 6: In 10 years
 // ---------------------------------------------------------------------------
 
+/**
+ * Which dollars step 6 shows: the projection runs in nominal dollars, and
+ * today's dollars divide by (1 + inflationRate)^years for display only.
+ */
+export interface TenYearDisplay {
+  mode: DollarDisplayMode;
+  inflationRate: number;
+}
+
+const NOMINAL: TenYearDisplay = { mode: 'nominal', inflationRate: 0 };
+
+function shown(trace: PaycheckTrace, nominal: number, display: TenYearDisplay): number {
+  return displayDollars(nominal, display.mode, display.inflationRate, trace.projection.years);
+}
+
 export interface TenYearRow {
   label: 'Today' | 'This plan';
   value: string;
@@ -529,24 +589,25 @@ export interface TenYearRow {
   fraction: number;
 }
 
-/** Today's split against this plan, after the horizon. */
-export function tenYearRows(trace: PaycheckTrace): TenYearRow[] {
+/** Today's split against this plan, after the horizon, in the dollars shown. */
+export function tenYearRows(trace: PaycheckTrace, display: TenYearDisplay = NOMINAL): TenYearRow[] {
   const { current, plan } = trace.projection;
   const top = Math.max(current.tenYear, plan.tenYear);
+  // Deflating both by one factor keeps the ratio, so the bars do not change.
   const share = (v: number) => (top > 0 ? Math.max(0, v) / top : 0);
   return [
-    { label: 'Today', value: dollars(current.tenYear), fraction: share(current.tenYear) },
-    { label: 'This plan', value: dollars(plan.tenYear), fraction: share(plan.tenYear) },
+    { label: 'Today', value: dollars(shown(trace, current.tenYear, display)), fraction: share(current.tenYear) },
+    { label: 'This plan', value: dollars(shown(trace, plan.tenYear, display)), fraction: share(plan.tenYear) },
   ];
 }
 
-/** The step 6 header: "+$424,794". */
-export function differenceText(trace: PaycheckTrace): string {
-  return signedDollars(trace.projection.difference);
+/** The step 6 header: "+$424,794", in the dollars shown. */
+export function differenceText(trace: PaycheckTrace, display: TenYearDisplay = NOMINAL): string {
+  return signedDollars(shown(trace, trace.projection.difference, display));
 }
 
-/** The assumptions and the yearly streams behind the two balances. */
-export function tenYearLines(trace: PaycheckTrace): TraceLine[] {
+/** The assumptions and the yearly streams behind the two balances, then the conversion to today's dollars when shown. */
+export function tenYearLines(trace: PaycheckTrace, display: TenYearDisplay = NOMINAL): TraceLine[] {
   const p = trace.projection;
   const plan = p.plan;
   const lines: TraceLine[] = [
@@ -569,5 +630,16 @@ export function tenYearLines(trace: PaycheckTrace): TraceLine[] {
     expression: `${money(plan.tenYear)} - ${money(p.current.tenYear)}`,
     result: signedMoney(p.difference),
   });
+  if (display.mode === 'today') {
+    const factor = `(1 + ${mathRate(display.inflationRate)})^${p.years}`;
+    const planToday = shown(trace, plan.tenYear, display);
+    const currentToday = shown(trace, p.current.tenYear, display);
+    lines.push(
+      `in today's dollars, at ${mathRate(display.inflationRate)} inflation a year:`,
+      { expression: `${money(p.current.tenYear)} / ${factor}`, result: money(currentToday), after: 'today' },
+      { expression: `${money(plan.tenYear)} / ${factor}`, result: money(planToday), after: 'this plan' },
+      { expression: `${money(planToday)} - ${money(currentToday)}`, result: signedMoney(shown(trace, p.difference, display)) }
+    );
+  }
   return lines;
 }
