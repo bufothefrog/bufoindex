@@ -22,6 +22,9 @@ const THEME: ChartTheme = {
   background: 'hsl(8 8% 8%)',
   muted: 'hsl(9 9% 9%)',
   accent: '#7fb069',
+  ink: 'hsl(10 10% 10%)',
+  highlight: 'hsl(11 11% 11%)',
+  highlightText: 'hsl(12 12% 12%)',
   fontMono: 'TestMono, monospace',
 };
 
@@ -44,6 +47,16 @@ describe('getChartTheme', () => {
     expect(theme.muted).toBe('hsl(0 0% 65%)');
     expect(theme.tertiary).toBe('#5e8b4e');
     expect(theme.accent).toBe('#7fb069');
+  });
+
+  it('reads the Marigold ink and yellow', () => {
+    root.style.setProperty('--ink', '0 0% 6.7%');
+    root.style.setProperty('--highlight', '50.1 100% 68%');
+    root.style.setProperty('--highlight-foreground', '0 0% 6.7%');
+    const theme = getChartTheme();
+    expect(theme.ink).toBe('hsl(0 0% 6.7%)');
+    expect(theme.highlight).toBe('hsl(50.1 100% 68%)');
+    expect(theme.highlightText).toBe('hsl(0 0% 6.7%)');
   });
 
   it('reads the mono font from --font-mono', () => {

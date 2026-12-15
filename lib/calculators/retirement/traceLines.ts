@@ -170,6 +170,12 @@ export function socialSecurityChips(trace: RetirementTrace): SocialSecurityChip[
   }));
 }
 
+/** The Social Security row's note: "$40,359 a year from 67" (today's dollars, as claimed). */
+export function socialSecurityLabel(trace: RetirementTrace): string {
+  const ss = trace.socialSecurity;
+  return `${dollars(ss.adjustedBenefit)} a year from ${ss.claimingAge}`;
+}
+
 /** The healthcare row's note: "estimated from age", or the visitor's own figure ("$9,000 a year"). */
 export function healthcareLabel(trace: RetirementTrace): string {
   const h = trace.healthcare;
@@ -530,6 +536,18 @@ export function keyPoints(trace: RetirementTrace, mode: DollarDisplayMode): KeyP
     points.push({ id: 'end', age: k.end.age, balance: end, label: `${k.end.age}: ${dollars(end)} left` });
   }
   return points.sort((a, b) => a.age - b.age);
+}
+
+/**
+ * The chart's accessible name: the balance at the start, then each key
+ * point ("Balance by age in today's dollars: $25,000 at 30; 65: stop saving,
+ * $1,067,164; ...").
+ */
+export function chartLabel(trace: RetirementTrace, mode: DollarDisplayMode): string {
+  const start = trace.rows[0];
+  const opening = start ? `${dollars(shown(trace, start.balance, mode, 0))} at ${start.age}` : '';
+  const dollarsName = mode === 'today' ? "today's dollars" : 'future dollars';
+  return `Balance by age in ${dollarsName}: ${[opening, ...keyPoints(trace, mode).map((p) => p.label)].filter(Boolean).join('; ')}`;
 }
 
 export interface YearRow {

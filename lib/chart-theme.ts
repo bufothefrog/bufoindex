@@ -16,6 +16,12 @@ export interface ChartTheme {
   background: string;
   muted: string;
   accent: string;
+  /** Marigold: the 2px ink of the flow pages (the foreground; light on the dark page). */
+  ink: string;
+  /** Marigold yellow for key-point markers, the same in both themes. */
+  highlight: string;
+  /** Text on the yellow, the same in both themes. */
+  highlightText: string;
   /** Monospace font stack for axis ticks, labels and legends (--font-mono). */
   fontMono: string;
 }
@@ -65,6 +71,9 @@ export const getChartTheme = (): ChartTheme => {
       background: '#ffffff',
       muted: '#64748b',
       accent: sage.sage400,
+      ink: '#111111', // --ink, light theme
+      highlight: '#FFE45C', // --highlight
+      highlightText: '#111111', // --highlight-foreground
       fontMono: CHART_FONT_MONO_FALLBACK
     };
   }
@@ -84,6 +93,9 @@ export const getChartTheme = (): ChartTheme => {
     background: `hsl(${style.getPropertyValue('--background').trim()})`,
     muted: `hsl(${style.getPropertyValue('--muted-foreground').trim()})`,
     accent: sage.sage400, // main brand color
+    ink: `hsl(${style.getPropertyValue('--ink').trim()})`,
+    highlight: `hsl(${style.getPropertyValue('--highlight').trim()})`,
+    highlightText: `hsl(${style.getPropertyValue('--highlight-foreground').trim()})`,
     fontMono: style.getPropertyValue('--font-mono').trim() || CHART_FONT_MONO_FALLBACK
   };
 };
