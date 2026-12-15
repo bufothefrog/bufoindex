@@ -31,6 +31,7 @@ import {
 import { RetirementConstants } from '@/lib/constants/retirement';
 import { exampleAccountLists } from './accounts';
 import { derivedEmergencyFundBalance, derivedHsaCoverage, derivedTargetRetirementIncome } from './derived';
+import { stableKey } from '@/lib/fields/binding';
 import { getAt, isRecord, setAt } from '@/lib/fields/paths';
 import { isFiniteNumber } from '@/lib/fields/runtime';
 import type { Write } from '@/lib/fields/types';
@@ -471,6 +472,11 @@ function classifyPath(path: string): PathInfo | null {
   return null;
 }
 
+/** True when the profile holds the default values with nothing answered; when it was saved does not count. */
+export function isDefaultProfile(profile: FinancialProfile): boolean {
+  return stableKey({ ...profile, updatedAt: 0 }) === stableKey(getDefaultFinancialProfile());
+}
+
 /**
  * True for a leaf path, a list path, a row path ('debts.0') or a row field
  * path ('debts.0.balance').
@@ -671,7 +677,7 @@ function loadUnansweredAsDefault(profile: FinancialProfile): FinancialProfile {
  * Leaves the form asks in whole units within a range, whose answered stored
  * value may predate that rule: cash.targetMonths once took any number, so
  * a stored answer of 2.5 months would block the allocator (whole
- * months only) while the overview computed with 2.5. An answered value loads
+ * months only). An answered value loads
  * as the nearest whole number, half up (2.5 is 3), within the range, and
  * stays answered; every page then reads the same value. Like
  * UNANSWERED_LOADS_AS, the rule applies to stored payloads only.

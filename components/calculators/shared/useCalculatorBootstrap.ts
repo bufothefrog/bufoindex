@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CalculatorDefinition } from '@/lib/calculators/types';
-import { PROFILE_HANDOFF_PARAM, PROFILE_HANDOFF_VALUE } from '@/lib/calculators/registry';
 import type { CalculatorStore } from '@/lib/store/createCalculatorStore';
 import { withDerivedValues } from '@/lib/profile/derived';
 import { useProfileStore } from '@/lib/store/profileStore';
@@ -10,11 +9,9 @@ import { useProfileStore } from '@/lib/store/profileStore';
 export interface CalculatorBootstrap {
   /** True once the steps below have run; the page shows results only from then on. */
   ready: boolean;
-  /** The page was opened from the wizard or the dashboard (`?from=profile`): phones open on Results. */
-  arrivedFromProfile: boolean;
 }
 
-const NOT_READY: CalculatorBootstrap = { ready: false, arrivedFromProfile: false };
+const NOT_READY: CalculatorBootstrap = { ready: false };
 
 /**
  * Mount order, profile > defaults (docs/rebuild-plan.md section 0.1 item 3).
@@ -22,10 +19,8 @@ const NOT_READY: CalculatorBootstrap = { ready: false, arrivedFromProfile: false
  * profile and nothing runs. Then, once per mount (a ref guards against the
  * StrictMode double effect):
  *
- * 1. Strip the query and the hash with history.replaceState. `?from=profile`
- *    is reported as arrivedFromProfile and then removed, so a reload does
- *    not count as a new arrival. Any other query or hash is dropped unread:
- *    the page always shows the visitor's own profile, never values from the
+ * 1. Strip the query and the hash with history.replaceState, unread: the
+ *    page always shows the visitor's own profile, never values from the
  *    address bar.
  * 2. Submit the profile to the run store immediately (no debounce).
  * 3. Report ready.
@@ -46,12 +41,10 @@ export function useCalculatorBootstrap<E, R>(
     started.current = true;
 
     const { pathname, search, hash } = window.location;
-    const arrivedFromProfile =
-      new URLSearchParams(search).get(PROFILE_HANDOFF_PARAM) === PROFILE_HANDOFF_VALUE;
     if (search !== '' || hash !== '') window.history.replaceState(null, '', pathname);
 
     store.getState().submit(withDerivedValues(useProfileStore.getState().profile), { immediate: true });
-    setBootstrap({ ready: true, arrivedFromProfile });
+    setBootstrap({ ready: true });
   }, [hasHydrated, def, store]);
 
   return bootstrap;

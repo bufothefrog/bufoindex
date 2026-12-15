@@ -4,18 +4,23 @@
  * planned retirement age, the two as numbered key points, the sentence that
  * says both, and the curve as math lines.
  *
- * Display only: it reads the curve from lib/calculations/savingsRate and the
- * inputs the engine already has, and feeds nothing back into a calculation.
+ * Display only: it reads the curve from lib/calculations/savingsRate (each
+ * point carries the figures its math prints) and the inputs the engine
+ * already has, and feeds nothing back into a calculation.
  */
 
+import type { MathLine } from '@/components/flow';
 import { yearStartShareOf } from '@/lib/calculations/contributionSchedule';
+import { RetirementConstants } from '@/lib/constants/retirement';
 import type { RetirementInputs } from '@/lib/calculations/retirement';
 import {
   requiredSavingsCurve,
   type SavingsRateInputs,
   type SavingsRatePoint,
 } from '@/lib/calculations/savingsRate';
+import { growth, mathRate, num } from '@/lib/calculators/retirement/traceLines';
 import { formatCount, formatPercent } from '@/lib/format';
+import { toTodaysDollars, type DollarDisplayMode } from '@/lib/utils/displayDollars';
 
 /**
  * The inputs the markers read: the curve's own plus savings, the yearly part
@@ -28,6 +33,11 @@ export type SavingsRateMarkerInputs = Omit<SavingsRateInputs, 'yearStartShare'> 
 export interface SavingsRateMarkers {
   /** The required-savings curve, one point per retirement age. */
   curve: SavingsRatePoint[];
+  /** The plan's own figures the math lines quote. */
+  basis: Pick<
+    SavingsRateInputs,
+    'targetIncome' | 'startingBalance' | 'currentIncome' | 'inflationRate' | 'riskProfile' | 'startingAge'
+  > & { retirementAge: number; yearStartShare: number };
   /**
    * monthlySavings * 12 / currentIncome in percent (the engine's formula), or
    * null when there is no positive income to divide by.
@@ -68,19 +78,32 @@ function plannedAgeSentence(
  * sentence at all.
  */
 export function savingsRateMarkers(inputs: SavingsRateMarkerInputs): SavingsRateMarkers {
-  const { startingAge, targetIncome, startingBalance, accumulationReturn, currentIncome } = inputs;
+  const { startingAge, targetIncome, startingBalance, accumulationReturn, currentIncome, inflationRate, riskProfile } = inputs;
+  const yearStartShare = yearStartShareOf(inputs.monthlySavings, inputs.yearStartSavings);
   const curve = requiredSavingsCurve({
     startingAge,
     targetIncome,
     startingBalance,
     accumulationReturn,
     currentIncome,
-    yearStartShare: yearStartShareOf(inputs.monthlySavings, inputs.yearStartSavings),
+    inflationRate,
+    riskProfile,
+    yearStartShare,
   });
 
   const hasIncome = Number.isFinite(currentIncome) && currentIncome > 0;
+  const basis = {
+    targetIncome,
+    startingBalance,
+    currentIncome,
+    inflationRate,
+    riskProfile,
+    startingAge,
+    retirementAge: inputs.retirementAge,
+    yearStartShare,
+  };
   if (!hasIncome) {
-    return { curve, currentSavingsRate: null, plannedPoint: null, ageRange: null, sentence: '' };
+    return { curve, basis, currentSavingsRate: null, plannedPoint: null, ageRange: null, sentence: '' };
   }
 
   const currentSavingsRate = ((inputs.monthlySavings * 12) / currentIncome) * 100;
@@ -97,7 +120,7 @@ export function savingsRateMarkers(inputs: SavingsRateMarkerInputs): SavingsRate
     .filter(Boolean)
     .join(' ');
 
-  return { curve, currentSavingsRate, plannedPoint, ageRange, sentence };
+  return { curve, basis, currentSavingsRate, plannedPoint, ageRange, sentence };
 }
 
 export interface SavingsRateKeyPoint {
@@ -125,11 +148,86 @@ export function savingsRateKeyPoints(markers: SavingsRateMarkers): SavingsRateKe
   return points;
 }
 
-/** The curve as math lines: each retirement age, its level monthly saving and that share of pay. */
-export function savingsRateLines(markers: SavingsRateMarkers): string[] {
+function yearsText(n: number): string {
+  return `${n} ${n === 1 ? 'year' : 'years'}`;
+}
+
+/** How the balance grows on this plan, as step 4 words it. */
+function growthNote(markers: SavingsRateMarkers): string {
+  const first = markers.curve[0];
+  return markers.basis.riskProfile === 'tdf'
+    ? "each year grows at the target-date fund's return for that year's age"
+    : `the balance grows at ${mathRate(first.firstReturn)} a year`;
+}
+
+/** One age worked through: its need, what today's balance and 1 a month grow to, the saving and its share of pay. */
+function workedAge(markers: SavingsRateMarkers, p: SavingsRatePoint, mode: DollarDisplayMode): MathLine[] {
+  const b = markers.basis;
+  const perDollar = formatCount(p.growthPerMonthlyDollar, { maxDigits: 2 });
+  const share = b.yearStartShare > 0 ? `, ${formatPercent(b.yearStartShare, { digits: 0 })} of it at each year start,` : '';
+  const lines: MathLine[] = [
+    { heading: `Retire at ${p.retirementAge}` },
+    { expression: `${num(b.targetIncome)} x ${growth(b.inflationRate, p.years)}`, result: num(p.inflatedTargetIncome), after: `a year at ${p.retirementAge}` },
+    { expression: `${num(p.inflatedTargetIncome)} / ${mathRate(RetirementConstants.WITHDRAWAL_RATE)}`, result: num(p.requiredBalance), after: 'need' },
+  ];
+  if (mode === 'today' && p.years > 0) {
+    lines.push({
+      expression: `${num(p.requiredBalance)} / ${growth(b.inflationRate, p.years)}`,
+      result: num(toTodaysDollars(p.requiredBalance, b.inflationRate, p.years)),
+      after: "need in today's dollars",
+    });
+  }
+  if (b.riskProfile === 'tdf') {
+    lines.push(
+      { note: `the target-date fund's return runs from ${mathRate(p.firstReturn)} at ${b.startingAge} to ${mathRate(p.lastReturn)} at ${p.retirementAge - 1}` },
+      { expression: `${num(b.startingBalance)} grown ${yearsText(p.years)}`, result: num(p.startingBalanceGrowth), after: "from today's balance" }
+    );
+  } else {
+    lines.push({
+      expression: `${num(b.startingBalance)} x ${growth(p.firstReturn, p.years)}`,
+      result: num(p.startingBalanceGrowth),
+      after: "from today's balance",
+    });
+  }
+  lines.push({ expression: `1 a month${share} for ${yearsText(p.years)}`, result: perDollar, after: 'per 1 a month' });
+  if (p.requiredMonthlySavings <= 0) {
+    lines.push({ note: `${num(p.startingBalanceGrowth)} from today's balance already covers the ${num(p.requiredBalance)} need, so no further saving is needed` });
+    return lines;
+  }
+  lines.push({
+    expression: `(${num(p.requiredBalance)} - ${num(p.startingBalanceGrowth)}) / ${perDollar}`,
+    result: num(p.requiredMonthlySavings),
+    after: 'a month',
+  });
+  if (b.currentIncome > 0) {
+    lines.push(
+      p.requiredSavingsRate >= 100
+        ? { note: `${num(p.requiredMonthlySavings)} a month x 12 is at least the whole ${num(b.currentIncome)} yearly pay, so the curve stops at 100%` }
+        : {
+            expression: `${num(p.requiredMonthlySavings)} x 12 / ${num(b.currentIncome)}`,
+            result: `${formatCount(p.requiredSavingsRate, { maxDigits: 1 })}%`,
+            after: 'of pay',
+          }
+    );
+  }
+  return lines;
+}
+
+/**
+ * The curve as math lines: the rule, the planned age worked through (when it
+ * is plotted), then each retirement age with its level monthly saving and
+ * that share of pay.
+ */
+export function savingsRateLines(markers: SavingsRateMarkers, mode: DollarDisplayMode = 'nominal'): MathLine[] {
   if (markers.curve.length === 0) return ['no retirement age from 45 to 70 is ten years away'];
+  const b = markers.basis;
+  const planned = markers.curve.find((p) => p.retirementAge === b.retirementAge);
   return [
-    "today's dollars; the monthly saving that, with today's balance, grows to the 4% balance for the target",
+    {
+      note: `For each age: the need as in step 4 (the target income inflated to that age, over ${mathRate(RetirementConstants.WITHDRAWAL_RATE)}), and the saving, held flat from today, that with today's balance grows to it; ${growthNote(markers)}. Like step 4, the need leaves out Social Security and healthcare.`,
+    },
+    ...(planned ? workedAge(markers, planned, mode) : []),
+    { heading: 'Every age' },
     ...markers.curve.map(
       (p) =>
         `retire at ${p.retirementAge}: ${formatCount(p.requiredMonthlySavings, { maxDigits: 0 })} a month = ${formatCount(p.requiredSavingsRate, { maxDigits: 1 })}% of pay`

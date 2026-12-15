@@ -198,11 +198,6 @@ describe('composeDisclaimer', () => {
       'Educational tool only. Results are simulated outcomes under the assumptions you enter, not predictions. Leveraged ETFs can lose most of their value in a severe decline. Not tax or investment advice.',
     ],
     [
-      'overview dashboard',
-      composeDisclaimer(DISCLAIMER.overview, DISCLAIMER.overviewModel, DISCLAIMER.consultAdvisor),
-      'This overview provides educational information only and should not be considered personalized financial advice. Every figure is a model output from the inputs and assumptions shown; the profile is stored only in this browser. Consider consulting with a qualified financial advisor before making significant financial decisions.',
-    ],
-    [
       'home page',
       composeDisclaimer(DISCLAIMER.siteBase, DISCLAIMER.siteAssumptions, DISCLAIMER.advice),
       'Educational tools only. Results depend on the assumptions you enter and are not predictions. Not tax or investment advice.',

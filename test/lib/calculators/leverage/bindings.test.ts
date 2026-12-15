@@ -273,7 +273,7 @@ describe('validateDcaComparisonInputs', () => {
     });
   });
 
-  it('checks the calculator fields against their bounds, but not the intake-only facts', () => {
+  it('checks the calculator fields against their bounds, but not the facts no screen asks', () => {
     const profile = withPatch({
       leverage: { monthlyContribution: 2_000_000, years: 0 },
       strategy: { leverageRatio: 4 },

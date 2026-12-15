@@ -12,6 +12,7 @@ describe('cn', () => {
     expect(cn('text-badge font-semibold', 'text-highlight')).toBe('text-badge font-semibold text-highlight');
     expect(cn('text-display', 'text-foreground')).toBe('text-display text-foreground');
     expect(cn('text-trade', 'text-highlight-foreground')).toBe('text-trade text-highlight-foreground');
+    expect(cn('text-answer', 'text-highlight-foreground')).toBe('text-answer text-highlight-foreground');
   });
 
   it('merges two text sizes and two shadows', () => {
@@ -19,6 +20,8 @@ describe('cn', () => {
     expect(cn('text-result-sm', 'text-result')).toBe('text-result');
     expect(cn('text-tile', 'text-display')).toBe('text-display');
     expect(cn('text-trade-sm', 'text-trade')).toBe('text-trade');
+    expect(cn('text-answer-sm', 'text-answer')).toBe('text-answer');
+    expect(cn('text-display-sm', 'text-display')).toBe('text-display');
     expect(cn('shadow-md', 'shadow-hard')).toBe('shadow-hard');
   });
 });

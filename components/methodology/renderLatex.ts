@@ -1,8 +1,7 @@
 /**
- * Server-side KaTeX rendering for the methodology pages (audit H8). The page,
- * a server component, renders every formula to HTML here, so KaTeX's
- * JavaScript stays on the server and the browser receives finished markup.
- * Only types may be imported from this module into a client component.
+ * Server-side KaTeX rendering for the methodology page: the page, a server
+ * component, renders every formula to HTML here, so KaTeX stays on the server
+ * and the browser receives finished markup. Import only types from a client module.
  */
 
 import katex from 'katex';
@@ -24,8 +23,11 @@ const KATEX_OPTIONS = {
   },
 } as const;
 
+/** The registry fields a page prints; the code-side fields (function name, file path) stay out. */
+type ShownFields = 'id' | 'name' | 'category' | 'latex' | 'variables' | 'description' | 'purpose' | 'example' | 'sources' | 'assumptions' | 'limitations';
+
 /** A formula with its LaTeX rendered; null where KaTeX failed (LatexRenderer shows the source). */
-export interface RenderedFormula extends FormulaRegistryEntry {
+export interface RenderedFormula extends Pick<FormulaRegistryEntry, ShownFields> {
   latexHtml: string | null;
   /** Rendered variable symbols, keyed like `variables`. */
   variableHtml: Readonly<Record<string, string | null>>;
@@ -42,10 +44,23 @@ export function renderLatex(latex: string, inline: boolean): string | null {
   }
 }
 
+/** Source lines that point into the code ("BufoIndex source: ... (lib/...)"); a page never names code. */
+const CODE_SOURCE = /^BufoIndex (source|constants?):/;
+
 /** The formula with its display formula and its variable symbols rendered. */
 export function renderFormula(formula: FormulaRegistryEntry): RenderedFormula {
   return {
-    ...formula,
+    id: formula.id,
+    name: formula.name,
+    category: formula.category,
+    latex: formula.latex,
+    variables: formula.variables,
+    description: formula.description,
+    purpose: formula.purpose,
+    example: formula.example,
+    sources: formula.sources.filter((source) => !CODE_SOURCE.test(source)),
+    assumptions: formula.assumptions,
+    limitations: formula.limitations,
     latexHtml: renderLatex(formula.latex, false),
     variableHtml: Object.fromEntries(
       Object.entries(formula.variables).map(([key, variable]) => [key, renderLatex(variable.symbol, true)])

@@ -23,9 +23,9 @@ export interface PayFrequencyMeta {
   option: string;
   /** In-sentence adjective, e.g. "per bi-weekly paycheck". */
   phrase: string;
-  /** Intake option text, e.g. "Every two weeks". */
+  /** Pay-frequency field option text, e.g. "Every two weeks". */
   intakeOption: string;
-  /** In-sentence cadence of the intake's core summary, e.g. "$4,000 every 2 weeks". */
+  /** In-sentence cadence of the core summary, e.g. "$4,000 every 2 weeks". */
   cadence: string;
   /** Paychecks per month (FREQUENCY_MULTIPLIERS). */
   perMonth: number;
@@ -43,7 +43,7 @@ function meta(
 
 /**
  * label, option and phrase are the paycheck allocator's wording; intakeOption
- * and cadence are the intake's.
+ * is the pay-frequency field's and cadence the core summary's.
  */
 export const PAY_FREQUENCY_META: Readonly<Record<PayFrequency, PayFrequencyMeta>> = {
   weekly: meta('weekly', {

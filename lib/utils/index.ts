@@ -17,7 +17,7 @@ import {
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['badge', 'chip', 'math', 'row', 'body', 'step', 'figure', 'trade-sm', 'trade', 'result-sm', 'result', 'title-sm', 'title', 'tile', 'display'],
+      text: ['badge', 'chip', 'math', 'row', 'body', 'step', 'figure', 'trade-sm', 'trade', 'result-sm', 'result', 'title-sm', 'title', 'tile', 'answer-sm', 'answer', 'display-sm', 'display'],
       shadow: ['hard'],
     },
   },
@@ -28,22 +28,6 @@ const twMerge = extendTailwindMerge({
  */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
-}
-
-/**
- * Format number with commas for real-time input formatting
- */
-export function formatNumberWithCommas(value: string): string {
-  if (!value) return '';
-  
-  // Remove any existing commas and non-digits
-  const digitsOnly = value.replace(/[^\d]/g, '');
-  
-  // Return empty string if no digits
-  if (!digitsOnly) return '';
-  
-  // Add commas every 3 digits from right
-  return digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 /**

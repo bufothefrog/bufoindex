@@ -32,9 +32,6 @@ import type { AccountRow, FinancialProfile, NewCashRow } from '@/lib/profile/typ
 /** The profile's portfolio lists, which every action reads and returns. */
 export type Portfolio = FinancialProfile['portfolio'];
 
-/** Applies one action to the lists on display; the renderers hand this to their components. */
-export type PortfolioUpdate = (reduce: (portfolio: Portfolio) => Portfolio) => void;
-
 const LIST_KEYS = ['accounts', 'securities', 'holdings', 'newCash', 'classTargets', 'customAssetClasses'] as const;
 
 /** Profile path of each portfolio list. */

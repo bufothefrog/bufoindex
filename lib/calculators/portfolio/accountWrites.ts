@@ -6,8 +6,8 @@
  * with their holdings, their newCash rows and the securities only they used.
  *
  * Lists are always written whole; a list that does not change gets no
- * write. No action writes 'provided': the store and the wizard mark the
- * written list paths answered.
+ * write. No action writes 'provided': the store marks the written list
+ * paths answered.
  *
  * The emergency fund copy rule (so the visitor does not type the fund twice
  * and no dollar counts twice): ticking an empty brokerage, adding a 'cash'
@@ -30,7 +30,6 @@ import {
   accountsInEffect,
   emergencyFundAccounts,
   hasHoldings,
-  isAnswered,
   isEmergencyFundAccount,
   type AccountKind,
   type AccountRow,
@@ -92,12 +91,6 @@ function listsFor(get: Get, rows: readonly AccountRow[]): ListsAfter {
  */
 export function writeAccounts(get: Get, rows: readonly AccountRow[]): Write[] {
   return toWrites(listsFor(get, rows));
-}
-
-/** Stores the rows in effect while the list is unanswered (Next on the accounts screen); [] once it is answered. */
-export function acceptAccounts(get: Get): Write[] {
-  if (isAnswered(get, ACCOUNT_PATHS.accounts)) return [];
-  return writeAccounts(get, accountsInEffect(get).rows);
 }
 
 /** The rows in effect with `row` replacing the row of its id, or appended when none has it. */
@@ -243,24 +236,6 @@ export function listHoldingsInstead(get: Get, accountId: string): Write[] {
   const { after, holdings, securities } = materialized(get, row);
   const added = addHolding({ ...readPortfolio(get), holdings, securities }, accountId);
   return toWrites({ ...after, holdings: added.holdings, securities: added.securities });
-}
-
-/**
- * Stores the lists with the account in them and removes its holdings and
- * the securities only they referenced: the typed balance is the value again.
- */
-export function useOneBalanceInstead(get: Get, accountId: string): Write[] {
-  const row = findRow(get, accountId);
-  if (!row) return [];
-  const { after, holdings, securities } = materialized(get, row);
-  const removed = holdings.filter((h) => h.accountId === accountId);
-  if (removed.length === 0) return toWrites(after);
-  const kept = holdings.filter((h) => h.accountId !== accountId);
-  return toWrites({
-    ...after,
-    holdings: kept,
-    securities: withoutSecuritiesOnlyHeldBy(securities, removed, kept),
-  });
 }
 
 /**

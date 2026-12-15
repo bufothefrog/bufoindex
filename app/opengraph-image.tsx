@@ -1,9 +1,8 @@
 import { ImageResponse } from 'next/og';
 
 // Hex values are used here intentionally: ImageResponse renders outside the
-// Tailwind pipeline, so semantic tokens are unavailable. Colors mirror the
-// sage brand scale defined in app/globals.css (sage-50 #f6f7f6, sage-300
-// #9fb09f, sage-500 #5e8b4e) plus the dark ink ground #20261d.
+// Tailwind pipeline, so semantic tokens are unavailable. The values mirror
+// the Marigold tokens in app/globals.css (ink #111111, highlight #FFE45C).
 export const alt = 'BufoIndex — personal-finance calculators that show their work';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -19,7 +18,7 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           justifyContent: 'center',
           padding: '80px',
-          backgroundColor: '#20261d',
+          backgroundColor: '#ffffff',
         }}
       >
         <div
@@ -33,14 +32,15 @@ export default function OpengraphImage() {
             style={{
               width: '96px',
               height: '8px',
-              backgroundColor: '#5e8b4e',
+              backgroundColor: '#FFE45C',
+              border: '2px solid #111111',
             }}
           />
           <div
             style={{
               fontSize: '112px',
               fontWeight: 700,
-              color: '#f6f7f6',
+              color: '#111111',
               letterSpacing: '-0.02em',
             }}
           >
@@ -49,7 +49,7 @@ export default function OpengraphImage() {
           <div
             style={{
               fontSize: '40px',
-              color: '#9fb09f',
+              color: '#111111',
             }}
           >
             Personal-finance calculators that show their work

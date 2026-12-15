@@ -93,8 +93,8 @@ describe('page shell', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it('strips ?from=profile after a handoff', () => {
-    window.history.replaceState(null, '', '/tools/paycheck-allocator?from=profile');
+  it('strips a query on arrival', () => {
+    window.history.replaceState(null, '', '/tools/paycheck-allocator?c=500');
     render(<PaycheckPage />);
     expect(window.location.search).toBe('');
     expect(step('Do this each paycheck')).toBeInTheDocument();

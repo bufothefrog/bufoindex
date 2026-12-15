@@ -2,7 +2,7 @@
  * Derived typical values (lib/profile/derived.ts): each rule answered,
  * unanswered and with its dependency itself unanswered; the stored profile
  * left alone; and the single-function guarantee, that every reader of a
- * profile (engine inputs, dashboard figures) sees the same derived value.
+ * profile (engine inputs, field specs) sees the same derived value.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -14,7 +14,6 @@ import { PORTFOLIO_CALCULATOR } from '@/lib/calculators/portfolio/definition';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor, prepareRun } from '@/lib/calculators/runtime';
 import type { CalculatorDefinition } from '@/lib/calculators/types';
-import { summarizeCashBuffer } from '@/lib/dashboard/derive';
 import { getAt, setAt } from '@/lib/fields/paths';
 import { getDefaultFinancialProfile, normalizeProfile } from '@/lib/profile/defaults';
 import {
@@ -164,7 +163,7 @@ describe('withDerivedValues', () => {
     expect(oldMustPay.cash.emergencyFundBalance).toBe(7500);
   });
 
-  it('takes the answered list from the caller when given (the wizard)', () => {
+  it('takes the answered list from the caller when given', () => {
     const stored = profileWith({ 'spending.necessaryMonthly': 2000, 'cash.emergencyFundBalance': 777 });
     expect(withDerivedValues(stored).cash.emergencyFundBalance).toBe(6000);
     expect(withDerivedValues(stored, ['cash.emergencyFundBalance']).cash.emergencyFundBalance).toBe(777);
@@ -236,7 +235,6 @@ describe('every reader sees the derived value, never the stored one', () => {
     // 12 x (2,000 + 450) = 29,400 -> 29,000; 12 x (4,000 + 450) = 53,400 -> 53,000.
     expect(engineInputsFor(RETIREMENT_CALCULATOR, at(2000)).targetIncome).toBe(29000);
     expect(engineInputsFor(RETIREMENT_CALCULATOR, at(4000)).targetIncome).toBe(53000);
-    expect(summarizeCashBuffer(at(4000)).balance).toBe(12000);
   });
 
   it('follows a joint filing status into the paycheck HSA coverage', () => {
@@ -252,9 +250,9 @@ describe('every reader sees the derived value, never the stored one', () => {
 });
 
 // A source check: the rule above covers every reader that goes through
-// engineInputsFor, prepareRun or summarizeCashBuffer. A new file that names a
-// derived leaf, or calls toEngineInputs, must be reviewed for the same
-// guarantee and added here with its reason.
+// engineInputsFor or prepareRun. A new file that names a derived leaf, or
+// calls toEngineInputs, must be reviewed for the same guarantee and added
+// here with its reason.
 const ROOT = join(__dirname, '..', '..', '..');
 const DERIVED_LEAF_SOURCE =
   /emergencyFundBalance|targetRetirementIncome|hsa\.coverage\b|EMERGENCY_FUND_BALANCE|HSA_COVERAGE\b|paycheck\.expectedRetirementBracket|EXPECTED_RETIREMENT_BRACKET|toEngineInputs\(/;
@@ -266,13 +264,12 @@ const REVIEWED: Readonly<Record<string, string>> = {
   'lib/calculators/retirement/definition.ts': 'The engine base applies withDerivedValues to the default profile.',
   'lib/calculators/paycheck/bindings.ts': 'Bindings run only through lib/calculators/runtime.ts.',
   'lib/calculators/retirement/bindings.ts': 'Bindings run only through lib/calculators/runtime.ts.',
-  'lib/calculators/paycheck/fields.ts': 'Field specs read through the get of useCalculatorValues or the wizard, both derived.',
+  'lib/calculators/paycheck/fields.ts': 'Field specs read through the derived get of useCalculatorValues.',
   'lib/calculators/paycheck/form.ts': 'The form lists the field specs.',
-  'lib/calculators/retirement/fields.ts': 'Field specs read through the get of useCalculatorValues or the wizard, both derived.',
-  'lib/fields/shared.ts': 'Field specs read through the get of useCalculatorValues or the wizard, both derived.',
-  'lib/dashboard/derive.ts': 'summarizeCashBuffer applies withDerivedValues.',
+  'lib/calculators/retirement/fields.ts': 'Field specs read through the derived get of useCalculatorValues.',
+  'lib/fields/shared.ts': 'Field specs read through the derived get of useCalculatorValues.',
   'lib/profile/accounts.ts': 'Reads cash.emergencyFundBalance and hsa.coverage only through the derived get its callers pass.',
-  'lib/calculators/portfolio/accountWrites.ts': 'Copies cash.emergencyFundBalance from the derived get of the accounts renderer.',
+  'lib/calculators/portfolio/accountWrites.ts': 'Copies cash.emergencyFundBalance from the derived get of useCalculatorValues.',
   'lib/calculators/paycheck/accountRows.ts': 'Reads the emergency fund and hsa.coverage through the derived get of useCalculatorValues.',
   'app/(site)/tools/paycheck-allocator/components/AccountsStep.tsx': 'Reads and writes the field specs through the derived get of useCalculatorValues.',
   'app/(site)/tools/paycheck-allocator/components/Settings.tsx': 'Reads the retirement bracket spec through the derived get of useCalculatorValues.',
@@ -324,6 +321,5 @@ describe('a profile saved at 3bb0132 with the old example stored but unanswered'
     expect(paycheck.preferences.currentEmergencyFund).toBe(9000);
     const retirement = engineInputsFor(RETIREMENT_CALCULATOR, profile);
     expect(retirement).toMatchObject({ startingAge: 30, retirementAge: 60, lifeExpectancy: 85, targetIncome: 41000 });
-    expect(summarizeCashBuffer(profile).balance).toBe(9000);
   });
 });

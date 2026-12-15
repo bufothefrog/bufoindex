@@ -1,8 +1,7 @@
 /**
  * Field schema types. A FieldSpec describes one profile field (keyed by its
  * profile path); a FormSpec groups fields into topic screens. The same spec
- * drives the wizard, the calculator sections, validation, the collapsed
- * summaries and profile completeness.
+ * drives the calculator sections, validation and the collapsed summaries.
  *
  * The runtime that interprets these types lives in paths.ts, runtime.ts and
  * binding.ts; edge semantics are documented there.
@@ -11,24 +10,13 @@
 /** design 2.4: Quick answers / Details worth looking up / Assumptions */
 export type Tier = 'core' | 'details' | 'assumption';
 /**
- * Where a screen appears (default 'both').
+ * Whether a screen asks a lasting fact (default 'both') or is calculator-only.
  *
- * 'calculator' is the calculator-only flag: a question one calculator needs
- * for one run, not a lasting fact about the person. Such a screen is never in
- * the profile form, the profile wizard, the review page, the completeness
- * figure or any /start/<intent> intake; it shows only as an input card on its
- * calculator page. It is honored in one place each: composeProfileForm
- * (lib/calculators/forms.ts) leaves it out of PROFILE_FORM, which the profile
- * wizard, the review page and completeness read, and the intakes ask only
- * 'intake'-surface screens (getIntakeScreens in lib/constants/intake.ts).
- *
- * Its values still live in the one stored profile, so the browser remembers
- * them between visits. That is the orchestrating session's default on an open
- * question (remember or ask again each run), not a decision by the site owner.
- *
- * 'intake' is the reverse: asked by the intakes only, never on the page.
+ * 'calculator' marks a question one calculator needs for one run, not a
+ * lasting fact about the person. Its values still live in the one stored
+ * profile, so the browser remembers them between visits.
  */
-export type Surface = 'both' | 'intake' | 'calculator';
+export type Surface = 'both' | 'calculator';
 export type FieldKind = 'money' | 'number' | 'percent' | 'slider' | 'select' | 'choice' | 'boolean'
   | 'state' | 'text' | 'list' | 'custom';
 export type Get = (path: string) => unknown;
@@ -44,9 +32,9 @@ export interface FieldSpec {
   kind: FieldKind;
   /** Sentence case, the calculator label. */
   label: string;
-  /** Wizard heading when the field is alone on a screen. */
+  /** Question heading when the field is alone on a screen. */
   question?: string;
-  /** hint renders as LookupHint ("where to find this"). */
+  /** hint says where to find the value. */
   help?: Text; hint?: Text;
   placeholder?: string; unit?: { prefix?: string; suffix?: string };
   options?: readonly FieldOption[] | ((get: Get) => readonly FieldOption[]);
@@ -84,10 +72,8 @@ export interface ScreenSpec {
   id: string; title: string; question?: string; description?: string;
   tier: Tier; surface?: Surface; fields: readonly string[]; notes?: readonly ScreenNote[];
   /**
-   * Optional information: the profile form asks it last, in its "Optional"
-   * section; a calculator's own intake (/start/<intent>) does not ask it (the
-   * calculator page still shows it); and it never counts toward profile
-   * completeness. The one place that says which screens are optional.
+   * Optional information. The calculator page shows it like any other
+   * screen; nothing else reads the flag.
    */
   optional?: boolean;
 }
@@ -97,6 +83,4 @@ export interface FormSpec {
   fields: readonly FieldSpec[];
   screens: readonly ScreenSpec[];
   relations?: readonly CrossFieldRule[];
-  /** Derived writes (retirementAge >= age + 1). */
-  onSubmit?: (get: Get, provided: ReadonlySet<string>) => Write[];
 }

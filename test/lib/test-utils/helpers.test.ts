@@ -1,43 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { screen } from '@testing-library/react'
-// next/navigation is imported before the helper on purpose: the async
-// factory form works in any import order.
-import { useRouter, useSearchParams, redirect, notFound } from 'next/navigation'
-import { resetRouterMock, routerMock } from '@/test/utils/navigation'
 import { clearBrowserState, resetProfileStore } from '@/test/utils/stores'
 import { renderWithProfile } from '@/test/utils/render'
 import { getDefaultFinancialProfile } from '@/lib/profile/defaults'
 import { useProfileStore } from '@/lib/store/profileStore'
 
-vi.mock('next/navigation', async () =>
-  (await import('@/test/utils/navigation')).nextNavigationFactory('a=1&b=two')
-)
-
 function AgeProbe() {
   const age = useProfileStore((s) => s.profile.person.age)
   return createElement('p', null, `Age is ${age}`)
 }
-
-describe('navigation helpers', () => {
-  it('records router calls and forgets them on reset', () => {
-    const router = useRouter()
-    router.push('/start')
-    router.replace('/overview')
-    expect(routerMock.push).toHaveBeenCalledWith('/start')
-    expect(routerMock.replace).toHaveBeenCalledTimes(1)
-
-    resetRouterMock()
-    expect(routerMock.push).not.toHaveBeenCalled()
-    expect(routerMock.replace).not.toHaveBeenCalled()
-  })
-
-  it('serves the configured search string and throws from redirect and notFound', () => {
-    expect(useSearchParams().get('b')).toBe('two')
-    expect(() => redirect('/start')).toThrow('NEXT_REDIRECT:/start')
-    expect(() => notFound()).toThrow('NEXT_NOT_FOUND')
-  })
-})
 
 describe('resetProfileStore', () => {
   it('restores defaults and the hydration flag', () => {

@@ -11,7 +11,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { MoneySliderRow, SliderRow, type SliderRowProps } from '@/components/flow';
-import { ResizeObserverStub } from '../fields/harness';
+import { ResizeObserverStub } from '@/test/utils/resizeObserver';
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub);

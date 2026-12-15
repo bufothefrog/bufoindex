@@ -10,8 +10,7 @@ import { BaseInputProps, AccessibilityProps } from '@/lib/design-system/types';
 
 /**
  * Input sizes shared by the input primitives. sm, md and lg size the control
- * only; xl is the intake wizard's size (a 56px control with large text and a
- * larger label).
+ * only; xl is a 56px control with large text and a larger label.
  */
 export type InputSize = 'sm' | 'md' | 'lg' | 'xl';
 

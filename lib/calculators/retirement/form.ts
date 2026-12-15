@@ -1,8 +1,7 @@
 /**
  * Retirement calculator form:
  * every field the retirement engine uses, in topic screens. The calculator
- * page shows them all; the retirement intake asks the profile screens after
- * the core (the shared accounts screen and the target). Monthly investing
+ * page shows them all. Monthly investing
  * is a calculator-only control: Auto is the sum of the normal
  * contributions, Custom one run's own figure; on Auto, the IRA and taxable
  * parts may each be paid once a year at the start instead of monthly. The optional Social Security and healthcare
@@ -23,7 +22,6 @@ import {
   RETIREMENT_AFTER_AGE,
   RETIREMENT_AGE,
   STATE,
-  intakeDerivedWrites,
   withOverrides,
 } from '@/lib/fields/shared';
 import type { FieldSpec, FormSpec, ScreenSpec } from '@/lib/fields/types';
@@ -49,8 +47,7 @@ import {
 } from './fields';
 
 // The basics as the retirement page asks them: the shared help, with the
-// old calculator's placeholders. Core screens show on the calculator page
-// only (the intake asks the shared core).
+// old calculator's placeholders.
 const HOME_STATE = withOverrides(STATE, { placeholder: 'Select your state...' });
 const MUST_PAY = withOverrides(NECESSARY_MONTHLY, { placeholder: '4,000' });
 
@@ -68,8 +65,6 @@ const BASICS_SCREENS: readonly ScreenSpec[] = CORE_SCREENS.map((screen) => ({
   fields: screen.fields.filter((path) => path !== NET_PAY.path),
 }));
 
-// The help on the target and Social Security screens stays the intake's,
-// word for word: the wizard asks these screens too.
 const MONTHLY_SAVINGS = withOverrides(MONTHLY_INVESTING, {
   summary: (value, get) =>
     `saving ${formatCurrency(typeof value === 'number' ? value : monthlyInvestingAuto(get))}/mo`,
@@ -155,5 +150,4 @@ export const RETIREMENT_FORM: FormSpec = {
     },
   ],
   relations: [RETIREMENT_AFTER_AGE, LIFE_EXPECTANCY_AFTER_RETIREMENT],
-  onSubmit: intakeDerivedWrites,
 };

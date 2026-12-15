@@ -1,7 +1,6 @@
 /**
- * Help text and the error under a field: the one rule every input primitive
- * and field group uses (BaseInput, Checkbox, SelectInput, StateSelector,
- * ChoiceGroup, FieldList). Help is hidden while an error shows, and the
+ * Help text and the error under a field: the one rule the input primitives
+ * use (BaseInput, SelectInput). Help is hidden while an error shows, and the
  * error is announced. Pair it with fieldMessageIds so the control's
  * aria-describedby points at whichever of the two is rendered.
  */
@@ -30,8 +29,8 @@ export interface FieldMessagesProps {
   error?: string;
   className?: string;
   /**
-   * Prefix the error with the warning glyph (default). SelectInput and
-   * StateSelector have always shown a plain error line and pass false.
+   * Prefix the error with the warning glyph (default). SelectInput has always
+   * shown a plain error line and passes false.
    */
   glyph?: boolean;
 }

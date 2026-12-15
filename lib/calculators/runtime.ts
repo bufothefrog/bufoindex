@@ -34,10 +34,8 @@ export interface PreparedRun<E> {
  * The engine inputs (as engineInputsFor) and the validation errors in one
  * pass, so the run store builds the engine inputs once per submit.
  *
- * Form checks first: validateFields has no surface filter, so this validates
- * screen by screen over the form's calculator-surface screens ('both' and
- * 'calculator'), which is what the calculator page shows; intake-only
- * screens are not checked. Then def.validate on the engine inputs, mapped
+ * Form checks first, screen by screen over the form's screens (a field on no
+ * screen is not checked). Then def.validate on the engine inputs, mapped
  * back through engineErrorsToFields. On the same path the form message wins,
  * because it names the field and its bounds the way the input shows them;
  * engine errors fill only the paths the form left clean.
@@ -51,7 +49,7 @@ export function prepareRun<E, R>(def: CalculatorDefinition<E, R>, values: Financ
       if (!Object.prototype.hasOwnProperty.call(errors, path)) errors[path] = message;
     }
   };
-  for (const screen of screensFor(def.form, get, { mode: 'all', surface: 'calculator' })) {
+  for (const screen of screensFor(def.form, get)) {
     add(validateFields(def.form, get, { screen }));
   }
   add(engineErrorsToFields(def.bindings, def.validate(inputs), get));

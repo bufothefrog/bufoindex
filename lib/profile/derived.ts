@@ -9,11 +9,9 @@
  * typical value.
  *
  * withDerivedValues is the one place these rules live. Every reader that
- * turns a profile into engine inputs, dashboard figures, summaries or the
- * wizard's grey typical values goes through it (engineInputsFor and
- * prepareRun in lib/calculators/runtime.ts, useCalculatorValues, the
- * overview dashboard and the wizard), so a calculator, the dashboard and the
- * wizard cannot disagree. Reading never rewrites the stored profile: the
+ * turns a profile into engine inputs or summaries goes through it
+ * (engineInputsFor and prepareRun in lib/calculators/runtime.ts,
+ * useCalculatorValues), so two calculators cannot disagree. Reading never rewrites the stored profile: the
  * function returns a new object and the store is not written.
  *
  * The rules (change them here):
@@ -89,8 +87,7 @@ export const DERIVED_PATHS: readonly string[] = Object.keys(DERIVED_RULES);
 
 /**
  * The profile with every unanswered derived leaf filled from the answers.
- * `answered` defaults to profile.provided; the wizard passes its own list
- * (answered on arrival, answered in this visit, or edited on a screen).
+ * `answered` defaults to profile.provided; a caller may pass its own list.
  * Returns the same object when nothing changes. Each rule reads the
  * profile as filled by the rules before it (the retirement bracket reads
  * the target retirement income, derived or answered).

@@ -8,5 +8,7 @@ describe('SiteFooter', () => {
     render(<SiteFooter />);
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Not tax or investment advice.');
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    // Away from Home there is no reset control.
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

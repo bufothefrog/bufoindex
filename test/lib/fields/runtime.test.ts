@@ -1,7 +1,7 @@
 /**
- * Tests for the field-schema runtime: screen selection ('all' and
- * 'remaining'), visibility, validation (field checks, list rows, relations),
- * summaries and the paths a screen answers. The form below is synthetic but
+ * Tests for the field-schema runtime: screen selection, visibility,
+ * validation (field checks, list rows, relations) and summaries. The form
+ * below is synthetic but
  * shaped like the paycheck and retirement forms.
  */
 
@@ -21,7 +21,6 @@ import {
   resolveOverrideDefault,
   resolveText,
   rowGet,
-  screenPaths,
   screensFor,
   summarizeScreen,
   validateFields,
@@ -97,7 +96,7 @@ const SCREENS: Record<string, ScreenSpec> = {
     ],
   },
   workplace: {
-    id: 'workplace', title: '401(k)', tier: 'details', surface: 'intake',
+    id: 'workplace', title: '401(k)', tier: 'details',
     fields: ['workplace.has401k', 'workplace.matchPercent'],
   },
   match: { id: 'match', title: 'Match only', tier: 'details', fields: ['workplace.matchPercent'] },
@@ -233,74 +232,19 @@ describe('visibleScreenFields and visibleScreenNotes', () => {
 describe('screensFor', () => {
   const ALL = ['about', 'pay', 'target', 'workplace', 'debts', 'holdings', 'healthcare'];
 
-  it("'all' mode keeps every screen with a visible field, in form order", () => {
-    // 'match' holds only the hidden match field, so it is dropped in every mode.
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all' }))).toEqual(ALL);
-    expect(ids(screensFor(FORM, getWith(['workplace.has401k', true]), { mode: 'all' }))).toEqual([
+  it('keeps every screen with a visible field, in form order', () => {
+    // 'match' holds only the hidden match field, so it is dropped.
+    expect(ids(screensFor(FORM, getWith()))).toEqual(ALL);
+    expect(ids(screensFor(FORM, getWith(['workplace.has401k', true])))).toEqual([
       'about', 'pay', 'target', 'workplace', 'match', 'debts', 'holdings', 'healthcare',
     ]);
   });
 
-  it("'all' mode ignores provided", () => {
-    const provided = ['person.age', 'person.filingStatus'];
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', provided }))).toEqual(ALL);
-  });
-
-  it("'remaining' mode drops a screen whose visible fields are all provided", () => {
-    const provided = new Set(['person.age', 'person.filingStatus', 'debts']);
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided }))).toEqual([
-      'pay', 'target', 'workplace', 'holdings', 'healthcare',
-    ]);
-  });
-
-  it("'remaining' mode keeps a partly provided screen", () => {
-    const screens = screensFor(FORM, getWith(), { mode: 'remaining', provided: ['income.grossPerPaycheck'] });
-    expect(ids(screens)).toContain('pay');
-    // The renderer then shows every field of the kept screen.
-    expect(visibleScreenFields(FORM, SCREENS.pay, getWith()).map((spec) => spec.path)).toEqual([
-      'income.grossPerPaycheck',
-      'income.netPerPaycheck',
-    ]);
-  });
-
-  it("'remaining' mode counts only visible fields: a hidden unanswered field does not keep a screen", () => {
-    const provided = ['workplace.has401k'];
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided }))).not.toContain('workplace');
-    // Once the field shows (401(k) is Yes), the unanswered match keeps the screen.
-    expect(ids(screensFor(FORM, getWith(['workplace.has401k', true]), { mode: 'remaining', provided }))).toContain(
-      'workplace'
-    );
-  });
-
-  it("'remaining' mode reads a custom field by its own path, not its covers", () => {
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided: ['portfolio.securities'] }))).toContain(
-      'holdings'
-    );
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided: ['portfolio.holdings'] }))).not.toContain(
-      'holdings'
-    );
-  });
-
-  it("'remaining' mode reads a list by its list path, not its row paths", () => {
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided: ['debts.0.balance'] }))).toContain('debts');
-    expect(ids(screensFor(FORM, getWith(), { mode: 'remaining', provided: ['debts'] }))).not.toContain('debts');
-  });
-
   it('filters by tier', () => {
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', tiers: ['core'] }))).toEqual(['about', 'pay']);
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', tiers: ['details', 'assumption'] }))).toEqual([
+    expect(ids(screensFor(FORM, getWith(), { tiers: ['core'] }))).toEqual(['about', 'pay']);
+    expect(ids(screensFor(FORM, getWith(), { tiers: ['details', 'assumption'] }))).toEqual([
       'target', 'workplace', 'debts', 'holdings', 'healthcare',
     ]);
-  });
-
-  it('filters by surface, a screen without one counting as both', () => {
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', surface: 'intake' }))).toEqual([
-      'about', 'pay', 'target', 'workplace', 'debts', 'healthcare',
-    ]);
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', surface: 'calculator' }))).toEqual([
-      'about', 'pay', 'target', 'debts', 'holdings', 'healthcare',
-    ]);
-    expect(ids(screensFor(FORM, getWith(), { mode: 'all', surface: 'both' }))).toEqual(ALL);
   });
 });
 
@@ -615,28 +559,6 @@ describe('fallbackSummary', () => {
   it('gives nothing for a value it cannot word', () => {
     expect(fallbackSummary(HOLDINGS, { any: 1 }, get)).toBeNull();
     expect(fallbackSummary(AGE, Infinity, get)).toBeNull();
-  });
-});
-
-describe('screenPaths', () => {
-  it('lists the visible field paths in screen order', () => {
-    expect(screenPaths(FORM, SCREENS.pay, getWith())).toEqual(['income.grossPerPaycheck', 'income.netPerPaycheck']);
-  });
-
-  it('leaves out hidden fields', () => {
-    expect(screenPaths(FORM, SCREENS.workplace, getWith())).toEqual(['workplace.has401k']);
-    expect(screenPaths(FORM, SCREENS.workplace, getWith(['workplace.has401k', true]))).toEqual([
-      'workplace.has401k',
-      'workplace.matchPercent',
-    ]);
-  });
-
-  it('gives a list its list path only', () => {
-    expect(screenPaths(FORM, SCREENS.debts, getWith())).toEqual(['debts']);
-  });
-
-  it('adds the covers of a custom field after its own path, deduplicated', () => {
-    expect(screenPaths(FORM, SCREENS.holdings, getWith())).toEqual(['portfolio.holdings', 'portfolio.securities']);
   });
 });
 

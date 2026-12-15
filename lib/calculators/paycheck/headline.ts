@@ -1,11 +1,9 @@
 /**
- * The paycheck allocator's headline figures: where one take-home paycheck goes, labelled and formatted once for
- * the results (the payroll guide's paycheck flow) and the dashboard card.
+ * Where one take-home paycheck goes: spending against the priority allocations (the payroll guide's paycheck flow).
  * Pure.
  */
 
 import { monthlyToPaycheck } from '@/lib/calculations/core';
-import type { StatSpec } from '@/lib/design-system/stat';
 import type { AllocationResult, PaycheckProfile } from '@/lib/types';
 
 export interface PaycheckFlow {
@@ -29,13 +27,4 @@ export function paycheckFlow(result: AllocationResult, inputs: PaycheckProfile):
     inputs.income.frequency
   );
   return { takeHome, spending, priority: takeHome - spending };
-}
-
-export function paycheckHeadline(result: AllocationResult, inputs: PaycheckProfile): StatSpec[] {
-  const flow = paycheckFlow(result, inputs);
-  return [
-    { id: 'take-home', label: 'Take-Home Pay', value: flow.takeHome, format: 'currency' },
-    { id: 'spending', label: 'Expenses + Fun Money', value: flow.spending, format: 'currency', tone: 'positive' },
-    { id: 'priority', label: 'Priority Investments', value: flow.priority, format: 'currency', tone: 'info' },
-  ];
 }

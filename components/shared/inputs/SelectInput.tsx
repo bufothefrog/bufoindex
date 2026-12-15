@@ -29,8 +29,7 @@ interface SelectInputProps {
   ariaLabel?: string;
   /**
    * The input primitives' sizes: md (default) is a 40px select, sm 32px, lg
-   * 48px with text-base, xl the intake wizard's size (56px, text-lg, a
-   * text-base label).
+   * 48px with text-base, xl 56px with text-lg and a text-base label.
    */
   size?: SelectInputSize;
   /** Classes for the select itself, merged last (a page's own field look). */

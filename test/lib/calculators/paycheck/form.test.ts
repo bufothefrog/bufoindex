@@ -1,22 +1,12 @@
 /**
- * The paycheck intent's intake over the grown PAYCHECK_FORM (slice c3,
- * docs/rebuild-plan.md sections 2.12 to 2.14): the screens in order, the
- * fields on each, the visibility rules, the validation messages, 'remaining'
- * mode with its six screens after the core (the assumptions stay on the
- * page), the skip labels and the tax note.
+ * The PAYCHECK_FORM: the screens in order, the fields on each, the
+ * visibility rules, the validation messages and the tax note.
  */
 
 import { describe, expect, it } from 'vitest';
-import { FORMS } from '@/lib/calculators/forms';
+import { FORMS } from '@/test/utils/forms';
 import { DEBTS, retirementBracketRange } from '@/lib/calculators/paycheck/fields';
-import {
-  CORE_PATHS,
-  getIntakeScreens,
-  isProfileFinished,
-  remainingIntakeScreens,
-  nextNeedsOwnAnswer,
-  validateIntakeScreen,
-} from '@/lib/constants/intake';
+import { CORE_FIELDS, CORE_SCREENS } from '@/lib/fields/shared';
 import {
   resolveOptions,
   resolveText,
@@ -25,14 +15,14 @@ import {
   visibleScreenFields,
   visibleScreenNotes,
 } from '@/lib/fields/runtime';
-import type { Get } from '@/lib/fields/types';
+import type { FormSpec, Get } from '@/lib/fields/types';
 import { getDefaultFinancialProfile, getProfileValue } from '@/lib/profile/defaults';
 import type { FinancialProfile } from '@/lib/profile/types';
-import { askedScreens, fromDefaults, intakePaths } from '@/test/utils/intake';
+import { askedScreen, fromDefaults } from '@/test/utils/formWording';
 
 const FORM = FORMS.paycheck;
 
-/** The paycheck screens after the core that the intake asks, in order (section 2.12). */
+/** The paycheck screens after the core, in order. */
 const AFTER_CORE = ['spending-bonus', 'emergency-fund', '401k', 'hsa', 'ira-taxable', 'debts'];
 
 const screen = (id: string) => FORM.screens.find((s) => s.id === id)!;
@@ -41,8 +31,7 @@ const visible = (id: string, get: Get = fromDefaults()) => visibleScreenFields(F
 
 const notes = (id: string, get: Get = fromDefaults()) => visibleScreenNotes(screen(id), get);
 
-const remainingIds = (provided: string[], overrides?: Record<string, unknown>) =>
-  getIntakeScreens('paycheck', fromDefaults(overrides), { mode: 'remaining', provided }).map((s) => s.id);
+const asked = (form: FormSpec) => form.screens.map((s) => askedScreen(form, s));
 
 /** A Get over the default profile with these debt rows, row field paths included. */
 const withDebts = (debts: FinancialProfile['debts']): Get => {
@@ -50,21 +39,9 @@ const withDebts = (debts: FinancialProfile['debts']): Get => {
   return (path) => getProfileValue(profile, path);
 };
 
-const profileWith = (provided: string[], edits: Partial<FinancialProfile> = {}): FinancialProfile => ({
-  ...getDefaultFinancialProfile(),
-  ...edits,
-  provided,
-});
-
 describe('paycheck form: screens and fields', () => {
   it('lists the screens in order: the core, the six paycheck screens, then the assumptions (page only)', () => {
     expect(FORM.screens.map((s) => s.id)).toEqual(['about', 'pay', 'must-pay', ...AFTER_CORE, 'assumptions']);
-    expect(getIntakeScreens('paycheck', fromDefaults()).map((s) => s.id)).toEqual([
-      'about',
-      'pay',
-      'must-pay',
-      ...AFTER_CORE,
-    ]);
   });
 
   it('puts each field on its screen', () => {
@@ -124,10 +101,6 @@ describe('paycheck form: screens and fields', () => {
       ['debts', 'Debts', 'Do you have any debts?', undefined, 'details'],
       ['assumptions', 'Assumptions', 'Which assumptions should the allocation use?', undefined, 'assumption'],
     ]);
-  });
-
-  it('needs the own entry on the three basics only; Next takes the typical values after them', () => {
-    expect(FORM.screens.map((s) => nextNeedsOwnAnswer(s))).toEqual([true, true, true, false, false, false, false, false, false, false]);
   });
 });
 
@@ -381,43 +354,43 @@ describe('paycheck form: the retirement bracket select', () => {
   });
 });
 
-describe('paycheck intake: validation', () => {
+describe('paycheck form: validation', () => {
   it('flags a fun-money minimum above the maximum', () => {
     const get = fromDefaults({ 'spending.funMoneyMin': 700, 'spending.funMoneyMax': 600 });
-    expect(validateIntakeScreen('paycheck', screen('spending-bonus'), get)).toEqual({
+    expect(validateFields(FORM, get, { screen: screen('spending-bonus') })).toEqual({
       'spending.funMoneyMax': 'The minimum is above the maximum. Adjust one of them.',
     });
     const equal = fromDefaults({ 'spending.funMoneyMin': 600, 'spending.funMoneyMax': 600 });
-    expect(validateIntakeScreen('paycheck', screen('spending-bonus'), equal)).toEqual({});
+    expect(validateFields(FORM, equal, { screen: screen('spending-bonus') })).toEqual({});
   });
 
   it('flags take-home pay above gross pay on the take-home path', () => {
     const get = fromDefaults({ 'income.grossPerPaycheck': 2000, 'income.netPerPaycheck': 2600 });
-    expect(validateIntakeScreen('paycheck', screen('pay'), get)).toEqual({
+    expect(validateFields(FORM, get, { screen: screen('pay') })).toEqual({
       'income.netPerPaycheck':
         'Take-home pay is above gross pay. Take-home is what is left after taxes and deductions, so it is usually lower.',
     });
     const below = fromDefaults({ 'income.grossPerPaycheck': 2000, 'income.netPerPaycheck': 1500 });
-    expect(validateIntakeScreen('paycheck', screen('pay'), below)).toEqual({});
+    expect(validateFields(FORM, below, { screen: screen('pay') })).toEqual({});
   });
 
   it('checks the match rate and the matched share against their bounds', () => {
     const get = fromDefaults({ 'workplace.matchPercent': 2.5, 'workplace.matchLimit': 0.3 });
-    expect(validateIntakeScreen('paycheck', screen('401k'), get)).toEqual({
+    expect(validateFields(FORM, get, { screen: screen('401k') })).toEqual({
       'workplace.matchPercent': 'Employer match rate must be between 0% and 200%.',
       'workplace.matchLimit': 'Matched up to this share of your pay must be between 0% and 25%.',
     });
-    expect(validateIntakeScreen('paycheck', screen('401k'), fromDefaults({ 'workplace.matchLimit': 0.25 }))).toEqual({});
+    expect(validateFields(FORM, fromDefaults({ 'workplace.matchLimit': 0.25 }), { screen: screen('401k') })).toEqual({});
   });
 
   it('does not check plan terms that are hidden', () => {
     const get = fromDefaults({ 'workplace.has401k': false, 'workplace.matchPercent': 2.5 });
-    expect(validateIntakeScreen('paycheck', screen('401k'), get)).toEqual({});
+    expect(validateFields(FORM, get, { screen: screen('401k') })).toEqual({});
   });
 
   it('checks the emergency-fund target against its bounds: whole months from 0 to 60', () => {
     const errors = (months: number) =>
-      validateIntakeScreen('paycheck', screen('emergency-fund'), fromDefaults({ 'cash.targetMonths': months }));
+      validateFields(FORM, fromDefaults({ 'cash.targetMonths': months }), { screen: screen('emergency-fund') });
     expect(errors(0)).toEqual({});
     expect(errors(6)).toEqual({});
     expect(errors(30)).toEqual({});
@@ -441,16 +414,16 @@ describe('paycheck intake: validation', () => {
       tier: 'details',
     });
     expect(months.hint).toBeUndefined();
-    // The typical value the wizard shows is the profile default.
+    // The typical value is the profile default.
     expect(getDefaultFinancialProfile().cash.targetMonths).toBe(3);
   });
 
   it('checks a debt row rate against its bounds', () => {
     const row = { id: 'd1', name: 'Card', balance: 3000, interestRate: 0.6, minimumPayment: 90, extraPayment: 0, taxDeductible: false };
-    const errors = validateIntakeScreen('paycheck', screen('debts'), withDebts([row]));
+    const errors = validateFields(FORM, withDebts([row]), { screen: screen('debts') });
     expect(errors).toEqual({ 'debts.0.interestRate': 'Interest rate must be between 0% and 50%.' });
     const fine = { ...row, interestRate: 0.24 };
-    expect(validateIntakeScreen('paycheck', screen('debts'), withDebts([fine]))).toEqual({});
+    expect(validateFields(FORM, withDebts([fine]), { screen: screen('debts') })).toEqual({});
   });
 
   it('gives the debt row minimum payment one help line: monthly, and inside must-pay costs', () => {
@@ -460,11 +433,11 @@ describe('paycheck intake: validation', () => {
   });
 });
 
-describe('paycheck intake: the spending and plan questions', () => {
+describe('paycheck form: the spending and plan questions', () => {
   it('asks the fun money, the plan and the match terms with these kinds, bounds and options (the wording is not pinned)', () => {
-    const asked = new Map(askedScreens('paycheck').flatMap((s) => s.questions).map((q) => [q.path, q]));
+    const questions = new Map(asked(FORM).flatMap((s) => s.questions).map((q) => [q.path, q]));
     const shape = (path: string) => {
-      const question = asked.get(path);
+      const question = questions.get(path);
       return question && { kind: question.kind, min: question.min, max: question.max, options: question.options?.map((o) => o.value) };
     };
     expect(shape('spending.funMoneyMin')).toEqual({ kind: 'money', min: 0, max: undefined, options: undefined });
@@ -475,76 +448,6 @@ describe('paycheck intake: the spending and plan questions', () => {
   });
 
   it('words the page\'s basics as the core does', () => {
-    expect(askedScreens('paycheck').slice(0, 3)).toEqual(askedScreens('core'));
-  });
-});
-
-describe("paycheck intake: 'remaining' mode", () => {
-  it('drops the core and asks the six paycheck screens, debts included (O4), not the assumptions', () => {
-    expect(remainingIds([...CORE_PATHS])).toEqual(AFTER_CORE);
-    expect(remainingIds([...CORE_PATHS])).toHaveLength(6);
-  });
-
-  it('keeps a screen with only part of its questions answered, showing all of its visible questions', () => {
-    const screens = getIntakeScreens('paycheck', fromDefaults(), {
-      mode: 'remaining',
-      provided: [...CORE_PATHS, 'spending.funMoneyMin', 'workplace.has401k', 'workplace.matchPercent'],
-    });
-    expect(screens.map((s) => s.id)).toEqual(AFTER_CORE);
-    expect(visibleScreenFields(FORM, screens[0], fromDefaults()).map((s) => s.path)).toEqual([
-      'spending.funMoneyMin',
-      'spending.funMoneyMax',
-      'income.hasBonus',
-    ]);
-  });
-
-  it('drops a screen once every visible question on it is answered, applying the visibility rules', () => {
-    const provided = [
-      ...CORE_PATHS,
-      'spending.funMoneyMin',
-      'spending.funMoneyMax',
-      'income.hasBonus',
-      'workplace.has401k',
-      'hsa.eligible',
-      'ira.traditional',
-      'ira.roth',
-      'investing.taxableMonthlyContribution',
-    ];
-    expect(remainingIds(provided, { 'workplace.has401k': false })).toEqual(['emergency-fund', 'debts']);
-    // A plan, an HSA or a bonus brings its questions back.
-    expect(remainingIds(provided, { 'hsa.eligible': true, 'workplace.has401k': false, 'income.hasBonus': true })).toEqual([
-      'spending-bonus',
-      'emergency-fund',
-      'hsa',
-      'debts',
-    ]);
-    // The months are on the emergency fund screen now: balance and rate alone leave it partly answered.
-    expect(remainingIds([...provided, 'cash.emergencyFundBalance', 'cash.emergencyFundApy', 'debts'], { 'workplace.has401k': false })).toEqual([
-      'emergency-fund',
-    ]);
-    expect(
-      remainingIds([...provided, 'cash.emergencyFundBalance', 'cash.emergencyFundApy', 'cash.targetMonths', 'debts'], {
-        'workplace.has401k': false,
-      })
-    ).toEqual([]);
-  });
-
-  it('reads saved answers for visibility rules on arrival: no 401(k) means no plan terms', () => {
-    const base = getDefaultFinancialProfile();
-    const answered = intakePaths('paycheck').filter((path) => path.startsWith('workplace.') ? path === 'workplace.has401k' : true);
-    const noPlan = profileWith(answered, { workplace: { ...base.workplace, has401k: false } });
-    expect(remainingIntakeScreens('paycheck', noPlan).map((s) => s.id)).toEqual([]);
-    expect(remainingIntakeScreens('paycheck', profileWith(answered)).map((s) => s.id)).toEqual(['401k']);
-  });
-
-  it('counts the hidden plan terms as nothing left for the profile without a 401(k)', () => {
-    const base = getDefaultFinancialProfile();
-    const askedWithoutTerms = intakePaths('profile').filter(
-      (path) => !path.startsWith('workplace.') || path === 'workplace.has401k'
-    );
-    const noPlan = profileWith(askedWithoutTerms, { workplace: { ...base.workplace, has401k: false } });
-    expect(isProfileFinished(noPlan)).toBe(true);
-    // With a 401(k), the unanswered plan terms are still to be asked.
-    expect(isProfileFinished(profileWith(askedWithoutTerms))).toBe(false);
+    expect(asked(FORM).slice(0, 3)).toEqual(asked({ id: 'core', fields: CORE_FIELDS, screens: CORE_SCREENS }));
   });
 });

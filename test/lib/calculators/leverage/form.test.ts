@@ -2,29 +2,25 @@
  * The leverage form (slice c7): every field the comparison uses, in topic screens. The comparison
  * screen is the calculator's own and the only one that asks the leverage
  * ratio (calculator-only); the market assumptions are a collapsed card on
- * the page. The intake asks the facts and the shared accounts screen (whose
- * invested total is the auto starting balance), 2 screens after the core.
+ * the page.
  */
 
 import { describe, expect, it } from 'vitest';
 import { LEVERAGE_FORM } from '@/lib/calculators/leverage/form';
 import {
-  CORE_PATHS,
-  getIntakeScreens,
-  remainingIntakeScreens,
-  nextNeedsOwnAnswer,
-  validateIntakeScreen,
-} from '@/lib/constants/intake';
-import { resolveOptions, resolveText, screensFor, summarizeScreen, visibleScreenNotes } from '@/lib/fields/runtime';
+  resolveOptions,
+  resolveText,
+  screensFor,
+  summarizeScreen,
+  validateFields,
+  visibleScreenNotes,
+} from '@/lib/fields/runtime';
 import type { FieldSpec } from '@/lib/fields/types';
-import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
-import { askedScreens, fromDefaults } from '@/test/utils/intake';
+import { fromDefaults } from '@/test/utils/formWording';
 
 const spec = (path: string): FieldSpec => LEVERAGE_FORM.fields.find((field) => field.path === path)!;
 const calculatorScreens = (get = fromDefaults()) =>
-  screensFor(LEVERAGE_FORM, get, { mode: 'all', surface: 'calculator' }).map((s) => [s.id, s.fields]);
-const remainingIds = (provided: string[]) =>
-  getIntakeScreens('leverage', fromDefaults(), { mode: 'remaining', provided }).map((s) => s.id);
+  screensFor(LEVERAGE_FORM, get).map((s) => [s.id, s.fields]);
 
 const MARKET_PATHS = [
   'assumptions.leverage.indexMeanReturn',
@@ -35,10 +31,9 @@ const MARKET_PATHS = [
 ];
 
 describe('leverage form: screens', () => {
-  it('has the comparison, facts, accounts and market screens, in that order', () => {
+  it('has the comparison, accounts and market screens, in that order', () => {
     expect(LEVERAGE_FORM.screens.map((s) => [s.id, s.tier, s.surface ?? 'both'])).toEqual([
       ['comparison', 'details', 'calculator'],
-      ['facts', 'details', 'intake'],
       ['accounts', 'details', 'both'],
       ['market', 'assumption', 'both'],
     ]);
@@ -50,39 +45,9 @@ describe('leverage form: screens', () => {
       ['accounts', ['portfolio.accounts']],
       ['market', MARKET_PATHS],
     ]);
-    const [comparison, , market] = screensFor(LEVERAGE_FORM, fromDefaults(), { mode: 'all', surface: 'calculator' });
+    const [comparison, , market] = screensFor(LEVERAGE_FORM, fromDefaults());
     expect(comparison.title).toBe('Contributions');
     expect(market.title).toBe('Assumptions');
-  });
-
-  it('asks the facts and the accounts in the intake', () => {
-    expect(askedScreens('leverage')).toEqual([
-      {
-        id: 'facts',
-        title: 'What goes into the comparison?',
-        description: undefined,
-        questions: [
-          { path: 'person.age', label: 'Your age', kind: 'number', help: undefined, options: undefined, min: 16, max: 100, step: 1 },
-          { path: 'person.retirementAge', label: 'Age you plan to stop contributing', kind: 'number', help: undefined, options: undefined, min: 30, max: 85, step: 1 },
-          { path: 'investing.taxableMonthlyContribution', label: 'Monthly taxable contribution', kind: 'money', help: 'Money you invest each month outside 401(k) and IRA accounts.', options: undefined, min: 0, max: undefined, step: undefined },
-        ],
-      },
-      {
-        id: 'accounts',
-        title: 'What do you have saved and invested?',
-        description: undefined,
-        questions: [
-          { path: 'portfolio.accounts', label: 'Accounts', kind: 'list', help: undefined, options: undefined, min: undefined, max: undefined, step: undefined },
-        ],
-      },
-    ]);
-    const market = LEVERAGE_FORM.screens[3];
-    expect(market.question).toBe('Which market assumptions should the comparison use?');
-  });
-
-  it('takes the typical values on Next on the facts screen', () => {
-    const [facts] = getIntakeScreens('leverage', fromDefaults());
-    expect(nextNeedsOwnAnswer(facts)).toBe(false);
   });
 
   it('asks the leverage ratio on the comparison screen only, a calculator-only screen', () => {
@@ -91,7 +56,7 @@ describe('leverage form: screens', () => {
   });
 
   it('leaves the path count and seed to the results (Model and caveats): no note on the market screen', () => {
-    const market = LEVERAGE_FORM.screens[3];
+    const market = LEVERAGE_FORM.screens[2];
     expect(visibleScreenNotes(market, fromDefaults())).toEqual([]);
   });
 });
@@ -162,7 +127,7 @@ describe('leverage form: the comparison fields', () => {
   });
 
   it('summarizes each screen in one line, auto values included', () => {
-    const [comparison, , , market] = LEVERAGE_FORM.screens;
+    const [comparison, , market] = LEVERAGE_FORM.screens;
     expect(summarizeScreen(LEVERAGE_FORM, comparison, fromDefaults())).toBe('$500/mo, 40 years, $25,000 start, 2x fund');
     expect(
       summarizeScreen(LEVERAGE_FORM, comparison, fromDefaults({ 'leverage.monthlyContribution': 750, 'leverage.years': 1 }))
@@ -171,11 +136,10 @@ describe('leverage form: the comparison fields', () => {
   });
 });
 
-describe('leverage intake: validation', () => {
-  it('requires the stop age strictly above the current age on the facts screen', () => {
+describe('leverage form: validation', () => {
+  it('requires the stop age strictly above the current age', () => {
     const get = fromDefaults({ 'person.age': 60, 'person.retirementAge': 60 });
-    const facts = getIntakeScreens('leverage', get).find((s) => s.id === 'facts')!;
-    expect(validateIntakeScreen('leverage', facts, get)).toEqual({
+    expect(validateFields(LEVERAGE_FORM, get)).toEqual({
       'person.retirementAge': 'The retirement age needs to be above your current age.',
     });
   });
@@ -187,49 +151,17 @@ describe('leverage intake: validation', () => {
       'assumptions.leverage.indexVolatility': 0.9,
       'assumptions.leverage.financingRate': -0.01,
     });
-    const [facts] = getIntakeScreens('leverage', get);
-    // The ratio is not on the facts screen any more; the comparison screen checks it.
-    expect(validateIntakeScreen('leverage', facts, get)).toEqual({
-      'investing.taxableMonthlyContribution': 'Monthly taxable contribution must be at least $0.',
-    });
+    expect(validateFields(LEVERAGE_FORM, get)['investing.taxableMonthlyContribution']).toBe(
+      'Monthly taxable contribution must be at least $0.'
+    );
     const comparison = LEVERAGE_FORM.screens[0];
-    expect(validateIntakeScreen('leverage', comparison, get)).toEqual({
+    expect(validateFields(LEVERAGE_FORM, get, { screen: comparison })).toEqual({
       'strategy.leverageRatio': 'Leverage ratio must be between 1 and 3.',
     });
-    const market = LEVERAGE_FORM.screens[3];
-    expect(validateIntakeScreen('leverage', market, get)).toEqual({
+    const market = LEVERAGE_FORM.screens[2];
+    expect(validateFields(LEVERAGE_FORM, get, { screen: market })).toEqual({
       'assumptions.leverage.indexVolatility': 'Index annual volatility must be between 0% and 60%.',
       'assumptions.leverage.financingRate': 'Financing rate on borrowed exposure must be between 0% and 20%.',
     });
-  });
-});
-
-describe("leverage intake: 'remaining' mode", () => {
-  it('asks 2 screens after the core, the facts without the age', () => {
-    const screens = getIntakeScreens('leverage', fromDefaults(), { mode: 'remaining', provided: [...CORE_PATHS] });
-    expect(screens.map((s) => [s.id, s.fields])).toEqual([
-      ['facts', ['person.retirementAge', 'investing.taxableMonthlyContribution']],
-      ['accounts', ['portfolio.accounts']],
-    ]);
-    // 'all' mode keeps the age on the facts screen.
-    expect(getIntakeScreens('leverage', fromDefaults())[0].fields[0]).toBe('person.age');
-  });
-
-  it('drops a screen once every fact on it is answered', () => {
-    const facts = ['person.retirementAge', 'investing.taxableMonthlyContribution', 'portfolio.accounts'];
-    // A partly answered facts screen still shows.
-    expect(remainingIds([...CORE_PATHS, facts[0], 'portfolio.accounts'])).toEqual(['facts']);
-    expect(remainingIds([...CORE_PATHS, facts[0], facts[1]])).toEqual(['accounts']);
-    // Neither the ratio nor the market assumptions hold the intake back.
-    expect(remainingIds([...CORE_PATHS, ...facts])).toEqual([]);
-  });
-
-  it('matches what /start/leverage asks on arrival, from the saved profile', () => {
-    const profile = { ...getDefaultFinancialProfile(), provided: [...CORE_PATHS, ...MARKET_PATHS] };
-    expect(remainingIntakeScreens('leverage', profile).map((s) => s.id)).toEqual(['facts', 'accounts']);
-    expect(remainingIntakeScreens('leverage', { ...getDefaultFinancialProfile(), provided: [...CORE_PATHS] }).map((s) => s.id)).toEqual([
-      'facts',
-      'accounts',
-    ]);
   });
 });

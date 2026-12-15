@@ -1,48 +1,31 @@
 import type { Route } from 'next';
+import { PillLink } from '@/components/flow/parts';
+import SiteShell from '@/components/site/SiteShell';
+import { SITE_NAV } from '@/components/site/siteNav';
+import { buttonVariants } from '@/components/ui/button';
+import { calculatorHref } from '@/lib/calculators/registry';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { CALCULATORS } from '@/lib/calculators/registry';
-import type { CalculatorId } from '@/lib/calculators/types';
-import LegacyShell from '@/app/(legacy)/LegacyShell';
-
-/** The calculators this page links to. */
-const NOT_FOUND_CALCULATORS: readonly CalculatorId[] = ['paycheck', 'retirement', 'portfolio'];
 
 export default function NotFound() {
-  // A root not-found renders under the root layout only, so it brings its own chrome.
+  // A root not-found renders under the root layout only, so it brings the site shell itself.
   return (
-    <LegacyShell>
-      <div className="mx-auto max-w-lg py-16">
-        <Card>
-          <CardHeader>
-            <CardTitle>Page not found</CardTitle>
-            <CardDescription>
-              The page you requested does not exist. It may have moved, or the URL may be mistyped.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <nav aria-label="Site pages">
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link href="/" className="text-primary underline-offset-4 hover:underline">
-                    Home
-                  </Link>
-                </li>
-                {NOT_FOUND_CALCULATORS.map((id) => (
-                  <li key={id}>
-                    <Link
-                      href={CALCULATORS[id].path as Route}
-                      className="text-primary underline-offset-4 hover:underline"
-                    >
-                      {CALCULATORS[id].shortTitle}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </CardContent>
-        </Card>
-      </div>
-    </LegacyShell>
+    <SiteShell>
+      <h1 className="text-display-sm font-bold tracking-[-0.03em] sm:text-display">Page not found</h1>
+      <p className="mt-7">
+        <Link href="/" className={cn(buttonVariants(), 'h-auto px-4.5 py-2 text-body font-semibold')}>
+          Home
+        </Link>
+      </p>
+      <nav aria-label="Site pages" className="mt-5.5">
+        <ul className="flex flex-wrap gap-2">
+          {SITE_NAV.map(({ id, label }) => (
+            <li key={id}>
+              <PillLink href={calculatorHref(id) as Route} className="text-foreground">{label}</PillLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </SiteShell>
   );
 }

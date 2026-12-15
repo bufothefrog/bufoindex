@@ -1,7 +1,6 @@
 /**
  * The leverage comparison's headline figures: the two median ending balances and the share of paths where the
- * leveraged fund ends behind, labelled and formatted once for the results
- * header and the dashboard card.
+ * leveraged fund ends behind, labelled and formatted once.
  *
  * The engine runs in nominal dollars and has no inflation input, so the
  * balances convert for display at the fixed DISPLAY_INFLATION_ASSUMPTION

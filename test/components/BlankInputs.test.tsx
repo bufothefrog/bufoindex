@@ -1,6 +1,5 @@
 /**
- * The intake's blank and zero handling in the number primitives (MoneyInput,
- * NumberInput, PercentInput): a null value renders empty, placeholderValue
+ * Blank and zero handling in NumberInput: a null value renders empty, placeholderValue
  * shows the typical value formatted as the field formats its value,
  * showZero shows a committed 0, and onClear replaces onChange(0) when the
  * visitor empties the field. Without these props a 0 still shows empty, as
@@ -11,9 +10,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { MoneyInput } from '@/components/ui/inputs/MoneyInput';
 import { NumberInput } from '@/components/ui/inputs/NumberInput';
-import { PercentInput } from '@/components/ui/inputs/PercentInput';
 
 type Props = { value: number | null; showZero?: boolean; placeholderValue?: number; onClear?: () => void };
 
@@ -22,7 +19,7 @@ function Controlled({
   Input,
   initial,
   ...rest
-}: { Input: typeof MoneyInput | typeof NumberInput | typeof PercentInput; initial: number | null } & Omit<Props, 'value'>) {
+}: { Input: typeof NumberInput; initial: number | null } & Omit<Props, 'value'>) {
   const [value, setValue] = React.useState<number | null>(initial);
   return (
     <Input
@@ -39,9 +36,7 @@ function Controlled({
 const box = () => screen.getByLabelText('Amount');
 
 describe.each([
-  ['MoneyInput', MoneyInput, 3500, '3,500', '0'],
   ['NumberInput', NumberInput, 30, '30', '0'],
-  ['PercentInput', PercentInput, 0.04, '4.0', '0.0'],
 ] as const)('%s', (_name, Input, typical, typicalText, zeroText) => {
   it('renders null empty, with the typical value as the formatted placeholder', () => {
     render(<Input name="x" label="Amount" value={null} onChange={() => {}} placeholderValue={typical} />);

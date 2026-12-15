@@ -269,9 +269,25 @@ export function calculateRequiredBalance(
 }
 
 /**
+ * The inputs the accumulation phase reads: what grows the balance from the
+ * starting age to the retirement age. The savings-rate curve
+ * (lib/calculations/savingsRate.ts) projects through the same functions.
+ */
+export type AccumulationInputs = Pick<
+  RetirementInputs,
+  | 'startingAge'
+  | 'retirementAge'
+  | 'startingBalance'
+  | 'monthlySavings'
+  | 'yearStartSavings'
+  | 'accumulationReturn'
+  | 'riskProfile'
+>;
+
+/**
  * Calculate projected balance at retirement with TDF glide path
  */
-function calculateProjectedBalanceTDF(inputs: RetirementInputs): number {
+function calculateProjectedBalanceTDF(inputs: AccumulationInputs): number {
   const schedule = splitSchedule(inputs.monthlySavings, inputs.yearStartSavings);
   let currentBalance = inputs.startingBalance;
   for (let year = 0; year < (inputs.retirementAge - inputs.startingAge); year++) {
@@ -284,7 +300,7 @@ function calculateProjectedBalanceTDF(inputs: RetirementInputs): number {
 /**
  * Calculate projected balance at retirement
  */
-export function calculateProjectedBalance(inputs: RetirementInputs): number {
+export function calculateProjectedBalance(inputs: AccumulationInputs): number {
   // Use TDF-specific calculation if TDF is selected
   if (inputs.riskProfile === 'tdf') {
     return calculateProjectedBalanceTDF(inputs);
@@ -293,7 +309,7 @@ export function calculateProjectedBalance(inputs: RetirementInputs): number {
 }
 
 /** The custom-profile projection with its two parts, in the engine's own arithmetic. */
-function customProjection(inputs: RetirementInputs): Extract<RetirementTraceProjection, { kind: 'custom' }> {
+function customProjection(inputs: AccumulationInputs): Extract<RetirementTraceProjection, { kind: 'custom' }> {
 
   // Standard calculation for custom risk profile
   const yearsToRetirement = inputs.retirementAge - inputs.startingAge;

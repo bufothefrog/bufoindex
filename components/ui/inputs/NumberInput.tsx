@@ -33,7 +33,7 @@ interface NumberInputProps extends BaseInputProps {
   precision?: number; // Decimal places when allowDecimals is true
   prefix?: string;
   suffix?: string;
-  /** xl is the intake wizard's size. */
+  /** xl is the largest size: a 56px control with large text. */
   size?: InputSize;
   textAlign?: 'left' | 'center' | 'right';
   /** Replaces the visible label as the input's accessible name (start it with the label). */

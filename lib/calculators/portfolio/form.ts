@@ -14,11 +14,10 @@
  * - settings: whole or fractional shares, taxable selling and placement
  *   advice.
  *
- * There is no core screen: the rebalancer uses none of the basics, so
- * /start/portfolio does not ask them first (O5).
+ * There is no core screen: the rebalancer uses none of the basics.
  */
 
-import { ACCOUNTS, ACCOUNTS_SCREEN, intakeDerivedWrites } from '@/lib/fields/shared';
+import { ACCOUNTS, ACCOUNTS_SCREEN } from '@/lib/fields/shared';
 import type { FormSpec } from '@/lib/fields/types';
 import { notRebalancedNote } from '@/lib/profile/accounts';
 import {
@@ -77,5 +76,4 @@ export const PORTFOLIO_FORM: FormSpec = {
       ],
     },
   ],
-  onSubmit: intakeDerivedWrites,
 };

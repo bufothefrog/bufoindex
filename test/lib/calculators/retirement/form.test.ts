@@ -1,11 +1,8 @@
 /**
- * The retirement form: the six screens after the core (plan sections 2.12
- * and 2.14), of which the intent intake asks two, the shared accounts screen
- * and the target (monthly investing and the claiming age are calculator-only
- * controls, the Social Security and healthcare screen is optional, and the
- * assumptions stay on the page), what each
- * asks, its visibility rules,
- * validation and 'remaining' mode, and the nullable overrides.
+ * The retirement form: the six screens after the core (monthly investing and
+ * the claiming age are calculator-only controls, the Social Security and
+ * healthcare screen is optional), what each asks, its visibility rules,
+ * validation and the nullable overrides.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -21,32 +18,23 @@ import {
 } from '@/lib/calculators/retirement/fields';
 import { RETIREMENT_FORM } from '@/lib/calculators/retirement/form';
 import {
-  CORE_PATHS,
-  getIntakeScreens,
-  remainingIntakeScreens,
-  nextNeedsOwnAnswer,
-  validateIntakeScreen,
-} from '@/lib/constants/intake';
-import { fieldMap, resolveOptions, resolveOverrideDefault, summarizeScreen, visibleScreenNotes } from '@/lib/fields/runtime';
-import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
-import type { FinancialProfile } from '@/lib/profile/types';
-import { PROFILE_FORM, profileFormSection } from '@/lib/calculators/forms';
+  fieldMap,
+  resolveOptions,
+  resolveOverrideDefault,
+  summarizeScreen,
+  validateFields,
+  visibleScreenNotes,
+} from '@/lib/fields/runtime';
 import { screensFor } from '@/lib/fields/runtime';
-import { askedScreen, askedScreens, fromDefaults, intakePaths } from '@/test/utils/intake';
+import { askedScreen, fromDefaults } from '@/test/utils/formWording';
 import { makeGet } from '@/lib/fields/paths';
 import { visibleScreenFields } from '@/lib/fields/runtime';
 import { normalizeProfile } from '@/lib/profile/defaults';
 import { ownerRaw } from '@/test/factories/accountsFixtures';
 
-const ids = (overrides: Record<string, unknown> = {}) =>
-  getIntakeScreens('retirement', fromDefaults(overrides)).map((s) => s.id);
-
-const remainingIds = (provided: string[], overrides: Record<string, unknown> = {}) =>
-  getIntakeScreens('retirement', fromDefaults(overrides), { mode: 'remaining', provided }).map((s) => s.id);
-
 const screen = (id: string) => RETIREMENT_FORM.screens.find((s) => s.id === id)!;
 
-/** Every screen of the form as the intake would show it, the optional one included. */
+/** Every screen of the form with its visible questions, the optional one included. */
 const allScreens = (overrides: Record<string, unknown> = {}) =>
   RETIREMENT_FORM.screens.map((s) => askedScreen(RETIREMENT_FORM, s, fromDefaults(overrides)));
 
@@ -55,15 +43,12 @@ const fieldsByScreen = (overrides: Record<string, unknown> = {}) =>
   Object.fromEntries(allScreens(overrides).map((s) => [s.id, s.questions.map((q) => q.path)]));
 
 const validate = (id: string, overrides: Record<string, unknown>) =>
-  validateIntakeScreen('retirement', screen(id), fromDefaults(overrides));
-
-const profileWith = (provided: string[]): FinancialProfile => ({ ...getDefaultFinancialProfile(), provided });
+  validateFields(RETIREMENT_FORM, fromDefaults(overrides), { screen: screen(id) });
 
 const CUSTOM = { 'assumptions.retirement.riskProfile': 'custom' };
 
 describe('retirement form: screens', () => {
-  it('asks the core, then accounts and target; Social Security and healthcare is optional, monthly investing and claiming are page-only', () => {
-    expect(ids()).toEqual(['about', 'pay', 'must-pay', 'accounts', 'target']);
+  it('has the core, then accounts and target; Social Security and healthcare is optional, monthly investing and claiming are page-only', () => {
     expect(RETIREMENT_FORM.screens.map((s) => [s.id, s.tier, s.surface, s.optional])).toEqual([
       ['about', 'core', undefined, undefined],
       ['pay', 'core', undefined, undefined],
@@ -77,12 +62,8 @@ describe('retirement form: screens', () => {
     ]);
   });
 
-  it('asks 2 screens after the core in the intent intake (plan section 2.12, less the optional, claiming and assumptions)', () => {
-    expect(remainingIds([...CORE_PATHS])).toEqual(['accounts', 'target']);
-  });
-
   it('keeps the optional screen on the calculator page, and adds the claiming-age control after it', () => {
-    const page = screensFor(RETIREMENT_FORM, fromDefaults(), { mode: 'all', surface: 'calculator' }).map((s) => s.id);
+    const page = screensFor(RETIREMENT_FORM, fromDefaults()).map((s) => s.id);
     expect(page).toEqual([
       'about',
       'pay',
@@ -96,14 +77,7 @@ describe('retirement form: screens', () => {
     ]);
   });
 
-  it('asks the optional screen at the end of the profile form, in the section "Optional"', () => {
-    const last = PROFILE_FORM.screens[PROFILE_FORM.screens.length - 1];
-    expect(last.id).toBe('ss-healthcare');
-    expect(last.fields).toEqual(screen('ss-healthcare').fields);
-    expect(profileFormSection(last.id)).toBe('optional');
-  });
-
-  it('titles each screen, with a question for the wizard where the card title is not one', () => {
+  it('titles each screen, with a question where the card title is not one', () => {
     expect(
       RETIREMENT_FORM.screens.slice(3).map((s) => ({ id: s.id, title: s.title, question: s.question, description: s.description }))
     ).toEqual([
@@ -275,15 +249,6 @@ describe('retirement form: screens', () => {
       expect(visibleScreenNotes(about, fromDefaults({ 'person.filingStatus': status })), status).toEqual([]);
     }
   });
-
-  it('takes the typical values on Next on the topic screens and the assumptions', () => {
-    expect(['accounts', 'target', 'ss-healthcare', 'assumptions'].map((id) => nextNeedsOwnAnswer(screen(id)))).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-  });
 });
 
 describe('retirement form: nullable overrides', () => {
@@ -361,44 +326,17 @@ describe('retirement form: validation', () => {
   });
 });
 
-describe("retirement form: 'remaining' mode", () => {
-  it('drops the core and the fully answered screens, and keeps a partly answered one whole', () => {
-    expect(remainingIds([])).toEqual(['accounts', 'target']);
-    expect(remainingIds([...CORE_PATHS, 'person.retirementAge'])).toEqual(['accounts', 'target']);
-    expect(remainingIds(['portfolio.accounts', 'person.retirementAge'])).toEqual(['target']);
-    expect(remainingIds(intakePaths('retirement'))).toEqual([]);
-  });
-
-  it('never asks the assumptions or the claiming age, answered or not', () => {
-    expect(remainingIds([], CUSTOM)).toEqual(['accounts', 'target']);
-    expect(remainingIds(['retirementIncome.socialSecurityAge'])).toEqual(['accounts', 'target']);
-    // Monthly investing is calculator-only: answered or not, the intake does not ask it.
-    expect(remainingIds(['investing.monthlyContribution'])).toEqual(['accounts', 'target']);
-  });
-
-  it('matches what /start/retirement asks on arrival, from the saved profile', () => {
-    const profile = profileWith([...CORE_PATHS, 'portfolio.accounts']);
-    expect(remainingIntakeScreens('retirement', profile).map((s) => s.id)).toEqual(['target']);
-  });
-
-  it('asks the same screens whether or not the optional facts were saved earlier', () => {
-    const optional = screen('ss-healthcare').fields;
-    const base = [...CORE_PATHS, 'portfolio.accounts'];
-    const ids = (provided: string[]) => remainingIntakeScreens('retirement', profileWith(provided)).map((s) => s.id);
-    expect(ids([...base, ...optional])).toEqual(ids(base));
-  });
-});
-
 describe('retirement form: the account list and monthly investing', () => {
   // The invested balance is the sum of the account list's balances, and the
   // monthly contribution is Auto from the contribution answers, a
   // calculator-only control.
   it('asks the account list where the invested balance was, and keeps monthly investing on the page', () => {
-    const asked = askedScreens('retirement');
+    const asked = allScreens();
     expect(asked.find((s) => s.id === 'accounts')?.questions.map((q) => q.path)).toEqual(['portfolio.accounts']);
     const paths = asked.flatMap((s) => s.questions.map((q) => q.path));
     expect(paths).not.toContain('investing.investedBalance');
-    expect(paths).not.toContain('investing.monthlyContribution');
+    const monthly = asked.filter((s) => s.questions.some((q) => q.path === 'investing.monthlyContribution'));
+    expect(monthly.map((s) => s.id)).toEqual(['monthly-investing']);
     expect(screen('monthly-investing').surface).toBe('calculator');
   });
 });

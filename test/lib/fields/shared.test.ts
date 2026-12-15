@@ -18,8 +18,6 @@ import {
   NET_PAY,
   NET_PAY_AT_MOST_GROSS,
   PAY_FREQUENCY,
-  PROFILE_EXTRA_FIELDS,
-  PROFILE_EXTRA_SCREENS,
   RETIREMENT_AFTER_AGE,
   RETIREMENT_AGE,
   STATE,
@@ -27,7 +25,6 @@ import {
   ageSummary,
   filingStatusSummary,
   grossPaySummary,
-  intakeDerivedWrites,
   monthlyCostSummary,
   payFrequencySummary,
   stateSummary,
@@ -39,7 +36,7 @@ import { makeGet } from '@/lib/fields/paths';
 import { relationErrors, resolveOptions, resolveText, summarizeScreen, visibleScreenNotes } from '@/lib/fields/runtime';
 import type { FormSpec, Get } from '@/lib/fields/types';
 import { PAY_FREQUENCIES, PROFILE_ENUM_VALUES, isProfilePath, normalizeProfile } from '@/lib/profile/defaults';
-import { fromDefaults } from '@/test/utils/intake';
+import { fromDefaults } from '@/test/utils/formWording';
 import { ownerRaw } from '@/test/factories/accountsFixtures';
 
 const SHARED = [
@@ -206,7 +203,7 @@ describe('withOverrides', () => {
   });
 });
 
-describe('CORE_SCREENS and PROFILE_EXTRA_SCREENS', () => {
+describe('CORE_SCREENS', () => {
   it('asks the seven core facts on three core screens, in order', () => {
     expect(CORE_SCREENS.map((s) => [s.id, s.tier, s.fields])).toEqual([
       ['about', 'core', ['person.age', 'person.state', 'person.filingStatus']],
@@ -214,14 +211,6 @@ describe('CORE_SCREENS and PROFILE_EXTRA_SCREENS', () => {
       ['must-pay', 'core', ['spending.necessaryMonthly']],
     ]);
     expect(CORE_SCREENS.flatMap((s) => s.fields)).toEqual(CORE_FIELDS.map((spec) => spec.path));
-  });
-
-  it('asks the emergency fund, its target months included, on the one profile-only screen', () => {
-    expect(PROFILE_EXTRA_SCREENS.map((s) => [s.id, s.fields])).toEqual([
-      ['cash-buffer', ['cash.emergencyFundBalance', 'cash.emergencyFundApy', 'cash.targetMonths']],
-    ]);
-    expect(PROFILE_EXTRA_SCREENS[0].notes).toEqual([EMERGENCY_FUND_HELD_NOTE]);
-    expect(PROFILE_EXTRA_SCREENS.flatMap((s) => s.fields)).toEqual(PROFILE_EXTRA_FIELDS.map((spec) => spec.path));
   });
 });
 
@@ -245,21 +234,6 @@ describe('shared cross-field rules', () => {
     expect(relationErrors(form, getFrom({ 'person.age': 60, 'person.retirementAge': 60 }))).toEqual({
       'person.retirementAge': 'The retirement age needs to be above your current age.',
     });
-  });
-});
-
-describe('intakeDerivedWrites', () => {
-  it('never derives the target months, whatever an old stored preset says', () => {
-    expect(intakeDerivedWrites(getFrom({ 'strategy.preset': 'standard' }))).toEqual([]);
-    expect(intakeDerivedWrites(getFrom({ 'strategy.preset': 'cashflow-investor', 'cash.targetMonths': 1 }))).toEqual([]);
-  });
-
-  it('raises a retirement age at or below the age to age + 1', () => {
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45, 'person.retirementAge': 45 }))).toEqual([
-      { path: 'person.retirementAge', value: 46 },
-    ]);
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45, 'person.retirementAge': 46 }))).toEqual([]);
-    expect(intakeDerivedWrites(getFrom({ 'person.age': 45 }))).toEqual([]);
   });
 });
 

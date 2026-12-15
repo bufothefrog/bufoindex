@@ -3,7 +3,7 @@
  * class-targets editor, the holdings editor, this run's new cash and the
  * three settings. The account list itself is the shared ACCOUNTS field
  * (lib/fields/shared.ts). Wording is the rebalancer's from before the
- * rebuild (the target mix keeps the intake's); option labels come from
+ * rebuild; option labels come from
  * lib/constants/labels.ts.
  *
  * The holdings, class-targets and new cash editors are custom fields: their
@@ -54,11 +54,8 @@ function plural(count: number, one: string, many: string): string {
 /**
  * True while an account could be rebalanced (the targets then matter): a
  * candidate with holdings, normal contributions above 0, or this run's new
- * cash above 0. Where calculator-only values read as unset (the profile
- * screens, intakeScreens in lib/calculators/forms.ts) the new cash is the
- * normal contributions, so the targets screen follows the holdings and the
- * normal contributions only; the calculator page also follows a Custom new
- * cash. Every account rebalancedAccounts returns meets it, so it holds
+ * cash above 0, so the calculator page's targets screen also follows a
+ * Custom new cash. Every account rebalancedAccounts returns meets it, so it holds
  * whenever the rebalancer works on an account.
  */
 function hasTargetsInEffect(get: Get): boolean {

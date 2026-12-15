@@ -21,8 +21,8 @@ export interface CalculatorValues {
 
 /**
  * The values a calculator page shows and edits. There is one layer, the
- * shared profile: edits write through to it (O1), so the dashboard and the
- * other calculators see them, and the page resubmits to its run store when
+ * shared profile: edits write through to it (O1), so the other calculators
+ * see them, and the page resubmits to its run store when
  * the profile changes. With no scenario layer (plan section 0.1 item 4)
  * nothing here depends on the calculator, so the hook takes no arguments.
  */

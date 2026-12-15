@@ -1,8 +1,7 @@
 /**
- * The calculator registry against what each page shows today: the metadata
- * each calculator page exports (app/(site)/tools), the layout heading and description, and the
- * footer disclaimer each shell passes to CalculatorLayout (copied here as
- * golden strings, since the shells keep them inline until phase 3).
+ * The calculator registry against the metadata each calculator page exports
+ * (app/(site)/tools), and against the heading, description and footer
+ * disclaimer the old calculator shells rendered (golden strings).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -16,7 +15,6 @@ import {
   SITE_DISCLAIMER,
   calculatorDisclaimer,
   calculatorHref,
-  calculatorMeta,
   calculatorMetadata,
 } from '@/lib/calculators/registry';
 import type { CalculatorId } from '@/lib/calculators/types';
@@ -59,7 +57,7 @@ const GOLDEN_METADATA: Record<CalculatorId, { title: string; description: string
   },
 };
 
-/** What each shell renders today (CalculatorLayout title, description and disclaimer). */
+/** What each old shell rendered: path, title, description and disclaimer. */
 const SHELLS: Record<CalculatorId, { path: string; title: string; description: string; disclaimer: string }> = {
   paycheck: {
     path: '/tools/paycheck-allocator',
@@ -97,18 +95,14 @@ const SHELLS: Record<CalculatorId, { path: string; title: string; description: s
 describe('calculator registry', () => {
   it('describes the leverage comparison as monthly against the start of each year, with no lump-sum wording', () => {
     const leverage = CALCULATORS.leverage;
-    expect(leverage.card.summary).toBe(
-      'Cash-flow dollar-cost averaging into a 2x fund versus a plain index fund, with start-of-year contributions side by side and the drawdowns shown.'
-    );
     expect(JSON.stringify(leverage)).not.toMatch(/lump/i);
   });
 
   it('lists every calculator once, in site order, keyed by its own id', () => {
-    expect(CALCULATOR_IDS).toEqual(['paycheck', 'retirement', 'portfolio', 'leverage']);
+    expect(CALCULATOR_IDS).toEqual(['paycheck', 'portfolio', 'leverage', 'retirement']);
     expect(Object.keys(CALCULATORS)).toEqual([...CALCULATOR_IDS]);
     for (const id of CALCULATOR_IDS) {
       expect(CALCULATORS[id].id).toBe(id);
-      expect(calculatorMeta(id)).toBe(CALCULATORS[id]);
     }
   });
 
@@ -122,7 +116,7 @@ describe('calculator registry', () => {
 
   it.each(CALCULATOR_IDS)('%s: path, heading and description equal the shell', (id) => {
     const { path, title, description } = SHELLS[id];
-    expect(calculatorMeta(id)).toMatchObject({ path, title, description });
+    expect(CALCULATORS[id]).toMatchObject({ path, title, description });
   });
 
   it.each(CALCULATOR_IDS)('%s: the composed disclaimer equals the shell footer', (id) => {
@@ -132,15 +126,9 @@ describe('calculator registry', () => {
   it('keeps the names the site shows today', () => {
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].shortTitle)).toEqual([
       'Paycheck Allocator',
-      'Retirement Calculator',
       'Portfolio Rebalancer',
       'Leverage Comparison',
-    ]);
-    expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].card.title)).toEqual([
-      'Paycheck Allocator',
       'Retirement Calculator',
-      'Portfolio Rebalancing',
-      'Leverage Comparison',
     ]);
   });
 
@@ -153,25 +141,17 @@ describe('calculator registry', () => {
   it("pairs the today's-dollars display with the calculators that offer it", () => {
     expect(CALCULATOR_IDS.map((id) => CALCULATORS[id].dollarDisplay)).toEqual([
       'fixed',
-      'inflation-input',
       'none',
       // The leverage engine has no inflation input: its balances use the fixed 3%.
       'fixed',
+      'inflation-input',
     ]);
   });
 });
 
 describe('calculatorHref', () => {
-  it('is the bare path by default', () => {
+  it('is the bare path, never a query or a hash', () => {
     expect(calculatorHref('paycheck')).toBe('/tools/paycheck-allocator');
-    expect(calculatorHref('leverage', { fromProfile: false })).toBe('/tools/leverage-comparison');
-  });
-
-  it('adds ?from=profile for a handoff, and never a hash', () => {
-    for (const id of CALCULATOR_IDS) {
-      const href = calculatorHref(id, { fromProfile: true });
-      expect(href).toBe(`${SHELLS[id].path}?from=profile`);
-      expect(href).not.toContain('#');
-    }
+    for (const id of CALCULATOR_IDS) expect(calculatorHref(id)).toBe(SHELLS[id].path);
   });
 });

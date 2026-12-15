@@ -5,16 +5,8 @@
  * Semantics the plan leaves open, decided here:
  *
  * - Visibility. A field whose visibleWhen returns false is hidden. Hidden
- *   fields are not validated, do not count toward 'remaining' mode (neither
- *   provided nor missing), are left out of summaries and screenPaths, and
- *   switch off any relation that names them. A screen with no visible field
- *   is dropped in every mode.
- * - Provided. A field counts as provided when its own path is in `provided`.
- *   For a list that is the list path ('debts'); row paths are never consulted.
- *   For a custom field it is the field's path; its `covers` are marked
- *   provided alongside it through screenPaths, so they are not checked.
- * - Remaining mode drops a screen only when every visible field on it is
- *   provided. A partly answered screen keeps all of its fields (prefilled).
+ *   fields are not validated, are left out of summaries, and switch off any
+ *   relation that names them. A screen with no visible field is dropped.
  * - Nullable. null is a valid answer ("derive"), so a nullable field holding
  *   null passes every check. undefined is still empty.
  * - Empty values are undefined, null, NaN, a blank string and an empty list.
@@ -44,7 +36,6 @@ import type {
   Get,
   ScreenNote,
   ScreenSpec,
-  Surface,
   Text,
   Tier,
   Write,
@@ -132,37 +123,15 @@ export function visibleScreenNotes(
 }
 
 export interface ScreensForOptions {
-  /** 'all' keeps every screen; 'remaining' drops screens whose visible fields are all provided. */
-  mode: 'all' | 'remaining';
-  /** Answered paths (profile.provided); only 'remaining' mode reads it. */
-  provided?: ReadonlySet<string> | readonly string[];
   /** Keep only screens of these tiers. */
   tiers?: readonly Tier[];
-  /**
-   * Keep only screens shown on this surface: 'intake' keeps 'both' and
-   * 'intake' screens, 'calculator' keeps 'both' and 'calculator' screens,
-   * 'both' (or leaving it out) keeps every screen.
-   */
-  surface?: Surface;
 }
 
-function toSet(values: ReadonlySet<string> | readonly string[] | undefined): ReadonlySet<string> {
-  if (!values) return new Set();
-  return Array.isArray(values) ? new Set(values) : (values as ReadonlySet<string>);
-}
-
-/** The screens to show, in form order. */
-export function screensFor(form: FormSpec, get: Get, options: ScreensForOptions): ScreenSpec[] {
-  const provided = toSet(options.provided);
-  const surface = options.surface ?? 'both';
+/** The screens with at least one visible field, in form order. */
+export function screensFor(form: FormSpec, get: Get, options: ScreensForOptions = {}): ScreenSpec[] {
   return form.screens.filter((screen) => {
     if (options.tiers && !options.tiers.includes(screen.tier)) return false;
-    const screenSurface = screen.surface ?? 'both';
-    if (surface !== 'both' && screenSurface !== 'both' && screenSurface !== surface) return false;
-    const fields = visibleScreenFields(form, screen, get);
-    if (fields.length === 0) return false;
-    if (options.mode === 'remaining') return fields.some((spec) => !provided.has(spec.path));
-    return true;
+    return visibleScreenFields(form, screen, get).length > 0;
   });
 }
 
@@ -289,8 +258,7 @@ export interface ValidateOptions {
 }
 
 /**
- * Relation (cross-field) errors only, keyed by checkOn. The wizard shows
- * these as the screen-level alert.
+ * Relation (cross-field) errors only, keyed by checkOn.
  */
 export function relationErrors(form: FormSpec, get: Get, options: ValidateOptions = {}): FieldErrors {
   const map = fieldMap(form);
@@ -390,26 +358,11 @@ export function summarizeScreen(form: FormSpec, screen: ScreenSpec, get: Get): s
 }
 
 /**
- * The profile paths a screen answers: each visible field's path (a list
- * contributes its list path, never row paths), followed by the field's
- * covers. Deduplicated, in screen order. The wizard writes and marks
- * provided exactly these paths.
- */
-export function screenPaths(form: FormSpec, screen: ScreenSpec, get: Get): string[] {
-  const paths = new Set<string>();
-  for (const spec of visibleScreenFields(form, screen, get)) {
-    paths.add(spec.path);
-    for (const covered of spec.covers ?? []) paths.add(covered);
-  }
-  return Array.from(paths);
-}
-
-/**
  * The writes for setting `spec` to `value`: its own write, then the spec's
  * coupled writes (onChange). The Get handed to onChange already sees the new
  * value, so a coupled write derives from what the visitor just entered; the
- * third argument still sees the value before the change. The calculator's
- * FieldInput and the intake wizard both build writes with this.
+ * third argument still sees the value before the change. FlowFields builds
+ * writes with this.
  */
 export function fieldWrites(spec: FieldSpec, value: unknown, get: Get): Write[] {
   const after: Get = (path) => (path === spec.path ? value : get(path));

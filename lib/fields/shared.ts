@@ -4,12 +4,11 @@
  * profile-only screens. Specs that only one calculator asks live with that
  * calculator (lib/calculators/<id>/).
  *
- * Wording is the intake's; option labels come from lib/constants/labels.ts.
+ * Option labels come from lib/constants/labels.ts.
  * A form that needs its own label, help or tier for a shared fact uses
  * withOverrides instead of copying the spec.
  *
- * The cross-field rules and the derived writes the intake has always
- * applied live here too, because every form that asks the facts they
+ * The cross-field rules and the derived writes live here too, because every form that asks the facts they
  * involve needs the same ones.
  */
 
@@ -27,7 +26,7 @@ import {
 import { PAY_FREQUENCIES } from '@/lib/profile/defaults';
 import type { FilingStatus, PayFrequency } from '@/lib/profile/types';
 import { isFiniteNumber } from './runtime';
-import type { CrossFieldRule, FieldOption, FieldSpec, Get, ScreenNote, ScreenSpec, Write } from './types';
+import type { CrossFieldRule, FieldOption, FieldSpec, Get, ScreenNote, ScreenSpec } from './types';
 
 /** A shared spec with a form's own wording or tier; the path and kind stay. */
 export function withOverrides(spec: FieldSpec, overrides: Partial<Omit<FieldSpec, 'path' | 'kind'>>): FieldSpec {
@@ -52,9 +51,8 @@ const FILING_OPTIONS: readonly FieldOption[] = FILING_STATUS_OPTIONS.map(({ valu
 // ---------------------------------------------------------------------------
 //
 // The wording of the core facts in one line, written once: the collapsed
-// core cards on the calculator pages (each core spec's summary) and the
-// guided flow's recap (coreSummary in lib/constants/intake.ts) both build
-// from these. Each piece is null for a value it cannot word.
+// core cards on the calculator pages (each core spec's summary) build from
+// these. Each piece is null for a value it cannot word.
 
 const GROSS_PAY_PATH = 'income.grossPerPaycheck';
 const PAY_FREQUENCY_PATH = 'income.frequency';
@@ -206,7 +204,6 @@ export const MONTHLY_INVESTING: FieldSpec = {
   label: 'Monthly investing',
   min: 0,
   nullable: {
-    // NullableField appends ": <amount>" to the Auto label, so the label does not carry it.
     autoLabel: 'From your answers',
     overrideDefault: (get) => monthlyInvestingAuto(get),
   },
@@ -266,8 +263,8 @@ export const EMERGENCY_FUND_APY: FieldSpec = {
 
 /**
  * How many months of must-pay costs the emergency fund should hold: a lasting
- * preference, asked on the emergency fund screen. The paycheck allocator and
- * the overview's cash buffer card read it. Whole months from 0 to 60; the
+ * preference, asked on the emergency fund screen. The paycheck allocator
+ * reads it. Whole months from 0 to 60; the
  * typical value is the profile default.
  */
 export const EMERGENCY_FUND_MONTHS: FieldSpec = {
@@ -354,7 +351,7 @@ export const CORE_FIELDS: readonly FieldSpec[] = [
   NECESSARY_MONTHLY,
 ];
 
-/** The shared basics: asked once at /start, first in every calculator form that uses them. */
+/** The shared basics, first in every calculator form that uses them. */
 export const CORE_SCREENS: readonly ScreenSpec[] = [
   {
     id: 'about',
@@ -373,29 +370,6 @@ export const CORE_SCREENS: readonly ScreenSpec[] = [
     title: 'What do you have to pay each month?',
     tier: 'core',
     fields: [NECESSARY_MONTHLY.path],
-  },
-];
-
-/**
- * The profile's own facts: the emergency fund. The paycheck form asks the
- * same three first, so the profile form asks them on that form's emergency
- * fund screen; this screen comes into play only if no calculator form asks
- * them.
- */
-export const PROFILE_EXTRA_FIELDS: readonly FieldSpec[] = [
-  EMERGENCY_FUND_BALANCE,
-  EMERGENCY_FUND_APY,
-  EMERGENCY_FUND_MONTHS,
-];
-
-/** The profile's own screens, asked after every calculator's screens. */
-export const PROFILE_EXTRA_SCREENS: readonly ScreenSpec[] = [
-  {
-    id: 'cash-buffer',
-    title: 'What does your emergency fund look like today?',
-    tier: 'details',
-    fields: [EMERGENCY_FUND_BALANCE.path, EMERGENCY_FUND_APY.path, EMERGENCY_FUND_MONTHS.path],
-    notes: [EMERGENCY_FUND_HELD_NOTE],
   },
 ];
 
@@ -420,24 +394,3 @@ export const RETIREMENT_AFTER_AGE: CrossFieldRule = {
   checkOn: RETIREMENT_AGE.path,
   message: 'The retirement age needs to be above your current age.',
 };
-
-/**
- * The writes every intake derives on finish, from the values in effect
- * (answers over the saved profile). None is marked provided.
- *
- * - A retirement age at or below the current age (for example, age answered
- *   and retirement age skipped) is raised to age + 1, so every calculator
- *   gets a positive horizon.
- *
- * The emergency-fund months are never derived: they are the visitor's own
- * answer or the stored value.
- */
-export function intakeDerivedWrites(get: Get): Write[] {
-  const writes: Write[] = [];
-  const age = get(AGE.path);
-  const retirementAge = get(RETIREMENT_AGE.path);
-  if (typeof age === 'number' && typeof retirementAge === 'number' && retirementAge <= age) {
-    writes.push({ path: RETIREMENT_AGE.path, value: age + 1 });
-  }
-  return writes;
-}

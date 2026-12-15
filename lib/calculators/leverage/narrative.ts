@@ -1,5 +1,5 @@
 /**
- * Two formats the leverage dashboard headline and the /demo chart sample
+ * Two formats the leverage headline and the /demo chart sample
  * share: compact currency and the horizon in years.
  */
 

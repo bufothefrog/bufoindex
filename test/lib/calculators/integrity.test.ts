@@ -11,7 +11,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CORE_FORM, FORMS, PROFILE_FORM } from '@/lib/calculators/forms';
 import { LEVERAGE_ENGINE_ONLY } from '@/lib/calculators/leverage/bindings';
 import { LEVERAGE_CALCULATOR } from '@/lib/calculators/leverage/definition';
 import { PAYCHECK_ENGINE_ONLY } from '@/lib/calculators/paycheck/bindings';
@@ -25,8 +24,9 @@ import { isRecord } from '@/lib/fields/paths';
 import * as shared from '@/lib/fields/shared';
 import type { FieldSpec, FormSpec } from '@/lib/fields/types';
 import { PROFILE_LEAF_PATHS, PROFILE_LIST_PATHS, isProfilePath } from '@/lib/profile/defaults';
+import { FORMS } from '@/test/utils/forms';
 
-const ALL_FORMS: readonly FormSpec[] = [CORE_FORM, ...Object.values(FORMS), PROFILE_FORM];
+const ALL_FORMS: readonly FormSpec[] = Object.values(FORMS);
 
 /** The FieldSpec keys a form may change on a shared spec: wording and tier only. */
 const WORDING_KEYS: ReadonlySet<string> = new Set(['label', 'question', 'help', 'hint', 'placeholder', 'summary', 'tier']);
@@ -172,7 +172,7 @@ describe('no FieldSpec is defined twice', () => {
   });
 
   it('takes a path several forms ask from one shared spec, changing only its wording', () => {
-    // person.age is asked by the core and reworded by calculator forms.
+    // person.age is asked by several calculator forms, some of them rewording it.
     expect(specsByPath(ALL_FORMS).get('person.age')?.size).toBeGreaterThan(1);
     expect(specDrift(ALL_FORMS)).toEqual([]);
   });
