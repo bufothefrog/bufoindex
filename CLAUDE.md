@@ -8,11 +8,11 @@ Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, share
 
 Interactive calculators for people who want to pressure-test financial decisions with math. The tone is sober and quantitative; calculators show their work (the retirement calculator has a public methodology page at `/tools/retirement-calculator/methodology`). State is client-side only: one shared financial profile in localStorage feeds every calculator. There is no URL-hash sharing and no backend.
 
-Current calculators:
+Current calculators, in site order (the header menu, the Home tiles, the /tools index):
 - **Paycheck Allocator** (`app/(site)/tools/paycheck-allocator/`) - allocation of each paycheck across the match, debt, the emergency fund and tax-advantaged accounts, with bracket-aware tax math, laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/paycheck/traceLines.ts`). Settings are chips that open one panel each; accounts and debts open in place in step 3 (`lib/calculators/paycheck/accountRows.ts`).
-- **Retirement Calculator** (`app/(site)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path and alternative scenarios, laid out as an eight-step flow that prints the engine's own math (`result.trace` through `lib/calculators/retirement/traceLines.ts`); its two charts are plain SVG with numbered key points (`components/ui/charts/KeyPointChart.tsx`). Settings are chips that open one panel each; Saved, Social Security and healthcare open in place (`lib/calculators/retirement/pageText.ts`). The methodology page lives beside it (`methodology/`).
 - **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings, accounts and asset classes are edited in place on the page (step 2's Edit, step 1's "+ Add class").
 - **Leverage Comparison** (`app/(site)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker), laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/leverage/traceLines.ts`); its chart is the shared `KeyPointChart` with three lines. Settings are chips (Assumptions in two groups, Today's dollars); the monthly amount, the years and the starting balance are Auto overrides; steps 6 (timing) and 7 (how it is computed) open in place (`lib/calculators/leverage/pageText.ts`).
+- **Retirement Calculator** (`app/(site)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path and alternative scenarios, laid out as an eight-step flow that prints the engine's own math (`result.trace` through `lib/calculators/retirement/traceLines.ts`); its two charts are plain SVG with numbered key points (`components/ui/charts/KeyPointChart.tsx`). Settings are chips that open one panel each; Saved, Social Security and healthcare open in place (`lib/calculators/retirement/pageText.ts`). The methodology page lives beside it (`methodology/`).
 
 ## Project layout
 
@@ -21,7 +21,10 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
                          #   init, ThemeProvider and the skip link; not-found.tsx wraps itself
                          #   in the legacy shell
   (site)/                # Rebuilt pages in the new shell (layout.tsx: SiteHeader, SiteFooter)
-    page.tsx             # Home: headline, four question tiles, components/MoneyFlowDiagram
+    page.tsx             # Home: "Run the numbers", then components/HomeResults: four question
+                         #   tiles with the visitor's own answers (useHomeRuns submits the saved
+                         #   profile to the four run stores; words from lib/calculators/home.ts)
+                         #   and MoneyFlowDiagram with each box's value (a stacked list below lg)
     tools/portfolio-rebalancing-calculator/  # The rebalancer flow (components/: one file per step)
     tools/paycheck-allocator/  # The paycheck flow (components/: one file per step)
     tools/retirement-calculator/  # The retirement flow (components/: one file per step,
@@ -36,7 +39,8 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
     playlist-sync/       # Standalone page and its privacy page
 components/
   site/                  # The new shell: SiteHeader (logo, calculator nav, aria-current),
-                         #   SiteFooter. No theme toggle: the theme follows the system.
+                         #   SiteFooter (with ResetMyNumbers, on Home once answers are saved).
+                         #   No theme toggle: the theme follows the system.
   ui/                    # Canonical primitives: button, card, input, slider, checkbox,
                          #   segmented-control, progress-bar, ThemeToggle, FieldMessages,
                          #   inputs/ (BaseInput, MoneyInput, PercentInput, NumberInput,
@@ -61,7 +65,8 @@ components/
 contexts/                # ThemeContext.tsx
 lib/
   calculations/          # Pure financial logic (retirement.ts holds the Monte Carlo engine)
-  calculators/           # registry.ts, runtime.ts, types.ts,
+  calculators/           # registry.ts (site order: paycheck, portfolio, leverage, retirement),
+                         #   runtime.ts, types.ts, home.ts (Home's tile and diagram words),
                          #   <id>/{form,fields,bindings,definition,headline}.ts per calculator;
                          #   retirement/ adds claiming.ts, income.ts, socialSecurity.ts,
                          #   traceLines.ts, pageText.ts; leverage/ adds narrative.ts,
@@ -113,7 +118,7 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 
 ### Marigold
 
-The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (yellow fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-trade`, `text-result`, `text-title`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Calculator pages move to `components/flow/` one PR at a time.
+The visual identity is Marigold: white page, ink (`foreground`) text, 2px ink borders (`border-ink`), 10px radius, `text-muted-foreground` (#6B6B6B) and `border-border` hairlines (#E5E5E5), `text-warning` (#C2410C). `bg-highlight text-highlight-foreground` is the marigold yellow, the same in both themes: the result step, the wire labels and the step badge. `shadow-hard` (`4px 4px 0` in ink) is reserved for flow steps, the primary button (yellow fill, ink text, 2px ink border) and the home question tiles and diagram; other cards do not get it. Fonts: Instrument Sans for words, IBM Plex Mono (`font-mono`) for every number and formula, loaded by `next/font` in `app/layout.tsx`. The type scale (`text-badge`, `text-chip`, `text-math`, `text-row`, `text-body`, `text-step`, `text-tile`, `text-figure`, `text-trade`, `text-result`, `text-title`, `text-answer`, `text-display`) is documented in `app/globals.css`; `cn` knows it. Calculator pages move to `components/flow/` one PR at a time.
 
 ### Theming - non-negotiable
 
