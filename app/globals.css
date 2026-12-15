@@ -171,7 +171,7 @@
 :root {
   /* A key press: the element sinks into its hard shadow and comes back. */
   --motion-press: 90ms;
-  /* The yellow moving from one tile or flow box to another. */
+  /* A Home tile's fill coming and going as the pointer or focus moves. */
   --motion-color: 160ms;
   /* The three dots leaving a primary button on release. */
   --motion-burst: 500ms;
@@ -367,15 +367,6 @@
     &:active {
       transform: translate(4px, 4px);
     }
-  }
-}
-
-/* A color change that eases, for the yellow moving between tiles and flow boxes. */
-@utility color-ease {
-  @media (prefers-reduced-motion: no-preference) {
-    transition-property: color, background-color, fill;
-    transition-duration: var(--motion-color);
-    transition-timing-function: ease;
   }
 }
 

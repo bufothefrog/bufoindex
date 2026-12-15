@@ -10,7 +10,7 @@ import { activeHandlers, type SetActive } from './activeHandlers';
 export type MoneyFlowDiagramProps = {
   /** Each box's value line; a box with none shows its name only. */
   values: Readonly<Record<FlowBoxId, string | null>>;
-  /** The calculator whose box fills yellow; none when null. */
+  /** The calculator hovered or focused, marked data-active on its box; none when null. */
   active?: CalculatorId | null;
   /** True while the wires' dots flow. */
   flowing?: boolean;
@@ -63,10 +63,10 @@ function WideGraph({ values, active, flowing, onActive }: GraphProps) {
               height={BOX.h}
               rx="12"
               strokeWidth="1.5"
-              className={cn('color-ease stroke-ink', lit ? 'fill-highlight' : 'fill-card')}
+              className={cn('stroke-ink', calculator ? 'fill-highlight' : 'fill-card')}
             />
             {/* A box without a value centres its name. */}
-            <g className={cn('color-ease', lit ? 'fill-highlight-foreground' : 'fill-foreground')}>
+            <g className={calculator ? 'fill-highlight-foreground' : 'fill-foreground'}>
               <text x={x + 18} y={value ? y + 30 : y + BOX.h / 2 + 6} className="font-sans" fontSize="15" fontWeight="600">
                 {label}
               </text>
@@ -139,12 +139,7 @@ function BoxList({ values, active, flowing, onActive }: GraphProps) {
               <Link
                 href={calculatorHref(calculator) as Route}
                 data-active={lit}
-                className={cn(
-                  boxClass,
-                  'color-ease',
-                  FOCUS,
-                  lit ? 'bg-highlight text-highlight-foreground' : 'bg-card'
-                )}
+                className={cn(boxClass, FOCUS, 'bg-highlight text-highlight-foreground')}
                 {...activeHandlers(calculator, onActive)}
               >
                 {content}
@@ -161,7 +156,10 @@ function BoxList({ values, active, flowing, onActive }: GraphProps) {
 
 const NO_ACTIVE: SetActive = () => {};
 
-/** Paycheck to Invest, then Rebalance and Leverage, both into Retirement, each box with its value; a calculator's box links to it. */
+/**
+ * Paycheck to Invest, then Rebalance and Leverage, both into Retirement, each box with its value;
+ * a calculator's box links to it and is filled with its color (data-calculator), Invest is not.
+ */
 export default function MoneyFlowDiagram({
   values,
   active = null,

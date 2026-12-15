@@ -36,12 +36,13 @@ function settled<R>(run: TileRun<R> | null): R | null {
   return run.results;
 }
 
-/** The calculator that is yellow when nothing is hovered or focused. */
+/** The calculator whose tile is filled when nothing is hovered or focused. */
 const RESTING: CalculatorId = 'paycheck';
 
 /**
  * The four question tiles with the visitor's own answers, then the money-flow
- * diagram. Hovering or focusing a tile or a calculator's box makes that one yellow in both.
+ * diagram. Hovering or focusing a tile or a calculator's box fills that
+ * calculator's tile with its own color (its data-calculator scope).
  */
 export default function HomeResults({ className }: HomeResultsProps) {
   const runs = useHomeRuns();
@@ -49,7 +50,7 @@ export default function HomeResults({ className }: HomeResultsProps) {
   const [inTiles, setInTiles] = useState(false);
   const setActive = useCallback<SetActive>((kind, id) => setPointed((now) => ({ ...now, [kind]: id })), []);
   const active = pointed.hover ?? pointed.focus;
-  // Between two tiles none is yellow, so the yellow does not flash back to the resting tile.
+  // Between two tiles none is filled, so the fill does not flash back to the resting tile.
   const lit = active ?? (inTiles ? null : RESTING);
 
   // Starts both workers on mount, so the first runs do not wait for them to load.

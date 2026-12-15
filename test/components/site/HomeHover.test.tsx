@@ -1,7 +1,8 @@
 /**
- * The home page's moving yellow: Paycheck's tile is yellow at rest; hovering
- * or keyboard-focusing a tile or a calculator's box in the diagram makes that
- * calculator yellow in both places; a touch leaves it as it is.
+ * The home page's moving fill: Paycheck's tile is filled at rest; hovering or
+ * keyboard-focusing a tile or a calculator's box in the diagram fills that
+ * calculator's tile with its own color (the tile's data-calculator); a touch
+ * leaves it as it is. The diagram's calculator boxes are always filled.
  */
 
 import React from 'react';
@@ -62,7 +63,7 @@ function leave(el: HTMLElement, pointerType = 'mouse') {
   fireEvent.pointerOut(el, { pointerType, relatedTarget: document.body });
 }
 
-describe('home: the yellow follows hover and focus', () => {
+describe('home: the fill follows hover and focus', () => {
   it('keeps Paycheck yellow at rest, and no box', () => {
     render(<HomeResults />);
     expect(litTiles()).toEqual(['paycheck']);
@@ -95,7 +96,7 @@ describe('home: the yellow follows hover and focus', () => {
     expect(stacked).toHaveClass('bg-highlight', 'text-highlight-foreground');
     expect(litTiles()).toEqual(['portfolio']);
     leave(stacked);
-    expect(stacked).toHaveClass('bg-card');
+    expect(stacked).toHaveClass('bg-highlight');
     expect(litTiles()).toEqual(['paycheck']);
   });
 
@@ -135,6 +136,25 @@ describe('home: the yellow follows hover and focus', () => {
     hover(tile('leverage'), 'touch');
     expect(litTiles()).toEqual(['paycheck']);
     expect(litBoxes()).toEqual([]);
+  });
+
+  it("fills every calculator's box at rest with its own color, and not the Invest box", () => {
+    render(<HomeResults />);
+    const figure = screen.getByRole('figure');
+    for (const id of ['paycheck', 'portfolio', 'leverage', 'retirement']) {
+      const [wide, stacked] = boxes(id);
+      expect(wide.querySelector('rect')).toHaveClass('fill-highlight');
+      expect(wide.querySelector('g')).toHaveClass('fill-highlight-foreground');
+      expect(stacked).toHaveClass('bg-highlight', 'text-highlight-foreground');
+      expect(stacked).not.toHaveClass('bg-card');
+    }
+    const invest = figure.querySelector<SVGElement>('g[role="img"]');
+    expect(invest).toHaveAttribute('aria-label', expect.stringMatching(/^Invest/));
+    expect(invest?.querySelector('rect')).toHaveClass('fill-card');
+    expect(invest?.querySelector('rect')).not.toHaveClass('fill-highlight');
+    const investStacked = Array.from(figure.querySelectorAll('ol > li > div')).find((el) => el.textContent?.startsWith('Invest'));
+    expect(investStacked).toHaveClass('bg-card');
+    expect(investStacked).not.toHaveClass('bg-highlight');
   });
 
   it('gives every tile and box a stable calculator id and the Invest box none', () => {
