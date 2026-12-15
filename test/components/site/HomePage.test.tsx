@@ -121,20 +121,39 @@ describe('home page', () => {
     expect(boxes()[4]).toBe('Retirement');
   });
 
-  it('hides the drawing from screen readers and describes it', async () => {
+  it('describes the drawing and hides its wires from screen readers', async () => {
     const { container } = render(<HomePage />);
     await settle();
     expect(
       screen.getByText('Paycheck flows to Invest. Invest feeds Rebalance and Leverage, and both feed Retirement.')
     ).toBeInTheDocument();
-    container.querySelectorAll('svg').forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'));
+    const svg = container.querySelector('figure svg');
+    expect(svg).toHaveAttribute('role', 'list');
+    svg?.querySelectorAll('path').forEach((path) => expect(path.closest('[aria-hidden="true"]')).not.toBeNull());
+  });
+
+  it("links each calculator's box in the diagram to its calculator; Invest stays plain", async () => {
+    render(<HomePage />);
+    await settle();
+    const figure = screen.getByRole('figure');
+    const hrefs = (name: RegExp) =>
+      within(figure)
+        .getAllByRole('link', { name })
+        .map((link) => link.getAttribute('href'));
+    expect(hrefs(/^Paycheck/)).toEqual(['/tools/paycheck-allocator', '/tools/paycheck-allocator']);
+    expect(hrefs(/^Rebalance/)).toEqual(['/tools/portfolio-rebalancing-calculator', '/tools/portfolio-rebalancing-calculator']);
+    expect(hrefs(/^Leverage/)).toEqual(['/tools/leverage-comparison', '/tools/leverage-comparison']);
+    expect(hrefs(/^Retirement/)).toEqual(['/tools/retirement-calculator', '/tools/retirement-calculator']);
+    expect(within(figure).queryByRole('link', { name: /^Invest/ })).not.toBeInTheDocument();
+    expect(within(figure).getByRole('link', { name: 'Paycheck, $2,550 take-home' })).toBeInTheDocument();
   });
 
   it('has no source code link, one heading and no button', async () => {
     render(<HomePage />);
     await settle();
     expect(screen.queryByRole('link', { name: /source/i })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link')).toHaveLength(4);
+    // Four tiles, and four boxes in each of the diagram's two drawings (wide and stacked).
+    expect(screen.getAllByRole('link')).toHaveLength(12);
     expect(screen.queryAllByRole('heading')).toHaveLength(1);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
