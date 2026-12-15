@@ -108,7 +108,7 @@ export default function PaycheckAllocator() {
       <Settings get={get} write={write} dollarMode={dollarMode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
-        <Flow aria-label="Paycheck steps" pulse={results}>
+        <Flow aria-label="Paycheck steps">
           <PayStep
             get={get}
             write={write}

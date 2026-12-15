@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { RollingText } from '@/components/flow/RollingText';
 import { UpdatingDots } from '@/components/flow/UpdatingDots';
-import { useFlowPulse } from '@/components/flow/useFlowPulse';
 import {
   flowValues,
   leverageTile,
@@ -72,10 +71,6 @@ export default function HomeResults({ className }: HomeResultsProps) {
     retirement: settled(runs.retirement)?.trace ?? null,
     get: runs.get,
   });
-  const answers = Object.values(texts)
-    .map(({ answer, detail }) => `${answer}/${detail}`)
-    .join('|');
-  const pulsing = useFlowPulse(answers);
 
   return (
     <div className={className}>
@@ -113,7 +108,6 @@ export default function HomeResults({ className }: HomeResultsProps) {
       <MoneyFlowDiagram
         values={values}
         active={active}
-        flowing={pulsing || active !== null}
         onActive={setActive}
         className="mt-8 lg:mt-11"
       />

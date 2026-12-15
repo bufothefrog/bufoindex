@@ -8,6 +8,16 @@ export function prefersMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 }
 
+/** A duration custom property of the root ("4s", "2000ms") in milliseconds, or the fallback. */
+export function motionMs(name: string, fallback: number): number {
+  if (typeof window === 'undefined') return fallback;
+  const raw = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const match = /^(\d*\.?\d+)(ms|s)$/.exec(raw);
+  if (!match) return fallback;
+  const amount = Number(match[1]);
+  return match[2] === 's' ? amount * 1000 : amount;
+}
+
 // A panel that opens before the visitor has pressed anything (a saved Show math
 // coming back on load) appears at once; only a panel they open slides in.
 let interacted = false;

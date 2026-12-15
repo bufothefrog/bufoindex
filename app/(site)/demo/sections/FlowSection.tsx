@@ -182,8 +182,6 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [cash, setCash] = useState(1000);
   const [growing, setGrowing] = useState(3000);
   const [chipOn, setChipOn] = useState(false);
-  const [runs, setRuns] = useState(0);
-  const [edits, setEdits] = useState(0);
   const [figure, setFigure] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [chipOpen, setChipOpen] = useState(false);
@@ -243,34 +241,16 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry
           name="Flowing"
-          description={<>In a <Code>Flow</Code> the dots flow after load and for each new <Code>pulse</Code> value, then rest.</>}
+          description={<>The dots always flow, one gap a second. They stand still under reduced motion and when the footer&apos;s Pause motion is on.</>}
         >
-          <Flow aria-label="Flowing wires" pulse={runs}>
+          <Flow aria-label="Flowing wires">
             <FlowWire />
             <FlowWire label="$1,000" />
           </Flow>
-          <Button onClick={() => setRuns(runs + 1)} className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">
-            Run again
-          </Button>
         </DemoEntry>
       </DemoBlock>
 
       <DemoBlock title="Motion">
-        <DemoEntry
-          name="Wires from the edited step"
-          description={<>After an edit inside a step, the next <Code>pulse</Code> flows only the wires below that step, one after another; with no edited step every wire flows.</>}
-        >
-          <Flow aria-label="Wires from the edited step" pulse={edits}>
-            {[1, 2, 3].map((n) => (
-              <React.Fragment key={n}>
-                {n > 1 && <FlowWire />}
-                <FlowStep number={n} title={`Step ${n}`}>
-                  <Chip onClick={() => setEdits(edits + 1)}>Edit</Chip>
-                </FlowStep>
-              </React.Fragment>
-            ))}
-          </Flow>
-        </DemoEntry>
         <DemoEntry
           name="RollingText"
           description={<>A result figure&apos;s changed characters slide up into place; the rest stay still. Screen readers get the whole string; at rest it is plain text.</>}

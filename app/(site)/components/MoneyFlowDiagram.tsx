@@ -12,14 +12,12 @@ export type MoneyFlowDiagramProps = {
   values: Readonly<Record<FlowBoxId, string | null>>;
   /** The calculator hovered or focused, marked data-active on its box; none when null. */
   active?: CalculatorId | null;
-  /** True while the wires' dots flow. */
-  flowing?: boolean;
   /** Told when the pointer or keyboard focus enters or leaves a calculator's box. */
   onActive?: SetActive;
   className?: string;
 };
 
-type GraphProps = Required<Pick<MoneyFlowDiagramProps, 'values' | 'active' | 'flowing' | 'onActive'>>;
+type GraphProps = Required<Pick<MoneyFlowDiagramProps, 'values' | 'active' | 'onActive'>>;
 
 const BOX = { w: 200, h: 70 } as const;
 
@@ -46,7 +44,7 @@ function boxName(label: string, value: string | null): string {
   return value ? `${label}, ${value}` : label;
 }
 
-function WideGraph({ values, active, flowing, onActive }: GraphProps) {
+function WideGraph({ values, active, onActive }: GraphProps) {
   return (
     <svg viewBox="0 0 1060 180" role="list" className="hidden h-auto w-full overflow-visible lg:block">
       {FLOW_BOXES.map(({ id, label }) => {
@@ -103,7 +101,7 @@ function WideGraph({ values, active, flowing, onActive }: GraphProps) {
         strokeWidth="2"
         strokeDasharray="2 5"
         fill="none"
-        className={cn('wire-dash stroke-ink', flowing && 'motion-safe:animate-flow-dash')}
+        className={cn('wire-dash stroke-ink', 'wire-run:animate-flow-dash')}
       >
         {WIRES.map((d) => (
           <path key={d} d={d} />
@@ -114,7 +112,7 @@ function WideGraph({ values, active, flowing, onActive }: GraphProps) {
 }
 
 /** Phones and tablets: the five boxes stacked, joined by dotted wires. */
-function BoxList({ values, active, flowing, onActive }: GraphProps) {
+function BoxList({ values, active, onActive }: GraphProps) {
   const boxClass = 'flex flex-wrap items-baseline justify-between gap-x-2.5 rounded-lg border-[1.5px] border-ink px-3.5 py-2.5';
   return (
     <ol className="lg:hidden">
@@ -132,7 +130,7 @@ function BoxList({ values, active, flowing, onActive }: GraphProps) {
             {index > 0 ? (
               <span
                 aria-hidden="true"
-                className={cn('ml-5.5 block h-4.5 w-0.5 wire-squares', flowing && 'motion-safe:animate-flow-fall')}
+                className={cn('ml-5.5 block h-4.5 w-0.5 wire-squares wire-run:animate-flow-fall')}
               />
             ) : null}
             {calculator ? (
@@ -163,11 +161,10 @@ const NO_ACTIVE: SetActive = () => {};
 export default function MoneyFlowDiagram({
   values,
   active = null,
-  flowing = false,
   onActive = NO_ACTIVE,
   className,
 }: MoneyFlowDiagramProps) {
-  const graph = { values, active, flowing, onActive };
+  const graph = { values, active, onActive };
   return (
     <figure className={cn('rounded-lg border-2 border-ink bg-card p-4 shadow-hard lg:p-5.5', className)}>
       <WideGraph {...graph} />

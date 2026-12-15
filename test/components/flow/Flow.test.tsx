@@ -5,8 +5,8 @@
  */
 
 import React from 'react';
-import { act, render, screen, within } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 import { Flow, FlowStep, FlowWire } from '@/components/flow';
 
 describe('Flow', () => {
@@ -91,32 +91,15 @@ describe('Flow', () => {
     expect(line).toHaveAttribute('aria-hidden', 'true');
     expect(line).toHaveTextContent('');
     expect(line?.className).toContain('before:wire-dots');
-    expect(line?.className).toContain('motion-safe:group-data-[flowing=true]/flow:before:animate-flow-wave');
   });
 
-  it('flows its wires after mount and again when its pulse value changes, then rests', () => {
-    vi.useFakeTimers();
-    try {
-      const { rerender } = render(
-        <Flow aria-label="Steps" pulse={1}>
-          <FlowWire />
-        </Flow>
-      );
-      const list = screen.getByRole('list', { name: 'Steps' });
-      expect(list).toHaveAttribute('data-flowing', 'true');
-      expect(list).toHaveClass('group/flow');
-      act(() => vi.advanceTimersByTime(4000));
-      expect(list).toHaveAttribute('data-flowing', 'false');
-      rerender(
-        <Flow aria-label="Steps" pulse={2}>
-          <FlowWire />
-        </Flow>
-      );
-      expect(list).toHaveAttribute('data-flowing', 'true');
-      act(() => vi.advanceTimersByTime(2000));
-      expect(list).toHaveAttribute('data-flowing', 'false');
-    } finally {
-      vi.useRealTimers();
-    }
+  it('runs its wires continuously: the dots carry the wire-run animation, with no timer', () => {
+    const { container } = render(
+      <Flow aria-label="Steps">
+        <FlowWire />
+      </Flow>
+    );
+    expect(screen.getByRole('list', { name: 'Steps' })).not.toHaveAttribute('data-flowing');
+    expect(container.querySelector('[data-wire]')?.className).toContain('wire-run:before:animate-flow-fall');
   });
 });

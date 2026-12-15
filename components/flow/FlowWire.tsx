@@ -7,7 +7,7 @@ export interface FlowWireProps {
   className?: string;
 }
 
-/** The dotted connector between two steps; hidden from screen readers when it carries no label. Its dots flow while the Flow around it says so. */
+/** The dotted connector between two steps; hidden from screen readers when it carries no label. Its dots always flow, unless motion is reduced or paused. */
 export function FlowWire({ label, className }: FlowWireProps) {
   const hasLabel = label !== undefined && label !== null && label !== '';
   return (
@@ -18,7 +18,7 @@ export function FlowWire({ label, className }: FlowWireProps) {
       <span
         aria-hidden="true"
         data-wire=""
-        className="relative w-0.5 flex-none before:absolute before:inset-y-0 before:-left-px before:w-1 before:wire-dots motion-safe:group-data-[flowing=true]/flow:before:animate-flow-wave"
+        className="relative w-0.5 flex-none before:absolute before:inset-y-0 before:-left-px before:w-1 before:wire-dots wire-run:before:animate-flow-fall"
       />
       {hasLabel && (
         <span className="my-2.5 min-w-0 self-center break-words rounded-md border-[1.5px] border-ink bg-highlight px-2 py-0.5 font-mono text-chip text-highlight-foreground">

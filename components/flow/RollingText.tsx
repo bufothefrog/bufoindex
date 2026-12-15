@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { prefersMotion } from './motion';
-import { motionMs } from './useFlowPulse';
+import { motionMs, prefersMotion } from './motion';
 
 /** The roll's length when the stylesheet cannot be read. */
 export const ROLL_MS = 280;
