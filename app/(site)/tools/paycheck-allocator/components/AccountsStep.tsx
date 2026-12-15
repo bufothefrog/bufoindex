@@ -95,9 +95,8 @@ const HSA_COVERAGE_CHIPS = { individual: 'Self', family: 'Family' } as const;
 
 const debtSpec = (path: string): FieldSpec => DEBTS.row!.find((spec) => spec.path === path)!;
 
-/** The fields of one open row; at most three sliders show at once. */
-function RowFields({ row, get, write }: { row: AccountRow; get: Get; write: Writer }) {
-  const [more, setMore] = useState(false);
+/** The fields of one open row; at most three sliders show at once (a debt's last two wait behind More). */
+function RowFields({ row, get, write, more }: { row: AccountRow; get: Get; write: Writer; more: boolean }) {
   switch (row.kind) {
     case '401k':
       return (
@@ -166,11 +165,10 @@ function RowFields({ row, get, write }: { row: AccountRow; get: Get; write: Writ
       return more ? (
         <>
           <MoneyRow spec={debtSpec('extraPayment')} name={`${id}-extra`} label="Extra payment" floor={FLOORS.debtPayment} get={get} write={write} path={at('extraPayment')} />
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5">
+          <div className="flex flex-wrap gap-1.5 pt-2.5">
             <Chip pressed={deductible} filled={deductible} onClick={() => write([{ path: at('taxDeductible'), value: !deductible }])}>
               Interest is tax-deductible
             </Chip>
-            <TextButton onClick={() => setMore(false)}>Back</TextButton>
           </div>
         </>
       ) : (
@@ -188,9 +186,6 @@ function RowFields({ row, get, write }: { row: AccountRow; get: Get; write: Writ
           <MoneyRow spec={debtSpec('balance')} name={`${id}-balance`} label="Balance" floor={FLOORS.debtBalance} get={get} write={write} path={at('balance')} />
           <PercentRow spec={debtSpec('interestRate')} name={`${id}-rate`} label="Rate" get={get} write={write} path={at('interestRate')} />
           <MoneyRow spec={debtSpec('minimumPayment')} name={`${id}-minimum`} label="Minimum payment" floor={FLOORS.debtPayment} get={get} write={write} path={at('minimumPayment')} />
-          <div className="flex justify-end">
-            <TextButton onClick={() => setMore(true)}>More</TextButton>
-          </div>
         </>
       );
     }
@@ -207,6 +202,12 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [taxableAdded, setTaxableAdded] = useState(false);
+  // A debt row's second page (Extra payment, deductible); it resets whenever another row opens.
+  const [more, setMore] = useState(false);
+  const open = (key: string | null) => {
+    setOpenKey(key);
+    setMore(false);
+  };
   const rows = accountRows(get, taxableAdded);
   const addable = addableKinds(rows);
 
@@ -215,13 +216,13 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
     if (kind === 'taxable') setTaxableAdded(true);
     if (writes.length > 0) write(writes);
     setChoosing(false);
-    setOpenKey(key);
+    open(key);
   };
 
   const remove = (row: AccountRow) => {
     if (row.kind === 'taxable') setTaxableAdded(false);
     write(removeAccountWrites(get, row));
-    setOpenKey(null);
+    open(null);
   };
 
   return (
@@ -231,16 +232,25 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
           <section key={row.key} aria-label={row.name} className="border-t border-border pt-[9px] pb-3">
             <div className="flex items-baseline justify-between gap-3 pb-1.5 font-semibold">
               <span className="min-w-0 break-words">{row.name}</span>
-              <TextButton onClick={() => setOpenKey(null)} className="-my-2 -mr-1 font-normal">
+              <TextButton onClick={() => open(null)} className="-my-2 -mr-1 font-normal">
                 Done
               </TextButton>
             </div>
-            <RowFields key={row.key} row={row} get={get} write={write} />
-            {row.removable && (
-              <div className="flex justify-end">
-                <TextButton onClick={() => remove(row)} aria-label={`Remove ${row.name}`} className="-mr-1 -mb-2">
-                  Remove
-                </TextButton>
+            <RowFields row={row} get={get} write={write} more={more} />
+            {(row.removable || row.kind === 'debt') && (
+              <div className="-mb-2 flex items-center justify-between gap-3">
+                {row.kind === 'debt' ? (
+                  <TextButton onClick={() => setMore(!more)} className="-ml-1">
+                    {more ? 'Back' : 'More'}
+                  </TextButton>
+                ) : (
+                  <span />
+                )}
+                {row.removable && (
+                  <TextButton onClick={() => remove(row)} aria-label={`Remove ${row.name}`} className="-mr-1">
+                    Remove
+                  </TextButton>
+                )}
               </div>
             )}
           </section>
@@ -250,7 +260,7 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
             type="button"
             aria-expanded={false}
             onClick={() => {
-              setOpenKey(row.key);
+              open(row.key);
               setChoosing(false);
             }}
             className="flex w-full items-baseline justify-between gap-3 border-t border-border py-[9px] text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
