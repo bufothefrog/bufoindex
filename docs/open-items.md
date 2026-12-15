@@ -267,6 +267,11 @@ session that built it, to be confirmed or changed.
   inflates, so in today's dollars the saving shrinks each year (the drawing's $14,640 a year is worth $5,359 in its
   35th year); and the savings years are deterministic: Monte Carlo draws returns for the spending years only
   (lib/calculations/retirement.ts). Seen while adding the retirement trace.
+- The leverage engine reads each fund's maximum drawdown from its price at month ends only, so a fall and recovery
+  inside a month is missed and the "Worst fall" figures (`medianMaxDrawdown`, `trace.drawdown`) can understate what a
+  daily-reset fund goes through; and a monthly lognormal step never takes a fund's price to 0, so the wipe-out a
+  daily-reset fund suffers on an index fall of 1 / L in one day is not modeled (lib/calculations/leverageComparison.ts).
+  Seen while adding the leverage trace; engine behaviour, not changed.
 
 ## 4. Still open from the production audit (2026-10-08)
 
