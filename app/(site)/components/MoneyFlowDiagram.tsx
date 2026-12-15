@@ -1,86 +1,89 @@
+import { FLOW_BOXES, type FlowBoxId } from '@/lib/calculators/home';
 import { cn } from '@/lib/utils';
 
 export type MoneyFlowDiagramProps = {
+  /** Each box's value line; a box with none shows its name only. */
+  values: Readonly<Record<FlowBoxId, string | null>>;
   className?: string;
 };
 
-type Box = { x: number; y: number; w: number; label: string };
+const BOX = { w: 200, h: 70 } as const;
 
-const BOX_H = { wide: 60, tall: 56 } as const;
-
-// Wide: one row, as in the mockup. Tall: the same graph stacked, for phones and tablets.
-const WIDE_BOXES: Box[] = [
-  { x: 0, y: 55, w: 200, label: 'Paycheck' },
-  { x: 290, y: 55, w: 200, label: 'Invest' },
-  { x: 580, y: 10, w: 200, label: 'Rebalance' },
-  { x: 580, y: 100, w: 200, label: 'Leverage' },
-  { x: 860, y: 55, w: 200, label: 'Retirement' },
-];
-const WIDE_WIRES = [
-  'M200 85 H290',
-  'M490 85 C535 85 535 40 580 40',
-  'M490 85 C535 85 535 130 580 130',
-  'M780 40 C820 40 820 85 860 85',
-  'M780 130 C820 130 820 85 860 85',
+// One row, as in the drawing: Paycheck to Invest, then Rebalance over Leverage, both into Retirement.
+const AT: Record<FlowBoxId, { x: number; y: number }> = {
+  paycheck: { x: 0, y: 55 },
+  invest: { x: 290, y: 55 },
+  rebalance: { x: 580, y: 5 },
+  leverage: { x: 580, y: 105 },
+  retirement: { x: 860, y: 55 },
+};
+const WIRES = [
+  'M200 90 H290',
+  'M490 90 C535 90 535 40 580 40',
+  'M490 90 C535 90 535 140 580 140',
+  'M780 40 C820 40 820 90 860 90',
+  'M780 140 C820 140 820 90 860 90',
 ];
 
-const TALL_BOXES: Box[] = [
-  { x: 0, y: 0, w: 300, label: 'Paycheck' },
-  { x: 0, y: 100, w: 300, label: 'Invest' },
-  { x: 0, y: 200, w: 140, label: 'Rebalance' },
-  { x: 160, y: 200, w: 140, label: 'Leverage' },
-  { x: 0, y: 300, w: 300, label: 'Retirement' },
-];
-const TALL_WIRES = [
-  'M150 56 V100',
-  'M150 156 C150 178 70 178 70 200',
-  'M150 156 C150 178 230 178 230 200',
-  'M70 256 C70 278 150 278 150 300',
-  'M230 256 C230 278 150 278 150 300',
-];
-
-function Graph({ boxes, wires, boxHeight }: { boxes: Box[]; wires: string[]; boxHeight: number }) {
+function WideGraph({ values }: Pick<MoneyFlowDiagramProps, 'values'>) {
   return (
-    <>
+    <svg viewBox="0 0 1060 180" aria-hidden="true" className="hidden h-auto w-full overflow-visible lg:block">
       <g className="fill-card stroke-ink" strokeWidth="1.5">
-        {boxes.map((box) => (
-          <rect key={box.label} x={box.x} y={box.y} width={box.w} height={boxHeight} rx="12" />
+        {FLOW_BOXES.map(({ id }) => (
+          <rect key={id} x={AT[id].x} y={AT[id].y} width={BOX.w} height={BOX.h} rx="12" />
         ))}
       </g>
       <g className="stroke-ink" strokeWidth="2" strokeDasharray="2 5" fill="none">
-        {wires.map((d) => (
+        {WIRES.map((d) => (
           <path key={d} d={d} />
         ))}
       </g>
-      <g className="fill-foreground font-sans" fontSize="15" fontWeight="600">
-        {boxes.map((box) => (
-          <text key={box.label} x={box.x + 18} y={box.y + boxHeight / 2 + 6}>
-            {box.label}
-          </text>
-        ))}
+      <g className="fill-foreground">
+        {FLOW_BOXES.map(({ id, label }) => {
+          const value = values[id];
+          const { x, y } = AT[id];
+          // A box without a value centres its name.
+          return (
+            <g key={id}>
+              <text x={x + 18} y={value ? y + 30 : y + BOX.h / 2 + 6} className="font-sans" fontSize="15" fontWeight="600">
+                {label}
+              </text>
+              {value ? (
+                <text x={x + 18} y={y + 52} className="font-mono" fontSize="12.5" fontWeight="500">
+                  {value}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
       </g>
-    </>
+    </svg>
   );
 }
 
-/** Paycheck to Invest, then Rebalance and Leverage, both into Retirement. */
-export default function MoneyFlowDiagram({ className }: MoneyFlowDiagramProps) {
+/** Phones and tablets: the five boxes stacked, joined by dotted wires; on laptops it stays for screen readers. */
+function BoxList({ values }: Pick<MoneyFlowDiagramProps, 'values'>) {
   return (
-    <figure className={cn('rounded-lg border-2 border-ink bg-card p-5.5 shadow-hard', className)}>
-      <svg
-        viewBox="0 0 1060 170"
-        aria-hidden="true"
-        className="hidden h-auto w-full overflow-visible lg:block"
-      >
-        <Graph boxes={WIDE_BOXES} wires={WIDE_WIRES} boxHeight={BOX_H.wide} />
-      </svg>
-      <svg
-        viewBox="0 0 300 356"
-        aria-hidden="true"
-        className="mx-auto block h-auto w-full max-w-sm overflow-visible lg:hidden"
-      >
-        <Graph boxes={TALL_BOXES} wires={TALL_WIRES} boxHeight={BOX_H.tall} />
-      </svg>
+    <ol className="lg:sr-only">
+      {FLOW_BOXES.map(({ id, label }, index) => (
+        <li key={id}>
+          {index > 0 ? <span aria-hidden="true" className="ml-5.5 block h-4.5 border-l-2 border-dotted border-ink" /> : null}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 rounded-lg border-[1.5px] border-ink bg-card px-3.5 py-2.5">
+            <span className="text-body font-semibold">{label}</span>
+            {values[id] ? <span className="ml-auto font-mono text-chip">{values[id]}</span> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Paycheck to Invest, then Rebalance and Leverage, both into Retirement, each box with its value. */
+export default function MoneyFlowDiagram({ values, className }: MoneyFlowDiagramProps) {
+  return (
+    <figure className={cn('rounded-lg border-2 border-ink bg-card p-4 shadow-hard lg:p-5.5', className)}>
+      <WideGraph values={values} />
+      <BoxList values={values} />
       <figcaption className="sr-only">
         Paycheck flows to Invest. Invest feeds Rebalance and Leverage, and both feed Retirement.
       </figcaption>
