@@ -13,8 +13,9 @@ import {
 } from '@/lib/calculators/retirement/socialSecurity';
 import type { SocialSecurityChip } from '@/lib/calculators/retirement/traceLines';
 import type { Get, Write } from '@/lib/fields/types';
+import type { StageProps } from './GoalStep';
 
-export interface OtherIncomeStepProps {
+export interface OtherIncomeStepProps extends StageProps {
   get: Get;
   write: (writes: Write[]) => void;
   /** The claiming-age chips from the last run; null without one (the ages show alone). */
@@ -59,12 +60,12 @@ function RowHead({ title, auto, extra, onDone }: { title: string; auto: boolean;
 }
 
 /**
- * Step 3: Social Security and healthcare, each a row that opens in place.
+ * What-if 3: Social Security and healthcare, each a row that opens in place.
  * Social Security picks the claiming age from three chips and sets the
  * yearly benefit at full retirement age (Auto: the estimate from pay);
  * healthcare takes a yearly figure or runs on the model's estimate by age.
  */
-export default function OtherIncomeStep({ get, write, chips, socialSecurityText, healthcareText, mathLines, showMath }: OtherIncomeStepProps) {
+export default function OtherIncomeStep({ get, write, chips, socialSecurityText, healthcareText, mathLines, showMath, ...stage }: OtherIncomeStepProps) {
   const [open, setOpen] = useState<RowId | null>(null);
   const claimingAge = get(SOCIAL_SECURITY_AGE.path);
   const note = offListClaimingAgeNote(claimingAge);
@@ -86,7 +87,7 @@ export default function OtherIncomeStep({ get, write, chips, socialSecurityText,
   );
 
   return (
-    <FlowStep number={3} title="Other income">
+    <FlowStep number="+3" title="Social Security and healthcare" {...stage}>
       {open === 'social-security' ? (
         <section aria-label="Social Security" className="panel-open border-t border-border pt-[9px] pb-3">
           <RowHead

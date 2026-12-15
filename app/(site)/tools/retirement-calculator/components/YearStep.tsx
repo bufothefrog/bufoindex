@@ -1,12 +1,26 @@
 'use client';
 
 import React from 'react';
-import { FlowStep, MathPanel, TextButton, type MathLine } from '@/components/flow';
+import { FlowStep, MathPanel, SliderRow, TextButton, type MathLine } from '@/components/flow';
+import { num } from '@/components/fields/FlowFields';
+import { LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
+import type { Get, Write } from '@/lib/fields/types';
+import type { StageProps } from './GoalStep';
 import { compactTick } from '@/lib/chart-scale';
 import type { ChartPoint, KeyPoint, YearRow } from '@/lib/calculators/retirement/traceLines';
 import { KeyPointChart, KeyPointList } from '@/components/ui/charts/KeyPointChart';
 
-export interface YearStepProps {
+export interface YearStepProps extends StageProps {
+  get: Get;
+  write: (writes: Write[]) => void;
+  /** The plan-to-age message while it is below retire at. */
+  planError?: string;
+  /** The last run's years; null while an input rule fails (only the plan-to slider shows, to fix it). */
+  run: YearRun | null;
+  showMath: boolean;
+}
+
+export interface YearRun {
   points: readonly ChartPoint[];
   keyPoints: readonly KeyPoint[];
   retirementAge: number;
@@ -14,7 +28,6 @@ export interface YearStepProps {
   chartLabel: string;
   mathLines: readonly MathLine[];
   rows: readonly YearRow[];
-  showMath: boolean;
 }
 
 const COLUMNS: readonly { key: keyof YearRow; head: string }[] = [
@@ -82,23 +95,48 @@ function YearsToggle({ rows }: { rows: readonly YearRow[] }) {
   );
 }
 
-/** Step 6: the balance by age, the retirement age dashed, the key points numbered and named under it. */
-export default function YearStep({ points, keyPoints, retirementAge, chartLabel, mathLines, rows, showMath }: YearStepProps) {
-  const numbered = keyPoints.map((k, i) => ({ ...k, n: i + 1 }));
+/**
+ * What-if 1: the balance by age, the retirement age dashed, the key points
+ * numbered and named under it, and the age the plan runs to.
+ */
+export default function YearStep({ get, write, planError, run, showMath, ...stage }: YearStepProps) {
+  const numbered = run ? run.keyPoints.map((k, i) => ({ ...k, n: i + 1 })) : [];
   return (
-    <FlowStep number={6} title="Year by year">
-      <KeyPointChart
-        points={points.map((p) => ({ x: p.age, y: p.balance }))}
-        markers={numbered.map((k) => ({ n: k.n, x: k.age, y: k.balance }))}
-        verticalAt={retirementAge}
-        yTick={compactTick}
-        label={chartLabel}
-      />
-      <KeyPointList items={numbered} />
-      {showMath && (
+    <FlowStep number="+1" title="Year by year" {...stage}>
+      {run && (
         <>
-          <MathPanel open lines={mathLines} />
-          <YearsToggle rows={rows} />
+          <KeyPointChart
+            points={run.points.map((p) => ({ x: p.age, y: p.balance }))}
+            markers={numbered.map((k) => ({ n: k.n, x: k.age, y: k.balance }))}
+            verticalAt={run.retirementAge}
+            yTick={compactTick}
+            label={run.chartLabel}
+          />
+          <KeyPointList items={numbered} />
+        </>
+      )}
+      <div className={run ? 'pt-2' : undefined}>
+        <SliderRow
+          labelWidth="wide"
+          name="plan-to"
+          label="Plan to age"
+          value={num(get, LIFE_EXPECTANCY.path)}
+          onChange={(value) => write([{ path: LIFE_EXPECTANCY.path, value }])}
+          min={LIFE_EXPECTANCY.min ?? 50}
+          max={LIFE_EXPECTANCY.max ?? 110}
+          step={1}
+          invalid={Boolean(planError)}
+        />
+        {planError && (
+          <p role="alert" className="pt-1 text-chip text-warning">
+            {planError}
+          </p>
+        )}
+      </div>
+      {run && showMath && (
+        <>
+          <MathPanel open lines={run.mathLines} />
+          <YearsToggle rows={run.rows} />
         </>
       )}
     </FlowStep>

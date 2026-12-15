@@ -1,8 +1,9 @@
 import React from 'react';
 import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, UpdatingDots, type MathLine } from '@/components/flow';
 import type { ResultHeadline, ScenarioRow } from '@/lib/calculators/retirement/traceLines';
+import type { StageProps } from './GoalStep';
 
-export interface ResultStepProps {
+export interface ResultStepProps extends StageProps {
   /** "Does it last to 90?" */
   title: string;
   headline: ResultHeadline;
@@ -15,8 +16,8 @@ export interface ResultStepProps {
   updating: boolean;
 }
 
-/** Step 5, the yellow result: how many runs still have money at the end, then one row per alternative. */
-export default function ResultStep({ title, headline, scenarios, copyText, mathLines, showMath, updating }: ResultStepProps) {
+/** Stage 5, the yellow result: how many runs still have money at the end, then one row per alternative. */
+export default function ResultStep({ title, headline, scenarios, copyText, mathLines, showMath, updating, ...stage }: ResultStepProps) {
   const right = (
     <span className="flex items-center gap-2.5">
       <span role="status" className="font-mono text-chip text-highlight-foreground/80">
@@ -26,7 +27,7 @@ export default function ResultStep({ title, headline, scenarios, copyText, mathL
     </span>
   );
   return (
-    <FlowStep number={5} title={title} variant="result" right={right}>
+    <FlowStep number={5} title={title} variant="result" right={right} {...stage}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2.5 border-t border-highlight-foreground/20 py-[9px]">
         <div className="min-w-0">
           <div className="flex items-center font-mono text-tile leading-[1.1] font-semibold tracking-[-0.03em] sm:text-trade-sm">

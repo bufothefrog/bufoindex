@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Flow, FlowStep, FlowWire, PillLink, ShowMathToggle, type MathLine } from '@/components/flow';
+import { Flow, FlowAdd, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
+import { useGuide } from '@/components/calculators/shared/useGuide';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
-import { fixLine, healthcareFallback, socialSecurityFallback, titleText } from '@/lib/calculators/retirement/pageText';
+import { fixLine, titleText } from '@/lib/calculators/retirement/pageText';
 import {
   atRetirementLines,
   chartLabel,
@@ -18,6 +19,7 @@ import {
   gapLabel,
   healthcareLabel,
   keyPoints,
+  monthlyLabel,
   needHaveBars,
   otherIncomeLines,
   planWireLabel,
@@ -25,6 +27,7 @@ import {
   resultLines,
   resultText,
   retirementLines,
+  saveMoreOptions,
   scenarioRows,
   socialSecurityChips,
   socialSecurityLabel,
@@ -39,24 +42,32 @@ import { RETIREMENT_AGE } from '@/lib/fields/shared';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { retirementRunner, useRetirementStore } from '@/lib/store/retirementStore';
 import { DISPLAY_INFLATION_ASSUMPTION } from '@/lib/utils/displayDollars';
+import AboutStep from './AboutStep';
+import AssumptionsStep from './AssumptionsStep';
 import AtRetirementStep from './AtRetirementStep';
+import GoalStep from './GoalStep';
+import HaveStep from './HaveStep';
 import OtherIncomeStep from './OtherIncomeStep';
 import ResultStep from './ResultStep';
-import RetirementStep from './RetirementStep';
 import SaveMoreStep from './SaveMoreStep';
-import Settings from './Settings';
-import TodayStep from './TodayStep';
 import YearStep from './YearStep';
 
 const store = useRetirementStore;
 
+/** Four main stages (the answer is stages 4 and 5 together), then four what-ifs. */
+const SHAPE = { stages: 4, extras: 4 };
+const ANSWER = 3;
+const WHAT_IFS = ['Year by year', 'Save more or less', 'Social Security and healthcare', 'Assumptions'] as const;
+
 /**
- * The retirement calculator as a flow of eight steps (the approved Round 8
- * artboard). Inputs live in the shared profile and every edit writes through
- * to it; the run store runs the Monte Carlo batch in a worker. Every figure
- * and math line comes from the engine's trace through the formatter
+ * The retirement calculator as a guided flow: Goal, About you and What you
+ * have, each revealed by the Next of the one above, then the answer, then
+ * the what-ifs opened one at a time by the "+ name" button under the last.
+ * How far a visitor got is kept in the preferences store (useGuide).
+ * Inputs live in the shared profile and every edit writes through to it; the
+ * run store runs the Monte Carlo batch in a worker. Every figure and math
+ * line comes from the engine's trace through the formatter
  * (lib/calculators/retirement/traceLines.ts); nothing here recomputes them.
- * While a newer run is on its way the last results stay on screen.
  */
 export default function RetirementPlanner() {
   const { ready } = useCalculatorBootstrap(RETIREMENT_CALCULATOR, store);
@@ -70,6 +81,7 @@ export default function RetirementPlanner() {
   const setShowMath = usePreferencesStore((s) => s.setShowMath);
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION);
   const mode = dollarDisplay.mode;
+  const guide = useGuide('retirement', SHAPE);
 
   // Starts the worker on mount, so the first run does not wait for it to load.
   useEffect(() => retirementRunner.prewarm(), []);
@@ -81,15 +93,15 @@ export default function RetirementPlanner() {
   const hasErrors = Object.keys(errors).length > 0;
   const valid = ready && results !== null && inputs !== null && !stale && !hasErrors;
   const view = useMemo(() => {
-    if (!valid || !results || !inputs) return null;
+    if (!valid || !results) return null;
     const { trace } = results;
     const scenarios = scenarioRows(trace, mode);
     const result = resultLines(trace, mode) as MathLine[];
     return {
-      inputs,
       trace,
       titles: titles(trace),
       today: todayLabel(trace),
+      monthly: monthlyLabel(trace),
       todayMath: todayLines(trace) as MathLine[],
       years: yearsLabel(trace),
       retirementMath: retirementLines(trace) as MathLine[],
@@ -113,83 +125,149 @@ export default function RetirementPlanner() {
       chartLabel: chartLabel(trace, mode),
       yearMath: yearLines(trace, mode) as MathLine[],
       yearRows: yearRows(trace, mode),
+      saveMore: saveMoreOptions(trace, mode),
     };
-  }, [valid, results, inputs, mode]);
+  }, [valid, results, mode]);
+
+  const { reached, open } = guide;
+  // A stage's place over main then optional stages; the one just revealed fades in and takes focus.
+  const stage = (place: number) => {
+    const fresh = guide.fresh === place;
+    return { appear: fresh, focusOnMount: fresh && guide.focusPending, onFocused: guide.focused };
+  };
+  const wireIn = (place: number) => (guide.fresh === place ? 'panel-open' : undefined);
+  const next = (place: number) => (reached === place + 1 ? guide.advance : undefined);
+  const planError = errors[LIFE_EXPECTANCY.path];
+
+  const yearStep = (
+    <YearStep
+      key="years"
+      {...stage(ANSWER + 1)}
+      get={get}
+      write={write}
+      planError={planError}
+      run={
+        view && {
+          points: view.points,
+          keyPoints: view.keyPoints,
+          retirementAge: view.trace.retirementAge,
+          chartLabel: view.chartLabel,
+          mathLines: view.yearMath,
+          rows: view.yearRows,
+        }
+      }
+      showMath={showMath}
+    />
+  );
+  const whatIfs = view
+    ? [
+        yearStep,
+        <SaveMoreStep key="more" {...stage(ANSWER + 2)} write={write} options={view.saveMore} showMath={showMath} />,
+        <OtherIncomeStep
+          key="other"
+          {...stage(ANSWER + 3)}
+          get={get}
+          write={write}
+          chips={view.chips}
+          socialSecurityText={view.socialSecurity}
+          healthcareText={view.healthcare}
+          mathLines={view.otherIncomeMath}
+          showMath={showMath}
+        />,
+        <AssumptionsStep
+          key="assume"
+          {...stage(ANSWER + 4)}
+          get={get}
+          write={write}
+          dollarMode={mode}
+          onDollarMode={dollarDisplay.setMode}
+        />,
+      ]
+    : [];
 
   return (
     <CalculatorScope id="retirement">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
         <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
-      <Settings get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
 
       <div className="max-w-[720px]">
         <Flow aria-label="Retirement steps">
-          <TodayStep get={get} write={write} mathLines={view?.todayMath ?? null} showMath={showMath} />
-          <FlowWire label={view?.today} />
-          <RetirementStep
+          <GoalStep
+            {...stage(0)}
             get={get}
             write={write}
-            retireError={errors[RETIREMENT_AGE.path]}
-            planError={errors[LIFE_EXPECTANCY.path]}
+            error={errors[RETIREMENT_AGE.path] ?? (open > 0 ? undefined : planError)}
             mathLines={view?.retirementMath ?? null}
             showMath={showMath}
+            onNext={next(0)}
           />
-          <FlowWire label={view?.years} />
-          <OtherIncomeStep
-            get={get}
-            write={write}
-            chips={view?.chips ?? null}
-            socialSecurityText={view?.socialSecurity ?? socialSecurityFallback(get)}
-            healthcareText={view?.healthcare ?? healthcareFallback(get)}
-            mathLines={view?.otherIncomeMath ?? null}
-            showMath={showMath}
-          />
-          {view ? (
+          {reached > 1 && (
             <>
-              <FlowWire />
-              <AtRetirementStep
-                title={view.titles.atRetirement}
-                bars={view.bars}
-                drawRate={view.drawRate}
-                drawRateLines={view.drawRateMath}
-                mathLines={view.atRetirementMath}
-                showMath={showMath}
-              />
-              <FlowWire label={view.gap} />
-              <ResultStep
-                title={view.titles.result}
-                headline={view.headline}
-                scenarios={view.scenarios}
-                copyText={view.copyText}
-                mathLines={showMath ? view.resultMath : view.resultPeek}
-                showMath={showMath}
-                updating={pending}
-              />
-              <FlowWire label={view.planWire} />
-              <YearStep
-                points={view.points}
-                keyPoints={view.keyPoints}
-                retirementAge={view.trace.retirementAge}
-                chartLabel={view.chartLabel}
-                mathLines={view.yearMath}
-                rows={view.yearRows}
-                showMath={showMath}
-              />
-              <FlowWire />
-              <SaveMoreStep inputs={view.inputs} showMath={showMath} dollarMode={mode} />
-              <FlowWire />
-              <FlowStep
-                number={8}
-                title="How it is computed"
-                right={<PillLink href="/tools/retirement-calculator/methodology">Open</PillLink>}
-              />
+              <FlowWire label={view?.years} className={wireIn(1)} />
+              <AboutStep {...stage(1)} get={get} write={write} mathLines={view?.todayMath ?? null} showMath={showMath} onNext={next(1)} />
             </>
-          ) : (
-            <li role="status" className="mt-6 text-row text-muted-foreground">
-              {ready && hasErrors ? fixLine(errors) : ready ? 'Running the plan' : <span className="sr-only">Loading results</span>}
-            </li>
+          )}
+          {reached > 2 && (
+            <>
+              <FlowWire label={view?.monthly} className={wireIn(2)} />
+              <HaveStep {...stage(2)} get={get} write={write} onNext={next(2)} />
+            </>
+          )}
+          {reached > ANSWER && (
+            <>
+              <FlowWire label={view?.today} className={wireIn(ANSWER)} />
+              {view ? (
+                <>
+                  <AtRetirementStep
+                    {...stage(ANSWER)}
+                    title={view.titles.atRetirement}
+                    bars={view.bars}
+                    drawRate={view.drawRate}
+                    drawRateLines={view.drawRateMath}
+                    mathLines={view.atRetirementMath}
+                    showMath={showMath}
+                  />
+                  <FlowWire label={view.gap} className={wireIn(ANSWER)} />
+                  <ResultStep
+                    appear={guide.fresh === ANSWER}
+                    title={view.titles.result}
+                    headline={view.headline}
+                    scenarios={view.scenarios}
+                    copyText={view.copyText}
+                    mathLines={showMath ? view.resultMath : view.resultPeek}
+                    showMath={showMath}
+                    updating={pending}
+                  />
+                  {whatIfs.slice(0, open).map((step, i) => (
+                    <React.Fragment key={step.key}>
+                      <FlowWire label={i === 0 ? view.planWire : undefined} className={wireIn(ANSWER + 1 + i)} />
+                      {step}
+                    </React.Fragment>
+                  ))}
+                  {open < SHAPE.extras && (
+                    <>
+                      <FlowWire label={open === 0 ? view.planWire : undefined} className={wireIn(ANSWER + open)} />
+                      <FlowAdd name={WHAT_IFS[open]} onClick={guide.advance} appear={guide.fresh === ANSWER + open} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <li role="status" className="mt-6 text-row text-muted-foreground">
+                    {ready && hasErrors ? fixLine(errors) : ready ? 'Running the plan' : <span className="sr-only">Loading results</span>}
+                  </li>
+                  {/* The plan-to slider stays reachable, so the rule it broke can be fixed where it was broken. */}
+                  {open > 0 && planError && (
+                    <>
+                      <FlowWire />
+                      {yearStep}
+                    </>
+                  )}
+                </>
+              )}
+            </>
           )}
         </Flow>
       </div>

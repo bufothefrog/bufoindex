@@ -49,6 +49,7 @@ describe('useDollarDisplay', () => {
       displayMode: 'nominal',
       showMath: false,
       motion: true,
+      guide: {},
     });
   });
 

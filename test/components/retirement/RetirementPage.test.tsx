@@ -1,10 +1,12 @@
 /**
- * The rebuilt retirement page (app/(site)/tools/retirement-calculator): eight
- * steps read from the shared profile, the run store's result and its trace
- * (the worker runner's in-thread fallback in jsdom). Seeded with the drawing's
+ * The retirement page (app/(site)/tools/retirement-calculator) as a guided
+ * flow: stages read from the shared profile, the run store's result and its
+ * trace (the worker runner's in-thread fallback in jsdom). A new visitor
+ * starts at Goal and reveals the rest with Next and the "+ name" buttons; a
+ * visitor with saved answers sees everything. Seeded with the drawing's
  * example (the default profile, age 30, $1,220 a month), the figures on
  * screen are the formatter's for that trace; edits write through to the
- * profile; a failing input rule replaces steps 4 to 8 with one line.
+ * profile; a failing input rule replaces the answer with one line.
  */
 
 import React from 'react';
@@ -24,6 +26,7 @@ import {
   resultLines,
   resultText,
   retirementLines,
+  saveMoreOptions,
   todayLines,
   yearLines,
   type TraceLine,
@@ -79,7 +82,8 @@ async function settle() {
 async function renderPage() {
   render(<RetirementPage />, { wrapper: ThemeProvider });
   await settle();
-  return screen.findByText(/ of 1,000$/, {}, { timeout: 30000 });
+  // The result step, and Save more or less once open, each print a count.
+  return screen.findAllByText(/ of 1,000$/, {}, { timeout: 30000 });
 }
 
 let consoleError: ReturnType<typeof vi.spyOn>;
@@ -90,6 +94,7 @@ beforeEach(() => {
   store.getState().reset();
   usePreferencesStore.getState().setShowMath(false);
   usePreferencesStore.getState().setDisplayMode('today');
+  usePreferencesStore.setState({ guide: {} });
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -110,13 +115,13 @@ describe('page shell', () => {
     expect(metadata.title).toBe('Retirement Calculator');
   });
 
-  it('renders steps 1 to 3 from the default profile on the server, with no results', () => {
+  it('renders the Goal stage alone on the server, with Next', () => {
     resetProfileStore({ hydrated: false });
     const html = renderToString(<RetirementPage />);
     expect(html).toContain('Can I retire at 65?');
-    expect(html).toContain('Today');
-    expect(html).toContain('Other income');
-    expect(html).toContain('Loading results');
+    expect(html).toContain('Goal');
+    expect(html).toContain('Next');
+    expect(html).not.toContain('About you');
     expect(html).not.toContain('Does it last');
   });
 
@@ -128,48 +133,110 @@ describe('page shell', () => {
   });
 });
 
+describe('a first visit', () => {
+  const headings = () =>
+    within(screen.getByRole('list', { name: 'Retirement steps' }))
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+
+  it('starts at Goal, and each Next reveals the next stage and moves focus to its title', async () => {
+    const user = userEvent.setup();
+    render(<RetirementPage />, { wrapper: ThemeProvider });
+    await settle();
+    expect(headings()).toEqual(['1Goal']);
+    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 1, open: 0 });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(headings()).toEqual(['1Goal', '2About you']);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'About you' }));
+    expect(step('About you').className).toContain('panel-open');
+    expect(within(step('Goal')).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(headings()).toEqual(['1Goal', '2About you', '3What you have']);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findAllByText(/ of 1,000$/, {}, { timeout: 30000 });
+    expect(headings()).toEqual(['1Goal', '2About you', '3What you have', '4At 65', '5Does it last to 90?']);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'At 65' }));
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    // The default profile's figures, as the drawing shows them.
+    expect(within(step('At 65')).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual([
+      'Need $1,025,000',
+      'Have $1,776,849',
+    ]);
+    expect(visibleText(step('Does it last'))).toContain('1,000 of 1,000');
+
+    for (const name of [
+      'Year by year',
+      'Save more or less',
+      'Social Security and healthcare',
+      'Assumptions',
+    ]) {
+      await user.click(screen.getByRole('button', { name: `+ ${name}` }));
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name }));
+    }
+    expect(headings()).toHaveLength(9);
+    expect(screen.queryByRole('button', { name: /^\+ (Year|Save|Social|Assumptions)/ })).not.toBeInTheDocument();
+    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 4 });
+  });
+
+  it('a stored guide state is where the next visit starts', async () => {
+    usePreferencesStore.getState().setGuide('retirement', { reached: 2, open: 0 });
+    seed();
+    render(<RetirementPage />, { wrapper: ThemeProvider });
+    await settle();
+    expect(headings()).toEqual(['1Goal', '2About you']);
+    expect(within(step('About you')).getByRole('button', { name: 'Next' })).toBeInTheDocument();
+  });
+});
+
 describe('the drawing example', () => {
   beforeEach(() => seed());
 
-  it('shows the eight steps, the wires and the drawing figures', async () => {
+  it('saved answers and no guide state: every stage, the wires and the drawing figures', async () => {
     await renderPage();
+    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 4 });
     expect(screen.getByRole('heading', { level: 1, name: 'Can I retire at 65?' })).toBeInTheDocument();
-    const settings = screen.getByRole('group', { name: 'Settings' });
-    expect(within(settings).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Age 30',
-      'Single, CA',
-      'Assumptions',
-      "Today's dollars",
-    ]);
+    expect(screen.queryByRole('group', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Retirement steps' }))
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent)
     ).toEqual([
-      '1Today',
-      '2Retirement',
-      '3Other income',
+      '1Goal',
+      '2About you',
+      '3What you have',
       '4At 65',
       '5Does it last to 90?',
-      '6Year by year',
-      '7If I save more or less',
-      '8How it is computed',
+      '+1Year by year',
+      '+2Save more or less',
+      '+3Social Security and healthcare',
+      '+4Assumptions',
     ]);
-    for (const wire of ['$25,000 + $1,220 a month', '35 years saving, 25 years spending', '$42,164 over', '$3,188 a month for 25 years']) {
+    for (const wire of [
+      '35 years saving, 25 years spending',
+      '$1,220 a month',
+      '$25,000 + $1,220 a month',
+      '$42,164 over',
+      '$3,188 a month for 25 years',
+    ]) {
       expect(screen.getByText(wire)).toBeInTheDocument();
     }
     expect(gapLabel(trace(), 'today')).toBe('$42,164 over');
     expect(planWireLabel(trace(), 'today')).toBe('$3,188 a month for 25 years');
 
-    const today = step('Today');
-    expect(within(today).getByRole('button', { name: /^Saved/ })).toHaveTextContent('Saved$25,000 in 2 accounts');
-    expect(within(today).getByRole('textbox', { name: 'Each month' })).toHaveValue('$1,220');
-    expect(within(today).getByRole('textbox', { name: 'Pay a year' })).toHaveValue('$104,000');
-    const retirement = step('Retirement');
-    expect(within(retirement).getByRole('textbox', { name: 'Retire at' })).toHaveValue('65');
-    expect(within(retirement).getByRole('textbox', { name: 'Spend a year' })).toHaveValue('$41,000');
-    expect(within(retirement).getByRole('textbox', { name: 'Plan to age' })).toHaveValue('90');
-    const income = step('Other income');
+    const goal = step('Goal');
+    expect(within(goal).getByRole('textbox', { name: 'Retire at' })).toHaveValue('65');
+    expect(within(goal).getByRole('textbox', { name: 'Your age now' })).toHaveValue('30');
+    expect(within(goal).getByRole('textbox', { name: 'Spend a year' })).toHaveValue('$41,000');
+    const about = step('About you');
+    expect(within(about).getByRole('textbox', { name: 'Each month' })).toHaveValue('$1,220');
+    expect(within(about).getByRole('textbox', { name: 'Pay a year' })).toHaveValue('$104,000');
+    expect(within(within(about).getByRole('group', { name: 'Tax status' })).getByRole('button', { pressed: true })).toHaveTextContent('Single');
+    const saved = within(step('What you have')).getByRole('region', { name: 'Saved' });
+    expect(within(saved).getByRole('textbox', { name: 'Balance, 401(k) or similar' })).toBeInTheDocument();
+    expect(saved).toHaveTextContent('$8,775 in holdings');
+    expect(within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' })).toHaveValue('90');
+    const income = step('Social Security and healthcare');
     expect(within(income).getAllByRole('button', { expanded: false }).map((b) => b.textContent)).toEqual([
       'Social Security$40,359 a year from 67',
       'Healthcareestimated from age',
@@ -203,7 +270,7 @@ describe('the drawing example', () => {
       '267: Social Security starts',
       '390: $1,064,710 left',
     ]);
-    expect(within(step('How it is computed')).getByRole('link', { name: 'Open' })).toHaveAttribute(
+    expect(within(step('Assumptions')).getByRole('link', { name: 'How it is computed' })).toHaveAttribute(
       'href',
       '/tools/retirement-calculator/methodology'
     );
@@ -237,9 +304,9 @@ describe('the drawing example', () => {
     expect(screen.queryAllByRole('button', { name: /^Show the math/ })).toHaveLength(0);
     const panel = (title: string) => within(step(title)).getByTestId('math-panel');
     const t = trace();
-    expect(panel('Today')).toHaveTextContent(lineText(todayLines(t)[0]));
-    expect(panel('Retirement')).toHaveTextContent(retirementLines(t).map(lineText).join(''));
-    expect(panel('Other income')).toHaveTextContent('40,359 x 124% = 50,045 claimed at 70');
+    expect(panel('About you')).toHaveTextContent(lineText(todayLines(t)[0]));
+    expect(panel('Goal')).toHaveTextContent(retirementLines(t).map(lineText).join(''));
+    expect(panel('Social Security and healthcare')).toHaveTextContent('40,359 x 124% = 50,045 claimed at 70');
     expect(panel('At 65')).toHaveTextContent(lineText(atRetirementLines(t, 'today')[2]));
     expect(panel('Does it last')).toHaveTextContent(lineText(resultLines(t, 'today')[0]));
     expect(panel('Does it last')).toHaveTextContent('Spend $2,888 a month');
@@ -279,25 +346,57 @@ describe('the drawing example', () => {
     expect(writeText.mock.calls[0][0]).toMatch(/^Does it last to 90\? 998 of 1,000 runs still have money at 90 \(99\.8%\)\n/);
   });
 
-  it('opens step 7 with the savings-rate chart and its named key points', async () => {
+  it('save more or less: a chip per rerun with its share, the picked one shown, the plan again on a second tap', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const seven = step('If I save more or less');
-    expect(within(seven).queryByRole('img')).not.toBeInTheDocument();
-    await user.click(within(seven).getByRole('button', { name: 'Open' }));
-    expect(within(seven).getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(seven).getByRole('img')).toHaveAccessibleName(/^Share of today's pay to save, by retirement age, to reach each age's need\./);
-    expect(within(seven).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '1saving 14% of pay now',
-      // 1,164 a month brings the balance at 65 to step 4's 2,884,209 need.
-      '265: needs about 13%',
+    const more = step('Save more or less');
+    const chips = within(more).getByRole('group', { name: 'Save more or less a month' });
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(
+      saveMoreOptions(trace(), 'today').slice(1).map((o) => o.chip)
+    );
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '-$1,000: 0.1%',
+      '-$500: 81.8%',
+      '+$100: 99.9%',
+      '+$200: 99.9%',
+      '+$500: 100%',
+      '+$1,000: 100%',
     ]);
+    // Nothing picked: the plan, as stages 4 and 5 show it.
+    expect(within(more).getByRole('textbox', { name: 'Each month' })).toHaveValue('$1,220');
+    expect(visibleText(more)).toContain('998 of 1,000');
+    await user.click(within(chips).getByRole('button', { name: '-$500: 81.8%' }));
+    expect(within(chips).getByRole('button', { name: '-$500: 81.8%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(more).getByRole('textbox', { name: 'Each month' })).toHaveValue('$720');
+    expect(within(more).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual(
+      saveMoreOptions(trace(), 'today')[2].bars.map((bar) => `${bar.label} ${bar.value}`)
+    );
+    expect(visibleText(more)).toContain('818 of 1,000');
+    await user.click(within(chips).getByRole('button', { name: '-$500: 81.8%' }));
+    expect(within(more).getByRole('textbox', { name: 'Each month' })).toHaveValue('$1,220');
+    // Moving Each month makes it the plan's saving.
+    await user.click(within(chips).getByRole('button', { name: '+$500: 100%' }));
+    const box = within(more).getByRole('textbox', { name: 'Each month' });
+    await user.clear(box);
+    await user.type(box, '1500{Enter}');
+    expect(profile().investing.monthlyContribution).toBe(1500);
+    expect(within(chips).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+  });
+
+  it('save more or less with Show math: the picked run\'s saving, have and runs', async () => {
+    const user = userEvent.setup();
+    usePreferencesStore.getState().setShowMath(true);
+    await renderPage();
+    const more = step('Save more or less');
+    await user.click(within(more).getByRole('button', { name: '+$1,000: 100%' }));
+    expect(within(more).getByTestId('math-panel')).toHaveTextContent('2,220 x 12 = 26,640 saved a year');
+    expect(within(more).getByTestId('math-panel')).toHaveTextContent('1,000 / 1,000 = 100%');
   });
 
   it('marks a re-run as updating and keeps the last results on screen', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const box = within(step('Retirement')).getByRole('textbox', { name: 'Spend a year' });
+    const box = within(step('Goal')).getByRole('textbox', { name: 'Spend a year' });
     await user.clear(box);
     await user.type(box, '50000{Enter}');
     expect(store.getState().pending).toBe(true);
@@ -313,12 +412,10 @@ describe('the drawing example', () => {
 describe('editing', () => {
   beforeEach(() => seed());
 
-  it('opens Saved in place: balances, a holdings-valued account, add and remove', async () => {
+  it('What you have: balances, a holdings-valued account, add and remove', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const today = step('Today');
-    await user.click(within(today).getByRole('button', { name: /^Saved/ }));
-    const saved = within(today).getByRole('region', { name: 'Saved' });
+    const saved = within(step('What you have')).getByRole('region', { name: 'Saved' });
     expect(saved).toHaveTextContent('$8,775 in holdings');
     const balance = within(saved).getByRole('textbox', { name: 'Balance, 401(k) or similar' });
     await user.clear(balance);
@@ -330,8 +427,19 @@ describe('editing', () => {
     expect(profile().portfolio.accounts.map((a) => a.kind)).toEqual(['401k', 'brokerage', 'roth-ira']);
     await user.click(within(saved).getByRole('button', { name: 'Remove Roth IRA' }));
     expect(profile().portfolio.accounts.map((a) => a.kind)).toEqual(['401k', 'brokerage']);
-    await user.click(within(saved).getByRole('button', { name: 'Done' }));
-    expect(within(today).getByRole('button', { name: /^Saved/ })).toHaveTextContent('$38,775 in 2 accounts');
+    await settle();
+    expect(screen.getByText('$38,775 + $1,220 a month')).toBeInTheDocument();
+  });
+
+  it('age and tax status write through from Goal and About you', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const age = within(step('Goal')).getByRole('textbox', { name: 'Your age now' });
+    await user.clear(age);
+    await user.type(age, '35{Enter}');
+    expect(profile().person.age).toBe(35);
+    await user.click(within(step('About you')).getByRole('button', { name: 'Married filing jointly' }));
+    expect(profile().person.filingStatus).toBe('marriedJoint');
   });
 
   it('monthly saving: back to Auto, then the once-a-year timing of an IRA part', async () => {
@@ -341,7 +449,7 @@ describe('editing', () => {
       { path: 'ira.rothMonthly', value: 200 },
     ]);
     await renderPage();
-    const today = step('Today');
+    const today = step('About you');
     await user.click(within(today).getByRole('button', { name: 'Each month: back to Auto $1,740' }));
     expect(profile().investing.monthlyContribution).toBeNull();
     expect(within(today).getByRole('textbox', { name: 'Each month' })).toHaveValue('$1,740');
@@ -359,7 +467,7 @@ describe('editing', () => {
   it('pay a year writes the gross per paycheck at the pay frequency', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const box = within(step('Today')).getByRole('textbox', { name: 'Pay a year' });
+    const box = within(step('About you')).getByRole('textbox', { name: 'Pay a year' });
     await user.clear(box);
     await user.type(box, '130000{Enter}');
     expect(profile().income.grossPerPaycheck).toBe(5000);
@@ -368,7 +476,7 @@ describe('editing', () => {
   it('Social Security: claiming age chips, its own figure and back to Auto', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const income = step('Other income');
+    const income = step('Social Security and healthcare');
     await user.click(within(income).getByRole('button', { name: /^Social Security/ }));
     const row = within(income).getByRole('region', { name: 'Social Security' });
     const chips = within(row).getByRole('group', { name: 'Claiming age' });
@@ -395,7 +503,7 @@ describe('editing', () => {
     const user = userEvent.setup();
     seed([{ path: 'retirementIncome.socialSecurityAge', value: 65 }]);
     await renderPage();
-    const income = step('Other income');
+    const income = step('Social Security and healthcare');
     await user.click(within(income).getByRole('button', { name: /^Social Security/ }));
     const row = within(income).getByRole('region', { name: 'Social Security' });
     expect(row).toHaveTextContent('Saved age 65 is used until you pick one.');
@@ -405,7 +513,7 @@ describe('editing', () => {
   it('healthcare: its own yearly figure and back to the estimate', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const income = step('Other income');
+    const income = step('Social Security and healthcare');
     await user.click(within(income).getByRole('button', { name: /^Healthcare/ }));
     const row = within(income).getByRole('region', { name: 'Healthcare' });
     const box = within(row).getByRole('textbox', { name: 'A year' });
@@ -424,8 +532,7 @@ describe('editing', () => {
   it('the assumptions panel: the custom returns show only for Custom; the tax rate has its Auto', async () => {
     const user = userEvent.setup();
     await renderPage();
-    await user.click(screen.getByRole('button', { name: 'Assumptions' }));
-    const panel = screen.getByRole('region', { name: 'Assumptions' });
+    const panel = step('Assumptions');
     expect(within(panel).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual([
       'Inflation',
       'Tax rate',
@@ -451,16 +558,24 @@ describe('editing', () => {
     expect(profile().assumptions.retirement.riskProfile).toBe('tdf');
   });
 
-  it('a retirement age at or below the age: the message, and one line instead of steps 4 to 8', async () => {
+  it('the state writes through from Assumptions', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const box = within(step('Retirement')).getByRole('textbox', { name: 'Retire at' });
+    await user.selectOptions(within(step('Assumptions')).getByRole('combobox', { name: 'State you live in' }), 'TX');
+    expect(profile().person.state).toBe('TX');
+  });
+
+  it('a retirement age at or below the age: the message, and one line instead of the answer and the what-ifs', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const box = within(step('Goal')).getByRole('textbox', { name: 'Retire at' });
     await user.clear(box);
     await user.type(box, '30{Enter}');
-    expect(within(step('Retirement')).getByRole('alert')).toHaveTextContent('The retirement age needs to be above your current age.');
+    expect(within(step('Goal')).getByRole('alert')).toHaveTextContent('The retirement age needs to be above your current age.');
     expect(screen.getByRole('status')).toHaveTextContent('Set retire at above your age to see the plan.');
     expect(queryStep('Does it last')).not.toBeInTheDocument();
-    expect(queryStep('How it is computed')).not.toBeInTheDocument();
+    expect(queryStep('Year by year')).not.toBeInTheDocument();
+    expect(queryStep('Assumptions')).not.toBeInTheDocument();
     expect(screen.queryByText('35 years saving, 25 years spending')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Can I retire at 30?');
   });
@@ -468,11 +583,19 @@ describe('editing', () => {
   it('a plan-to age below the retirement age names its own rule', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const box = within(step('Retirement')).getByRole('textbox', { name: 'Plan to age' });
+    const box = within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' });
     await user.clear(box);
     await user.type(box, '60{Enter}');
-    expect(within(step('Retirement')).getByRole('alert')).toHaveTextContent('Life expectancy needs to be at least your retirement age.');
+    // Its slider stays, with the message under it, so the rule can be fixed where it broke.
+    expect(within(step('Year by year')).getByRole('alert')).toHaveTextContent('Life expectancy needs to be at least your retirement age.');
+    expect(within(step('Year by year')).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(step('Goal')).queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Set plan to age at or above retire at to see the plan.');
+    const again = within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' });
+    await user.clear(again);
+    await user.type(again, '90{Enter}');
+    await settle();
+    expect(within(step('Year by year')).getByRole('img')).toBeInTheDocument();
   });
 });
 
