@@ -1,5 +1,4 @@
 import React from 'react';
-import { Type } from 'lucide-react';
 import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
 
 const HEADINGS = [
@@ -46,7 +45,7 @@ const TEXT_COLORS = [
 export function TypographySection() {
   return (
     <DemoSection title="Typography" intro="Font sizes, weights and text colors; figures use the mono font with tabular numerals.">
-      <DemoBlock title="Type scale" icon={Type}>
+      <DemoBlock title="Type scale">
         <DemoEntry name="Headings">
           <div className="space-y-4">
             {HEADINGS.map(({ Tag, className, text }) => (

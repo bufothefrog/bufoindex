@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Spline } from 'lucide-react';
 import { KeyPointChart, KeyPointList } from '@/components/ui/charts';
 import { ownUnitTick } from '@/lib/chart-scale';
 import { Code, DemoBlock, DemoEntry, DemoSection } from './DemoBlock';
@@ -25,7 +24,7 @@ export function ChartsSection() {
       title="Charts"
       intro="The flow pages draw plain SVG with KeyPointChart; it takes its colors from useChartTheme, so it follows light and dark mode."
     >
-      <DemoBlock title="KeyPointChart" icon={Spline}>
+      <DemoBlock title="KeyPointChart">
         <DemoEntry
           name="KeyPointChart and KeyPointList"
           description={<>The flow pages&apos; plain-SVG chart: one line through <Code>points</Code>, or several through <Code>series</Code> (<Code>main</Code>, <Code>muted</Code>, <Code>dashed</Code>), numbered yellow tags at the key points that step aside when they would cover another tag, a dot or a line, and fewer ticks under 400px. <Code>KeyPointList</Code> names the tags under it. Fixture data.</>}

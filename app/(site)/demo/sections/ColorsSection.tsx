@@ -1,62 +1,84 @@
-import React from 'react';
-import { Palette, SwatchBook } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Code, DemoBlock, DemoSection } from './DemoBlock';
+'use client';
 
-/** Written out in full so Tailwind's source scan generates every class. */
-const SAGE_SCALE = [
-  { name: 'sage-50', className: 'bg-sage-50' },
-  { name: 'sage-100', className: 'bg-sage-100' },
-  { name: 'sage-200', className: 'bg-sage-200' },
-  { name: 'sage-300', className: 'bg-sage-300' },
-  { name: 'sage-400', className: 'bg-sage-400' },
-  { name: 'sage-500', className: 'bg-sage-500' },
-  { name: 'sage-600', className: 'bg-sage-600' },
-  { name: 'sage-700', className: 'bg-sage-700' },
-  { name: 'sage-800', className: 'bg-sage-800' },
-  { name: 'sage-900', className: 'bg-sage-900' },
+import React, { useCallback, useState } from 'react';
+import { DemoBlock, DemoSection } from './DemoBlock';
+
+/** Every semantic token in app/globals.css: its CSS variable and what it is for. */
+const TOKENS = [
+  { name: 'background', use: 'The page' },
+  { name: 'foreground', use: 'Ink text; the page text in both themes' },
+  { name: 'ink', use: 'Strong 2px borders and the hard shadow' },
+  { name: 'muted-foreground', use: 'Secondary text' },
+  { name: 'border', use: 'Hairlines' },
+  { name: 'highlight', use: 'Marigold: result step, wire labels, step badge' },
+  { name: 'highlight-foreground', use: 'Text on the marigold' },
+  { name: 'warning', use: 'Warning text' },
+  { name: 'negative', use: 'Red words and figures' },
+  { name: 'card', use: 'Card backgrounds' },
+  { name: 'card-foreground', use: 'Text on a card' },
+  { name: 'popover', use: 'Popover backgrounds' },
+  { name: 'popover-foreground', use: 'Text in a popover' },
+  { name: 'primary', use: 'Primary fills' },
+  { name: 'primary-foreground', use: 'Text on a primary fill' },
+  { name: 'secondary', use: 'Secondary fills' },
+  { name: 'secondary-foreground', use: 'Text on a secondary fill' },
+  { name: 'muted', use: 'Subdued fills and hover' },
+  { name: 'accent', use: 'Accent fills' },
+  { name: 'accent-foreground', use: 'Text on an accent fill' },
+  { name: 'destructive', use: 'Error fills' },
+  { name: 'destructive-foreground', use: 'Text on an error fill' },
+  { name: 'input', use: 'Input borders' },
+  { name: 'ring', use: 'Focus ring' },
+  { name: 'success', use: 'Success text' },
+  { name: 'info', use: 'Informational text' },
 ] as const;
 
-const SEMANTIC = [
-  { name: 'Background', className: 'bg-background text-foreground border border-border', use: 'Main background' },
-  { name: 'Card', className: 'bg-card text-card-foreground border border-border', use: 'Card backgrounds' },
-  { name: 'Primary', className: 'bg-primary text-primary-foreground', use: 'Primary actions' },
-  { name: 'Secondary', className: 'bg-secondary text-secondary-foreground', use: 'Secondary elements' },
-  { name: 'Muted', className: 'bg-muted text-muted-foreground', use: 'Subdued content' },
-  { name: 'Accent', className: 'bg-accent text-accent-foreground', use: 'Accent highlights' },
-  { name: 'Destructive', className: 'bg-destructive text-destructive-foreground', use: 'Error states' },
-  { name: 'Negative text', className: 'bg-card text-negative border border-border', use: 'Red words and figures' },
-  { name: 'Ink', className: 'bg-ink text-background', use: 'Strong 2px borders and the hard shadow' },
-  { name: 'Highlight', className: 'bg-highlight text-highlight-foreground border-2 border-ink', use: 'Result step, wire labels, step badge' },
-  { name: 'Hard shadow', className: 'bg-background text-foreground border-2 border-ink shadow-hard', use: 'Flow steps and the primary button only' },
-] as const;
+type Values = Record<string, string>;
+
+/** Reads each token's HSL triplet from a probe sitting inside a `.light` or `.dark` block. */
+function readValues(probe: HTMLElement): Values {
+  const style = getComputedStyle(probe);
+  return Object.fromEntries(TOKENS.map(({ name }) => [name, style.getPropertyValue(`--${name}`).trim()]));
+}
 
 export function ColorsSection() {
+  const [light, setLight] = useState<Values | null>(null);
+  const [dark, setDark] = useState<Values | null>(null);
+  const lightProbe = useCallback((el: HTMLElement | null) => {
+    if (el) setLight(readValues(el));
+  }, []);
+  const darkProbe = useCallback((el: HTMLElement | null) => {
+    if (el) setDark(readValues(el));
+  }, []);
+
   return (
     <DemoSection title="Colors" intro="Semantic tokens from app/globals.css; no component hardcodes a color.">
-      <DemoBlock title="Sage scale (legacy, removed page by page)" icon={Palette}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {SAGE_SCALE.map((swatch) => (
-            <div key={swatch.name} className="space-y-1 text-center">
-              <div className={cn('h-14 w-full rounded-md border border-border', swatch.className)} />
-              <p className="font-mono text-xs">{swatch.name}</p>
-            </div>
+      <span hidden className="light" ref={lightProbe} />
+      <span hidden className="dark" ref={darkProbe} />
+      <DemoBlock title="Tokens">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {TOKENS.map(({ name, use }) => (
+            <li key={name} className="min-w-0 space-y-2">
+              <div
+                className="h-12 rounded-md border border-border"
+                style={{ backgroundColor: `hsl(var(--${name}))` }}
+                aria-hidden="true"
+              />
+              <p className="font-mono text-row font-bold">{name}</p>
+              <p className="text-xs text-muted-foreground">{use}</p>
+              <dl className="space-y-0.5 font-mono text-chip">
+                <div className="flex gap-2">
+                  <dt className="w-10 shrink-0 text-muted-foreground">light</dt>
+                  <dd className="min-w-0 break-all">{light ? `hsl(${light[name]})` : ''}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="w-10 shrink-0 text-muted-foreground">dark</dt>
+                  <dd className="min-w-0 break-all">{dark ? `hsl(${dark[name]})` : ''}</dd>
+                </div>
+              </dl>
+            </li>
           ))}
-        </div>
-      </DemoBlock>
-
-      <DemoBlock title="Semantic tokens" icon={SwatchBook}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {SEMANTIC.map((token) => (
-            <div key={token.name} className="min-w-0 space-y-1">
-              <div className={cn('rounded-md p-4', token.className)}>
-                <div className="font-semibold">{token.name}</div>
-                <div className="text-sm opacity-90">{token.use}</div>
-              </div>
-              <Code>{token.className}</Code>
-            </div>
-          ))}
-        </div>
+        </ul>
       </DemoBlock>
     </DemoSection>
   );

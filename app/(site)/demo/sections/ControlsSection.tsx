@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Heart, Loader2, Settings, Sliders, Star } from 'lucide-react';
+import { Heart, Loader2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/inputs';
@@ -27,7 +27,7 @@ export function ControlsSection({ idPrefix }: ControlsSectionProps) {
 
   return (
     <DemoSection title="Controls" intro="Buttons and the input boxes the calculator steps use.">
-      <DemoBlock title="Buttons" icon={Settings}>
+      <DemoBlock title="Buttons">
         <DemoEntry name="Variants">
           <div className="flex flex-wrap gap-3">
             <Button variant="default">Default</Button>
@@ -64,7 +64,7 @@ export function ControlsSection({ idPrefix }: ControlsSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="Input primitives" icon={Sliders}>
+      <DemoBlock title="Input primitives">
         <p className="text-sm text-muted-foreground">
           The boxes the calculator steps use outside a slider row.
         </p>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Cable, Calculator, Info, ListOrdered, MousePointerClick, Sliders, Workflow } from 'lucide-react';
 import {
   AccountHeading,
   AddLink,
@@ -186,7 +185,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
       title="Flow"
       intro="Marigold flow parts from components/flow: numbered steps, wires, slider rows and shown math. Every part is controlled by props and computes nothing."
     >
-      <DemoBlock title="Flow and FlowStep" icon={ListOrdered}>
+      <DemoBlock title="Flow and FlowStep">
         <DemoEntry
           name="Variants: default, selected, result"
           description={<><Code>Flow</Code> is an ordered list; each <Code>FlowStep</Code> is a list item with a badge, a title and an optional right slot. Only steps and the primary button carry the hard shadow.</>}
@@ -208,7 +207,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="FlowWire" icon={Cable}>
+      <DemoBlock title="FlowWire">
         <DemoEntry name="Without a label" description="Hidden from screen readers.">
           <ol className="m-0 list-none p-0">
             <FlowWire />
@@ -221,7 +220,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="SliderRow" icon={Sliders}>
+      <DemoBlock title="SliderRow">
         <DemoEntry name="Default" description="Tab into the slider or the box to see the focus state: a 2px ink edge on the box, the ring on the thumb.">
           <SliderRow name={`${idPrefix}-row-default`} label="US stocks" value={sample} onChange={setSample} min={0} max={100} suffix="%" />
         </DemoEntry>
@@ -258,7 +257,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="Small controls" icon={MousePointerClick}>
+      <DemoBlock title="Small controls">
         <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel.</>}>
           <div className="flex flex-wrap gap-2">
             {[['traditional', 'Traditional'], ['roth', 'Roth'], ['split', 'Split']].map(([value, label]) => (
@@ -317,7 +316,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="MathPanel and ShowMathToggle" icon={Calculator}>
+      <DemoBlock title="MathPanel and ShowMathToggle">
         <DemoEntry
           name="ShowMathToggle controlling a MathPanel"
           description={<>A <Code>role=&quot;switch&quot;</Code> button; the panel renders only while <Code>open</Code> is true.</>}
@@ -336,7 +335,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="InfoPeek" icon={Info}>
+      <DemoBlock title="InfoPeek">
         <DemoEntry name="Closed and open" description="Escape or a click outside closes it; it slides sideways to stay on screen.">
           <div className="flex items-center justify-between gap-4 text-row">
             <span className="flex items-center">
@@ -357,7 +356,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="Composed: the rebalancer flow" icon={Workflow}>
+      <DemoBlock title="Composed: the rebalancer flow">
         <DemoEntry name="Static figures from the approved mockup" description="Nothing here is computed: moving a slider does not change the steps below it.">
           <RebalancerExample idPrefix={idPrefix} />
         </DemoEntry>

@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import { BarChart3, Moon, Palette, Sliders, Sun, Type, Workflow } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/flow';
 import { cn } from '@/lib/utils';
 import ChartsSection from './sections/ChartsSection';
 import ColorsSection from './sections/ColorsSection';
@@ -13,12 +11,12 @@ import TypographySection from './sections/TypographySection';
 
 type SectionKey = 'flow' | 'controls' | 'charts' | 'colors' | 'typography';
 
-const SECTIONS: readonly { key: SectionKey; label: string; icon: LucideIcon }[] = [
-  { key: 'flow', label: 'Flow', icon: Workflow },
-  { key: 'controls', label: 'Controls', icon: Sliders },
-  { key: 'charts', label: 'Charts', icon: BarChart3 },
-  { key: 'colors', label: 'Colors', icon: Palette },
-  { key: 'typography', label: 'Typography', icon: Type },
+const SECTIONS: readonly { key: SectionKey; label: string }[] = [
+  { key: 'flow', label: 'Flow' },
+  { key: 'controls', label: 'Controls' },
+  { key: 'charts', label: 'Charts' },
+  { key: 'colors', label: 'Colors' },
+  { key: 'typography', label: 'Typography' },
 ];
 
 /** The active tab; idPrefix keeps control ids unique when it renders once per theme. */
@@ -39,12 +37,10 @@ function Section({ section, idPrefix }: { section: SectionKey; idPrefix: string 
 
 /** One theme's copy of the active tab, forced light or dark whatever the site theme is. */
 function ThemePanel({ theme, section }: { theme: 'light' | 'dark'; section: SectionKey }) {
-  const Icon = theme === 'light' ? Sun : Moon;
   return (
     <div className={cn(theme, 'min-w-0')} style={{ colorScheme: theme }}>
       <div className="rounded-lg border border-border bg-background text-foreground">
-        <p className="flex items-center gap-2 border-b border-border px-4 py-3 text-lg font-semibold">
-          <Icon className="h-5 w-5" aria-hidden="true" />
+        <p className="border-b border-border px-4 py-3 text-step font-bold">
           {theme === 'light' ? 'Light theme' : 'Dark theme'}
         </p>
         <div className="p-2 sm:p-4 lg:p-6">
@@ -67,34 +63,21 @@ export function DemoClient() {
   return (
     // The site shell's main sets the width and the padding.
     <div className={cn('mx-auto', !sideBySide && 'max-w-5xl')}>
-      <div className="mb-8 text-center">
-        <h1 className="mb-4 text-3xl font-bold sm:text-4xl">BufoIndex component gallery</h1>
-        <p className="mb-6 text-lg text-muted-foreground">
-          The reusable UI every calculator is built from.
-        </p>
+      <div className="mb-8 space-y-4 text-center">
+        <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">Components</h1>
 
-        <div className="mb-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">View:</span>
-            <Button variant={sideBySide ? 'default' : 'outline'} size="sm" onClick={() => setSideBySide(!sideBySide)}>
-              {sideBySide ? 'Side by side' : 'Single view'}
-            </Button>
-          </div>
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-row font-medium">View:</span>
+          <Chip pressed={sideBySide} filled={sideBySide} onClick={() => setSideBySide(!sideBySide)}>
+            {sideBySide ? 'Side by side' : 'Single view'}
+          </Chip>
         </div>
 
         <nav aria-label="Gallery sections" className="flex flex-wrap justify-center gap-2">
-          {SECTIONS.map(({ key, label, icon: Icon }) => (
-            <Button
-              key={key}
-              variant={section === key ? 'default' : 'outline'}
-              size="sm"
-              aria-pressed={section === key}
-              onClick={() => setSection(key)}
-              className="flex items-center gap-2"
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+          {SECTIONS.map(({ key, label }) => (
+            <Chip key={key} pressed={section === key} filled={section === key} onClick={() => setSection(key)}>
               {label}
-            </Button>
+            </Chip>
           ))}
         </nav>
       </div>
