@@ -39,7 +39,7 @@ The traditional IRA, Roth IRA and taxable parts of Auto monthly investing can ea
 - **Month 0.** The simulation has no calendar. Simulated year k covers months [12k, 12k + 12) from today, so the first yearly amount lands at month 0, then every 12 months; N years get N yearly amounts, the same dollars as 12N monthly amounts. This year's deposit, if already made, is in today's balance, and the month-0 amount stands for next year's, placed up to 11 months early (up to +7.3% on the yearly stream at 8%). Retirement ages are whole, so no yearly amount lands at retirement and the last one grows a full year.
 - **Proration.** Where the horizon ends inside a year (the leverage engine, or a fractional age in the custom closed form), the last yearly amount is prorated: yearStart x months left / 12 (`yearStartDeposit`, `scheduleFutureValue`), so both timings put in the same total.
 - **Placement per engine.** Retirement and the paycheck projections place monthly money at the END of each month (per year: add the yearly amount, then 12 times grow and add the monthly amount). The leverage engine places money at the START of each month: in month m the monthly stream does dca = (dca + c) x G_m and the start-of-year stream ys = (ys + yearStartDeposit(12c, m - 1, months)) x G_m. Both placements are kept from before, so a visitor with every part monthly sees the same numbers.
-- **Solvers.** The savings-rate curve takes the share of the yearly total that lands at the start of the year from `yearStartShareOf(monthlySavings, yearStartSavings)` and divides by `scheduleFactor(r, months, share)`. Minimum savings solves for the monthly part with the yearly part kept as it is.
+- **Solvers.** The savings-rate curve takes the share of the yearly total that lands at the start of the year from `yearStartShareOf(monthlySavings, yearStartSavings)`, assumes the same share at every saving level, and projects 1 a month on that schedule through the engine's own `calculateProjectedBalance` (see "The savings-rate curve" below). Minimum savings solves for the monthly part with the yearly part kept as it is.
 - **The leverage card** always computes both timings: monthly (the headline, chart and tails) and the same yearly amount at the start of each year (the comparison row). The paycheck allocator does not read the timing leaves.
 
 **One monthly-rate convention.** Wherever a balance compounds monthly, i = `monthlyRateOf(r)` = (1 + r)^(1/12) - 1, so twelve months compound to exactly 1 + r, the rule that also grows the starting balance, and monthly and yearly streams are compared at the same annual rate. Every place that turns a yearly return into a monthly one:
@@ -50,11 +50,21 @@ The traditional IRA, Roth IRA and taxable parts of Auto monthly investing can ea
 4. `retirement.ts` `calculateRetirementAnalysis`, custom `netWorthByAge`: effective, via `scheduleFutureValue`.
 5. `retirement.ts` `calculateMinimumSavingsNeeded`: effective.
 6. `leverageComparison.ts` `simulateDcaComparison`: the same rule in log space, (ln(1 + mu) - sigma^2 / 2) / 12.
-7. `savingsRate.ts` `requiredSavingsCurve`: effective since PR 5 (r / 12 before).
+7. `savingsRate.ts` `requiredSavingsCurve`: effective since PR 5 (r / 12 before); since the agreement fix it projects through `calculateProjectedBalance`, so items 1 and 2 cover it.
 8. `analysis.ts` `calculateTwentyYearDebtOpportunityCost`: effective since PR 5 (r / 12 before).
 9. `projections.ts` `projectTenYearNetWorth` and `calculateFIAge`: each yearly stream is 12 end-of-month deposits at `monthlyRateOf(r)` since PR 5 (one deposit at year end before).
 
 Not compounding, so they stay a plain / 12: monthly shares of annual dollar figures (`analysis.ts`, `optimization.ts`, the `core.ts` bonus). Compounding yearly with no monthly rate: `futureValueOfAnnuity` in the Conservative legacy, `core.ts` `calculateCompoundGrowth` and `analysis.ts` `calculateCompoundOpportunityCost`. The methodology page's "Contribution Timing" entry shows the formula and a worked example.
+
+## The savings-rate curve
+
+Step 7 of the retirement page ("If I save more or less") plots `requiredSavingsCurve` (`lib/calculations/savingsRate.ts`): for each retirement age A from the later of 45 and ten years out, up to 70, the level monthly saving whose balance at A equals the Need step 4 shows for A, and that saving x 12 over today's pay.
+
+- **One dollar basis: nominal**, the basis the engine computes Need and Have in. Need at A = target income x (1 + inflation)^(A - age) / 4% (`calculateRequiredBalance`, as `calculateRetirementAnalysis` builds it). Step 4 shows both divided by the same inflation factor in today's mode, so the comparison does not depend on the mode.
+- **The engine's own growth.** Have at A is `calculateProjectedBalance` (`lib/calculations/retirement.ts`, typed on `AccumulationInputs`) with A as the retirement age: the custom accumulation return, or on a target-date plan the glide-path return of each year's age (`calculateTDFReturnForAge`); no fees; contributions flat in nominal dollars on the contribution schedule. The projection is linear in the saving, so the curve calls it twice (today's balance with no saving, and 1 a month with no balance) and solves saving = (Need - first) / second.
+- **Deterministic agreement.** The engine's accumulation has no randomness (the Monte Carlo runs start at retirement), so running the engine with the curve's saving at the plan's own age gives a Have equal to the Need to rounding; `test/lib/calculations/savingsRateAgreement.test.ts` checks it to one part in a billion.
+- **Shared gap.** The Need leaves out Social Security and healthcare, as step 4's does (docs/open-items.md).
+- **Display.** `savingsRateMarkers.ts` beside the page reads the curve (each point carries its need, the growth of today's balance, the growth of 1 a month and the first and last yearly return) and prints the planned age worked through under Show math, then every age.
 
 ## Social Security Auto estimate
 

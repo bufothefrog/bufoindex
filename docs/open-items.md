@@ -56,7 +56,9 @@ When an item is done, delete its line. When work leaves something open, add a li
 - The retirement "Need" (the target income inflated to retirement, over 4%) leaves out healthcare and Social Security,
   while the year-by-year projection and the Monte Carlo runs withdraw income + healthcare - Social Security; the
   need and the simulation measure different spending (lib/calculations/retirement.ts, calculateRequiredBalance and
-  netAnnualWithdrawalParts). Found while adding the retirement trace.
+  netAnnualWithdrawalParts). The "If I save more or less" curve (step 7) solves for the same need at each age, so it
+  shares this gap and stays consistent with step 4 (lib/calculations/savingsRate.ts). Found while adding the
+  retirement trace.
 - A scenario's `monthlyWithdrawal` (and the page's "$3,188 a month") is the target income after tax, in today's
   dollars, not what leaves the portfolio: healthcare and Social Security are not in it, and the tax rate is the 2026
   federal rate on the whole target income (lib/calculations/retirement.ts, afterTaxMonthly). Found while adding the
@@ -69,11 +71,6 @@ When an item is done, delete its line. When work leaves something open, add a li
   still reads "Work until age 75" (the fallingTdf test case: $812,332 against $1,025,000 at 75)
   (lib/calculations/retirement.ts). The on-track "+$500" scenario with no earlier age is named "Retire 0 years
   later". Found while adding the retirement trace.
-- The "If I save more or less" curve (step 7 of the retirement page) can disagree with steps 4 and 5 of the same
-  page: it does not inflate the target income to the retirement year yet grows savings at the nominal
-  `accumulationReturn`, and it uses that return even on a target-date plan (lib/calculations/savingsRate.ts). The
-  page's example (age 30, $1,220 a month of $104,000 pay, retire at 65 on $41,000) reads "65: needs about 4%"
-  while steps 4 and 5 show 14% of pay only just covering the need. Found while rebuilding the retirement page.
 
 ## 2. Open questions where a default is built
 
