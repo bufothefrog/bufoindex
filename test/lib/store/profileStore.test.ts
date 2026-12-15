@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROFILE_STORAGE_KEY, useProfileStore } from '@/lib/store/profileStore';
-import { getDefaultFinancialProfile } from '@/lib/profile/defaults';
+import { getDefaultFinancialProfile, normalizeProfile } from '@/lib/profile/defaults';
 import { MIGRATION_EXAMPLES, defaultPayloadAt90ef4ed, storedAt90ef4ed } from '@/test/factories/profile-90ef4ed-v2';
 
 const store = useProfileStore;
@@ -367,7 +367,7 @@ describe('rehydration from localStorage', () => {
     expect(getState().hasProfile).toBe(true);
   });
 
-  it('loads a saved v1 payload by migrating it, keeping every leaf it holds, and saves it back as v3', async () => {
+  it('loads a saved v1 payload by normalizing it, keeping every leaf that still exists, and saves it back as v3', async () => {
     const v1 = {
       version: 1,
       updatedAt: 1761000000000,
@@ -401,12 +401,12 @@ describe('rehydration from localStorage', () => {
     expect(profile.workplace).toEqual({ ...getDefaultFinancialProfile().workplace, ...v1.workplace });
     // The removed strategy preset is dropped with it.
     expect(profile.strategy).toEqual({ leverageRatio: 1.5 });
-    // The v1 new cash is no leaf: it is dropped and not moved anywhere. The
-    // invested balance and the monthly contribution were not answered, so
-    // they give way to the example accounts and to Auto.
+    // The v1 new cash and invested balance are no v3 leaves: they are dropped
+    // and not moved anywhere (no conversion step runs). The monthly
+    // contribution is a v3 leaf, so its stored value stays.
     // Normalization fills the timing leaf (new in PR 5) with its default.
     expect(profile.investing).toEqual({
-      monthlyContribution: null,
+      monthlyContribution: 2200,
       taxableMonthlyContribution: 900,
       taxableTiming: 'monthly',
       targetMix: '60-40',
@@ -436,26 +436,25 @@ describe('rehydration from localStorage', () => {
     expect(getState().profile.portfolio.newCash).toEqual([{ id: 'acc-brok', amount: 400 }]);
   });
 
-  it('hydrates the 90ef4ed default saved under version 2 as the v3 default, and saves it back as v3', async () => {
+  it('hydrates the 90ef4ed default saved under version 2 by normalizing it, and saves it back as v3', async () => {
     await rehydrateWith(storedAt90ef4ed());
+    const expected = normalizeProfile(defaultPayloadAt90ef4ed());
     expect(getState().hasHydrated).toBe(true);
-    expect(getState().profile).toEqual(getDefaultFinancialProfile());
+    expect(getState().profile).toEqual(expected);
     expect(readPersisted()?.version).toBe(3);
-    expect(readPersisted()?.state.profile).toEqual(getDefaultFinancialProfile());
+    expect(readPersisted()?.state.profile).toEqual(expected);
   });
 
-  it('keeps the money of a v2 profile whose lists and invested balance were answered (example 3)', async () => {
+  it('drops the typed invested balance of a v2 profile: no account row is made from it (example 3)', async () => {
     await rehydrateWith(storedAt90ef4ed(MIGRATION_EXAMPLES['3']()));
     const { profile } = getState();
     expect(profile.version).toBe(3);
     expect(profile.portfolio.accounts.map((a) => [a.id, a.kind, a.balance])).toEqual([
-      ['acc-roth', 'roth-ira', 0],
+      ['acc-roth', 'brokerage', 0],
       ['acc-brok', 'brokerage', 0],
-      ['acc-other', '401k', 17125],
     ]);
-    // The holdings (4,100 + 8,775) and the remainder make the typed 30,000.
     expect(profile.portfolio.holdings).toEqual((defaultPayloadAt90ef4ed().portfolio as { holdings: unknown[] }).holdings);
-    expect(profile.portfolio.newCash).toEqual([{ id: 'acc-brok', amount: 1000 }]);
+    expect(profile.portfolio.newCash).toEqual([]);
     expect(profile.provided).toContain('portfolio.accounts');
     expect(profile.provided).not.toContain('investing.investedBalance');
   });

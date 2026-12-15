@@ -63,7 +63,7 @@ lib/
                          #   retirement/ adds claiming.ts, income.ts, socialSecurity.ts
   fields/                # Field schema: types, paths, runtime (validation), binding, shared
   profile/               # The shared profile: types, defaults, derived (typical values of
-                         #   unanswered leaves), migrate (+ migrateV2), accounts, accountTypes
+                         #   unanswered leaves), migrate, accounts, accountTypes
   store/                 # profileStore, preferencesStore, createCalculatorStore + one run
                          #   store per calculator
   workers/               # createWorkerRunner, exposeCalculation, retirementWorker,
