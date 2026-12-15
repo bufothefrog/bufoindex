@@ -14,6 +14,8 @@ import {
   TAXABLE_TIMING,
   SOCIAL_SECURITY_BENEFIT,
   TARGET_RETIREMENT_INCOME,
+  PLAN_TO_AGES,
+  planToChoices,
   tdfProfileFor,
 } from '@/lib/calculators/retirement/fields';
 import { RETIREMENT_FORM } from '@/lib/calculators/retirement/form';
@@ -416,5 +418,16 @@ describe('retirement form: contribution timing on the Monthly investing card', (
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('monthly-investing'), fromDefaults({ 'investing.taxableTiming': 'yearStart' }))
     ).toBe('saving $1,540/mo, Taxable investing once a year, at the start');
+  });
+});
+
+describe('plan-to chips', () => {
+  it('offers 85, 90, 95 and 100, and keeps a saved age that is not one of them, in order', () => {
+    expect(PLAN_TO_AGES).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(90)).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(87)).toEqual([85, 87, 90, 95, 100]);
+    expect(planToChoices(60)).toEqual([60, 85, 90, 95, 100]);
+    expect(planToChoices(null)).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(87.5)).toEqual([85, 90, 95, 100]);
   });
 });

@@ -233,7 +233,10 @@ describe('the drawing example', () => {
     const saved = within(step('What you have')).getByRole('region', { name: 'Saved' });
     expect(within(saved).getByRole('textbox', { name: 'Balance, 401(k) or similar' })).toBeInTheDocument();
     expect(saved).toHaveTextContent('$8,775 in holdings');
-    expect(within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' })).toHaveValue('90');
+    expect(within(step('Year by year')).queryByRole('slider')).not.toBeInTheDocument();
+    const planTo = within(step('Year by year')).getByRole('group', { name: 'Plan to age' });
+    expect(within(planTo).getAllByRole('button').map((b) => b.textContent)).toEqual(['85', '90', '95', '100']);
+    expect(within(planTo).getByRole('button', { pressed: true })).toHaveTextContent('90');
     const income = step('Social Security and healthcare');
     expect(within(income).getAllByRole('button', { expanded: false, name: (name) => !name.startsWith('Show the math') }).map((b) => b.textContent)).toEqual([
       'Social Security$40,359 a year from 67',
@@ -577,20 +580,39 @@ describe('editing', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Can I retire at 30?');
   });
 
-  it('a plan-to age below the retirement age names its own rule', async () => {
+  it('plan to age: a chip per age changes the plan, and ages at or below retire at are off', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const box = within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' });
-    await user.clear(box);
-    await user.type(box, '60{Enter}');
-    // Its slider stays, with the message under it, so the rule can be fixed where it broke.
-    expect(within(step('Year by year')).getByRole('alert')).toHaveTextContent('Life expectancy needs to be at least your retirement age.');
-    expect(within(step('Year by year')).queryByRole('img')).not.toBeInTheDocument();
+    const planTo = within(step('Year by year')).getByRole('group', { name: 'Plan to age' });
+    expect(within(planTo).getByRole('button', { name: '85' })).toBeEnabled();
+    await user.click(within(planTo).getByRole('button', { name: '95' }));
+    await settle();
+    expect(profile().person.lifeExpectancy).toBe(95);
+    expect(trace().lifeExpectancy).toBe(95);
+    expect(step('Does it last')).toHaveTextContent('Does it last to 95?');
+    expect(within(planTo).getByRole('button', { pressed: true })).toHaveTextContent('95');
+    act(() => useProfileStore.getState().setValues([{ path: 'person.retirementAge', value: 85 }]));
+    await settle();
+    expect(within(planTo).getByRole('button', { name: '85' })).toBeDisabled();
+    expect(within(planTo).getByRole('button', { name: '90' })).toBeEnabled();
+  });
+
+  it('a saved plan-to age below the retirement age names its own rule, and a chip fixes it', async () => {
+    const user = userEvent.setup();
+    seed([{ path: 'person.lifeExpectancy', value: 60 }]);
+    render(<RetirementPage />, { wrapper: ThemeProvider });
+    await settle();
+    // The chips stay, the saved age among them, with the message under them, so the rule can be fixed where it broke.
+    const years = step('Year by year');
+    const planTo = within(years).getByRole('group', { name: 'Plan to age' });
+    expect(within(planTo).getAllByRole('button').map((b) => b.textContent)).toEqual(['60', '85', '90', '95', '100']);
+    expect(within(planTo).getByRole('button', { name: '60' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(planTo).getByRole('button', { name: '60' })).toBeDisabled();
+    expect(within(years).getByRole('alert')).toHaveTextContent('Life expectancy needs to be at least your retirement age.');
+    expect(within(years).queryByRole('img')).not.toBeInTheDocument();
     expect(within(step('Goal')).queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Set plan to age at or above retire at to see the plan.');
-    const again = within(step('Year by year')).getByRole('textbox', { name: 'Plan to age' });
-    await user.clear(again);
-    await user.type(again, '90{Enter}');
+    await user.click(within(planTo).getByRole('button', { name: '90' }));
     await settle();
     expect(within(step('Year by year')).getByRole('img')).toBeInTheDocument();
   });

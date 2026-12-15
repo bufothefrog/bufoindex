@@ -247,7 +247,7 @@ export default function RetirementPlanner() {
                   <li role="status" className="mt-6 text-row text-muted-foreground">
                     {ready && hasErrors ? fixLine(errors) : ready ? 'Running the plan' : <span className="sr-only">Loading results</span>}
                   </li>
-                  {/* The plan-to slider stays reachable, so the rule it broke can be fixed where it was broken. */}
+                  {/* The plan-to chips stay reachable, so the rule it broke can be fixed where it was broken. */}
                   {open > 0 && planError && (
                     <>
                       <FlowWire />

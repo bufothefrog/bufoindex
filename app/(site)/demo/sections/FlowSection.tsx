@@ -350,7 +350,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
       </DemoBlock>
 
       <DemoBlock title="Small controls">
-        <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel.</>}>
+        <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel; <Code>disabled</Code> greys one that cannot be picked.</>}>
           <div className="flex flex-wrap gap-2">
             {[['traditional', 'Traditional'], ['roth', 'Roth'], ['split', 'Split']].map(([value, label]) => (
               <Chip key={value} pressed={picked === value} filled={picked === value} onClick={() => setPicked(value)}>
@@ -362,6 +362,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             </Chip>
             <Chip aria-expanded={chipOpen} filled={chipOpen} onClick={() => setChipOpen(!chipOpen)}>
               Age 30
+            </Chip>
+            <Chip disabled onClick={() => undefined}>
+              60
             </Chip>
           </div>
         </DemoEntry>

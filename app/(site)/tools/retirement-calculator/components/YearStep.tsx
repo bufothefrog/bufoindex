@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { FlowStep, SliderRow, TextButton, type MathLine } from '@/components/flow';
-import { num } from '@/components/fields/FlowFields';
-import { LIFE_EXPECTANCY } from '@/lib/calculators/retirement/fields';
+import { Chip, FlowStep, PanelLabel, TextButton, type MathLine } from '@/components/flow';
+import { LIFE_EXPECTANCY, planToChoices } from '@/lib/calculators/retirement/fields';
+import { RETIREMENT_AGE } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
 import type { StageProps } from './GoalStep';
 import { compactTick } from '@/lib/chart-scale';
@@ -15,7 +15,7 @@ export interface YearStepProps extends StageProps {
   write: (writes: Write[]) => void;
   /** The plan-to-age message while it is below retire at. */
   planError?: string;
-  /** The last run's years; null while an input rule fails (only the plan-to slider shows, to fix it). */
+  /** The last run's years; null while an input rule fails (only the plan-to chips show, to fix it). */
   run: YearRun | null;
 }
 
@@ -100,6 +100,8 @@ function YearsToggle({ rows }: { rows: readonly YearRow[] }) {
  */
 export default function YearStep({ get, write, planError, run, ...stage }: YearStepProps) {
   const numbered = run ? run.keyPoints.map((k, i) => ({ ...k, n: i + 1 })) : [];
+  const planTo = get(LIFE_EXPECTANCY.path);
+  const retireAt = get(RETIREMENT_AGE.path);
   return (
     <FlowStep number="+1" title="Year by year" math={run?.mathLines} {...stage}>
       {run && (
@@ -114,18 +116,25 @@ export default function YearStep({ get, write, planError, run, ...stage }: YearS
           <KeyPointList items={numbered} />
         </>
       )}
-      <div className={run ? 'pt-2' : undefined}>
-        <SliderRow
-          labelWidth="wide"
-          name="plan-to"
-          label="Plan to age"
-          value={num(get, LIFE_EXPECTANCY.path)}
-          onChange={(value) => write([{ path: LIFE_EXPECTANCY.path, value }])}
-          min={LIFE_EXPECTANCY.min ?? 50}
-          max={LIFE_EXPECTANCY.max ?? 110}
-          step={1}
-          invalid={Boolean(planError)}
-        />
+      <div className={run ? 'pt-3' : undefined}>
+        <PanelLabel>Plan to age</PanelLabel>
+        <div role="group" aria-label="Plan to age" className="flex flex-wrap gap-1.5">
+          {planToChoices(planTo).map((age) => {
+            const on = age === planTo;
+            return (
+              <Chip
+                key={age}
+                pressed={on}
+                filled={on}
+                // The plan has to run past retirement, so ages at or below it are off.
+                disabled={typeof retireAt === 'number' && age <= retireAt}
+                onClick={() => write([{ path: LIFE_EXPECTANCY.path, value: age }])}
+              >
+                {age}
+              </Chip>
+            );
+          })}
+        </div>
         {planError && (
           <p role="alert" className="pt-1 text-chip text-warning">
             {planError}

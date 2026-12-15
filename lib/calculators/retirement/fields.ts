@@ -62,6 +62,19 @@ export const LIFE_EXPECTANCY: FieldSpec = {
   summary: (value) => `plan to age ${value as number}`,
 };
 
+/** The ages Year by year offers as chips for the plan to run to. */
+export const PLAN_TO_AGES: readonly number[] = [85, 90, 95, 100];
+
+/**
+ * The plan-to chips: the four ages, plus a saved age that is not one of them
+ * (so it still shows as picked), in order.
+ */
+export function planToChoices(current: unknown): number[] {
+  const ages = [...PLAN_TO_AGES];
+  if (typeof current === 'number' && Number.isInteger(current) && !ages.includes(current)) ages.push(current);
+  return ages.sort((a, b) => a - b);
+}
+
 /** The projection runs to the life expectancy, so it cannot end before retirement. */
 export const LIFE_EXPECTANCY_AFTER_RETIREMENT: CrossFieldRule = {
   lower: RETIREMENT_AGE.path,

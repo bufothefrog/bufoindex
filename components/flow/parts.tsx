@@ -26,6 +26,7 @@ export interface ChipProps {
   'aria-controls'?: string;
   'aria-label'?: string;
   id?: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }
 
@@ -40,7 +41,7 @@ export function Chip({ pressed, onClick, filled = false, children, ...aria }: Ch
       aria-pressed={pressed}
       onClick={onClick}
       {...aria}
-      className={cn(CHIP, filled ? 'bg-ink text-background' : CHIP_OUTLINED, FOCUS)}
+      className={cn(CHIP, filled ? 'bg-ink text-background' : CHIP_OUTLINED, FOCUS, 'disabled:cursor-not-allowed disabled:opacity-40')}
     >
       {children}
     </button>
