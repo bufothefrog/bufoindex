@@ -18,6 +18,7 @@ beforeEach(() => {
   store.getState().setDisplayMode('today');
   store.getState().setShowMath(false);
   store.getState().setMotion(true);
+  store.setState({ guide: {} });
   window.localStorage.clear();
 });
 
@@ -40,12 +41,12 @@ describe('preferences store', () => {
   it('persists the display mode and Show math, nothing else', () => {
     store.getState().setDisplayMode('nominal');
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: false, motion: true },
+      state: { displayMode: 'nominal', showMath: false, motion: true, guide: {} },
       version: 1,
     });
     store.getState().setShowMath(true);
     expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null')).toEqual({
-      state: { displayMode: 'nominal', showMath: true, motion: true },
+      state: { displayMode: 'nominal', showMath: true, motion: true, guide: {} },
       version: 1,
     });
   });
@@ -105,5 +106,39 @@ describe('preferences store', () => {
     expect(store.getState().displayMode).toBe('nominal');
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  it('persists each guided calculator\'s reveal state', () => {
+    store.getState().setGuide('retirement', { reached: 2, open: 0 });
+    store.getState().setGuide('retirement', { reached: 4, open: 1 });
+    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? 'null').state.guide).toEqual({
+      retirement: { reached: 4, open: 1 },
+    });
+  });
+
+  it('rehydrates a stored guide and starts with none from an older payload', async () => {
+    seed({ displayMode: 'today', showMath: false, motion: true, guide: { retirement: { reached: 3, open: 0 } } });
+    await store.persist.rehydrate();
+    expect(store.getState().guide).toEqual({ retirement: { reached: 3, open: 0 } });
+    seed({ displayMode: 'today', showMath: false });
+    await store.persist.rehydrate();
+    expect(store.getState().guide).toEqual({});
+  });
+
+  it('drops a guide entry that is not two whole counts, or names no calculator', async () => {
+    seed({
+      guide: {
+        retirement: { reached: 0, open: 0 },
+        paycheck: { reached: 2, open: 1.5 },
+        leverage: { reached: '2', open: 0 },
+        portfolio: { reached: 2, open: 0 },
+        other: { reached: 2, open: 0 },
+      },
+    });
+    await store.persist.rehydrate();
+    expect(store.getState().guide).toEqual({ portfolio: { reached: 2, open: 0 } });
+    seed({ guide: 'all' });
+    await store.persist.rehydrate();
+    expect(store.getState().guide).toEqual({});
   });
 });
