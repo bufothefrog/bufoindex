@@ -55,6 +55,12 @@ afterEach(() => {
 });
 
 describe('page shell', () => {
+  it("sets the portfolio color on its root, so the highlight inside is that calculator's", () => {
+    resetProfileStore({ hydrated: false });
+    const html = renderToString(<RebalancerPage />);
+    expect(html.startsWith('<div data-calculator="portfolio" class="contents">')).toBe(true);
+  });
+
   it('takes its title and description from the registry', () => {
     expect(metadata).toEqual({
       title: 'Portfolio Rebalancer',

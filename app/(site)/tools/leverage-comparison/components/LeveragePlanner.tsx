@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
@@ -108,7 +109,7 @@ export default function LeveragePlanner() {
   }, [valid, results, mode]);
 
   return (
-    <>
+    <CalculatorScope id="leverage">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
         <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
@@ -186,6 +187,6 @@ export default function LeveragePlanner() {
           )}
         </Flow>
       </div>
-    </>
+    </CalculatorScope>
   );
 }

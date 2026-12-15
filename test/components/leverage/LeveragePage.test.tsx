@@ -109,6 +109,12 @@ afterEach(() => {
 });
 
 describe('page shell', () => {
+  it("sets the leverage color on its root, so the highlight inside is that calculator's", () => {
+    resetProfileStore({ hydrated: false });
+    const html = renderToString(<LeveragePage />);
+    expect(html.startsWith('<div data-calculator="leverage" class="contents">')).toBe(true);
+  });
+
   it('takes its title and description from the registry', () => {
     expect(metadata.title).toBe('Leverage Comparison');
   });
