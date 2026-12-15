@@ -27,7 +27,7 @@ export function ChartsSection() {
       <DemoBlock title="KeyPointChart">
         <DemoEntry
           name="KeyPointChart and KeyPointList"
-          description={<>The flow pages&apos; plain-SVG chart: one line through <Code>points</Code>, or several through <Code>series</Code> (<Code>main</Code>, <Code>muted</Code>, <Code>dashed</Code>), numbered yellow tags at the key points that step aside when they would cover another tag, a dot or a line, and fewer ticks under 400px. <Code>KeyPointList</Code> names the tags under it. Fixture data.</>}
+          description={<>The flow pages&apos; plain-SVG chart: one line through <Code>points</Code>, or several through <Code>series</Code> (<Code>main</Code>, <Code>muted</Code>, <Code>dashed</Code>), numbered yellow tags at the key points that step aside when they would cover another tag, a dot or a line, and fewer ticks under 400px. <Code>KeyPointList</Code> names the tags under it. The first time it scrolls into view its lines draw and the tags appear in number order; later data changes redraw nothing. Fixture data.</>}
         >
           <KeyPointChart
             series={KEY_SERIES}

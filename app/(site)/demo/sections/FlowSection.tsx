@@ -16,11 +16,13 @@ import {
   MoneySliderRow,
   Pill as FlowPill,
   PillLink,
+  RollingText,
   Row as FlowRow,
   SettingChips,
   ShowMathToggle,
   SliderRow,
   TextButton,
+  UpdatingDots,
   type MathLine,
 } from '@/components/flow';
 import { Button } from '@/components/ui/button';
@@ -48,6 +50,9 @@ const AFTER_MATH: readonly MathLine[] = [
   { expression: 'Intl  1,700 / 9,270', result: '18.3%' },
   { expression: 'Bonds    70 / 9,270', result: '0.8%' },
 ];
+
+/** Fixture figures for the RollingText entry. */
+const FIGURES = ['$1,027', '$1,047', '$987', '$1,987'];
 
 /** The shapes a line can take: plain, "expression = result", a result without "=", text after the result. */
 const LINE_SHAPES: readonly MathLine[] = [
@@ -178,6 +183,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [growing, setGrowing] = useState(3000);
   const [chipOn, setChipOn] = useState(false);
   const [runs, setRuns] = useState(0);
+  const [edits, setEdits] = useState(0);
+  const [figure, setFigure] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [chipOpen, setChipOpen] = useState(false);
   const [picked, setPicked] = useState('traditional');
   const panelId = `${idPrefix}-flow-panel`;
@@ -244,6 +252,56 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
           <Button onClick={() => setRuns(runs + 1)} className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">
             Run again
           </Button>
+        </DemoEntry>
+      </DemoBlock>
+
+      <DemoBlock title="Motion">
+        <DemoEntry
+          name="Wires from the edited step"
+          description={<>After an edit inside a step, the next <Code>pulse</Code> flows only the wires below that step, one after another; with no edited step every wire flows.</>}
+        >
+          <Flow aria-label="Wires from the edited step" pulse={edits}>
+            {[1, 2, 3].map((n) => (
+              <React.Fragment key={n}>
+                {n > 1 && <FlowWire />}
+                <FlowStep number={n} title={`Step ${n}`}>
+                  <Chip onClick={() => setEdits(edits + 1)}>Edit</Chip>
+                </FlowStep>
+              </React.Fragment>
+            ))}
+          </Flow>
+        </DemoEntry>
+        <DemoEntry
+          name="RollingText"
+          description={<>A result figure&apos;s changed characters slide up into place; the rest stay still. Screen readers get the whole string; at rest it is plain text.</>}
+        >
+          <div className="font-mono text-result-sm font-semibold sm:text-result">
+            <RollingText text={FIGURES[figure % FIGURES.length]} />
+          </div>
+          <Button onClick={() => setFigure(figure + 1)} className="mt-3 h-auto px-4.5 py-2 text-body font-semibold">
+            Run again
+          </Button>
+        </DemoEntry>
+        <DemoEntry
+          name="UpdatingDots"
+          description={<>In place of the word while a run is on its way; screen readers hear &quot;updating&quot;. Under reduced motion the dots sit still.</>}
+        >
+          <span role="status" className="font-mono text-chip">
+            <UpdatingDots />
+          </span>
+        </DemoEntry>
+        <DemoEntry
+          name="Press and panel-open"
+          description={<>Chips and pills shrink while pressed (<Code>press-shrink</Code>), text buttons dip (<Code>press-dip</Code>), a slider thumb grows while held; a panel opened in place fades in and slides down (<Code>panel-open</Code>).</>}
+        >
+          <Chip aria-expanded={panelOpen} filled={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
+            Panel
+          </Chip>
+          {panelOpen && (
+            <div className="panel-open mt-3 rounded-lg border-2 border-ink px-5 py-4 text-row">
+              <FlowRow label="Opened in place">$1,000</FlowRow>
+            </div>
+          )}
         </DemoEntry>
       </DemoBlock>
 
