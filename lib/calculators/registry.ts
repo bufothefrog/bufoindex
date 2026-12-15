@@ -1,7 +1,7 @@
 /**
  * The calculator registry: the one place
  * calculator names, paths, descriptions and disclaimers live. The calculator
- * shell, the page metadata, the sitemap, the /tools index, the home page and
+ * shell, the page metadata, the sitemap, the home page and
  * the 404 page read from it.
  */
 
@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 import { composeDisclaimer, DISCLAIMER } from '@/lib/constants/disclaimers';
 import type { CalculatorId, CalculatorMeta } from './types';
 
-/** The calculator's card on the /tools index. */
+/** The calculator's summary card copy. */
 export interface CalculatorCard {
   title: string;
   summary: string;
@@ -17,12 +17,12 @@ export interface CalculatorCard {
   action: string;
 }
 
-/** A registry entry: the pinned CalculatorMeta plus the /tools card copy. */
+/** A registry entry: the pinned CalculatorMeta plus its card copy. */
 export interface CalculatorEntry extends CalculatorMeta {
   card: CalculatorCard;
 }
 
-/** Every calculator, in site order (the order of the /tools index and the sitemap). */
+/** Every calculator, in site order (the order of Home, the header menu and the sitemap). */
 export const CALCULATOR_IDS: readonly CalculatorId[] = ['paycheck', 'portfolio', 'leverage', 'retirement'];
 
 export const CALCULATORS: Readonly<Record<CalculatorId, CalculatorEntry>> = {

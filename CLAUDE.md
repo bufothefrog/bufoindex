@@ -1,6 +1,6 @@
 # BufoIndex Developer Guide
 
-BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/(site)/tools/` (URL `/tools/...`; all four have been rebuilt there; `app/(legacy)/tools/` keeps only the `/tools` index page), financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
+BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/(site)/tools/` (URL `/tools/...`; all four have been rebuilt there; `/tools` itself redirects to Home in `vercel.json`), financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
 
 Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, shared profile and run stores, theming), `docs/open-items.md` (likely defects, open questions with the defaults built, known limits). The finished rebuild plan (`docs/rebuild-plan.md`) was deleted; some code comments still cite its sections, and `git show 328b32e:docs/rebuild-plan.md` shows it.
 
@@ -8,7 +8,7 @@ Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, share
 
 Interactive calculators for people who want to pressure-test financial decisions with math. The tone is sober and quantitative; calculators show their work (the retirement calculator has a public methodology page at `/tools/retirement-calculator/methodology`). State is client-side only: one shared financial profile in localStorage feeds every calculator. There is no URL-hash sharing and no backend.
 
-Current calculators, in site order (the header menu, the Home tiles, the /tools index):
+Current calculators, in site order (the header menu, the Home tiles):
 - **Paycheck Allocator** (`app/(site)/tools/paycheck-allocator/`) - allocation of each paycheck across the match, debt, the emergency fund and tax-advantaged accounts, with bracket-aware tax math, laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/paycheck/traceLines.ts`). Settings are chips that open one panel each; accounts and debts open in place in step 3 (`lib/calculators/paycheck/accountRows.ts`).
 - **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings, accounts and asset classes are edited in place on the page (step 2's Edit, step 1's "+ Add class").
 - **Leverage Comparison** (`app/(site)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker), laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/leverage/traceLines.ts`); its chart is the shared `KeyPointChart` with three lines. Settings are chips (Assumptions in two groups, Today's dollars); the monthly amount, the years and the starting balance are Auto overrides; steps 6 (timing) and 7 (how it is computed) open in place (`lib/calculators/leverage/pageText.ts`).
@@ -18,9 +18,11 @@ Current calculators, in site order (the header menu, the Home tiles, the /tools 
 
 ```
 app/                     # App Router routes; layout.tsx holds only html/body, fonts, theme
-                         #   init, ThemeProvider and the skip link; not-found.tsx wraps itself
-                         #   in the legacy shell
-  (site)/                # Rebuilt pages in the new shell (layout.tsx: SiteHeader, SiteFooter)
+                         #   init, ThemeProvider and the skip link; not-found.tsx brings the
+                         #   new shell itself (components/site/SiteShell)
+  (site)/                # Rebuilt pages in the new shell (layout.tsx: SiteShell)
+    error.tsx            # The error page (the legacy one re-exports it)
+    playlist-sync/       # Standalone page and its privacy page (noindex)
     page.tsx             # Home: "Run the numbers", then components/HomeResults: four question
                          #   tiles with the visitor's own answers (useHomeRuns submits the saved
                          #   profile to the four run stores; words from lib/calculators/home.ts)
@@ -33,12 +35,12 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
                          #   CompareTable)
   (legacy)/              # Pages not yet rebuilt, in the old chrome (layout.tsx, LegacyShell.tsx);
                          #   each moves to (site)/ when it is rebuilt. URLs carry no group name.
-    tools/               # Only the /tools index page (every calculator is rebuilt)
     demo/                # PUBLIC component gallery (sections/ holds one file per tab, and
                          #   DcaPathChart, the gallery's one Recharts sample)
-    playlist-sync/       # Standalone page and its privacy page
 components/
-  site/                  # The new shell: SiteHeader (logo, calculator nav, aria-current),
+  site/                  # The new shell: SiteShell (header, main, footer; used by the (site)
+                         #   layout and not-found), siteNav (the menu labels), SiteHeader (logo,
+                         #   calculator nav, aria-current),
                          #   SiteFooter (with ResetMyNumbers, on Home once answers are saved).
                          #   No theme toggle: the theme follows the system.
   ui/                    # Canonical primitives: button, card, input, slider, checkbox,

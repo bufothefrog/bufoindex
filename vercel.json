@@ -26,6 +26,11 @@
       "permanent": false
     },
     {
+      "source": "/tools",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/overview",
       "destination": "/",
       "permanent": false

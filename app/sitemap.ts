@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // The retirement methodology page follows its calculator.
   const routes = [
     '/',
-    '/tools',
     ...CALCULATOR_IDS.flatMap((id) => {
       const { path } = CALCULATORS[id];
       return id === 'retirement' ? [path, `${path}/methodology`] : [path];
