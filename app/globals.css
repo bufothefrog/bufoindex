@@ -109,7 +109,6 @@
   --color-foreground: hsl(var(--foreground));
 
   --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -128,7 +127,6 @@
   --color-accent-foreground: hsl(var(--accent-foreground));
 
   --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
 
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -142,9 +140,7 @@
   /* shadow-hard: reserved for flow steps, the primary button and the home tiles. */
   --shadow-hard: 4px 4px 0 0 hsl(var(--ink));
 
-  --color-success: hsl(var(--success));
   --color-warning: hsl(var(--warning));
-  --color-info: hsl(var(--info));
 }
 
 @layer base {
@@ -156,9 +152,7 @@
     --card: 0 0% 100%;
     --card-foreground: 0 0% 6.7%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6.7%;
     --primary: 0 0% 6.7%; /* ink */
-    --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 96.1%; /* #F5F5F5 */
     --secondary-foreground: 0 0% 6.7%;
     --muted: 0 0% 96.1%;
@@ -175,9 +169,7 @@
     --highlight: 50.1 100% 68%; /* marigold #FFE45C */
     --highlight-foreground: 0 0% 6.7%;
     --radius: 10px;
-    --success: 142 76% 36%;
     --warning: 17.5 88.3% 40.4%; /* #C2410C */
-    --info: 217 91% 60%;
   }
 
   .dark {
@@ -187,9 +179,7 @@
     --card: 0 0% 9%;
     --card-foreground: 60 20% 95.1%;
     --popover: 0 0% 9%;
-    --popover-foreground: 60 20% 95.1%;
     --primary: 60 20% 95.1%;
-    --primary-foreground: 0 0% 6.7%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 60 20% 95.1%;
     --muted: 0 0% 14.9%;
@@ -208,9 +198,7 @@
     /* The highlight keeps its ink text in both themes. */
     --highlight: 50.1 100% 68%;
     --highlight-foreground: 0 0% 6.7%;
-    --success: 142 69% 58%;
     --warning: 27 96% 61%; /* #FB923C */
-    --info: 217 91% 70%;
   }
 }
  

@@ -17,9 +17,7 @@ const TOKENS = [
   { name: 'card', use: 'Card backgrounds' },
   { name: 'card-foreground', use: 'Text on a card' },
   { name: 'popover', use: 'Popover backgrounds' },
-  { name: 'popover-foreground', use: 'Text in a popover' },
   { name: 'primary', use: 'Primary fills' },
-  { name: 'primary-foreground', use: 'Text on a primary fill' },
   { name: 'secondary', use: 'Secondary fills' },
   { name: 'secondary-foreground', use: 'Text on a secondary fill' },
   { name: 'muted', use: 'Subdued fills and hover' },
@@ -29,8 +27,6 @@ const TOKENS = [
   { name: 'destructive-foreground', use: 'Text on an error fill' },
   { name: 'input', use: 'Input borders' },
   { name: 'ring', use: 'Focus ring' },
-  { name: 'success', use: 'Success text' },
-  { name: 'info', use: 'Informational text' },
 ] as const;
 
 type Values = Record<string, string>;

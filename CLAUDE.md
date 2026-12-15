@@ -118,7 +118,7 @@ Use semantic Tailwind classes; never hardcode colors.
 
 ```tsx
 // Correct
-"bg-primary text-primary-foreground"
+"bg-card text-card-foreground"
 "text-muted-foreground"
 "border-border bg-background"
 "bg-highlight text-highlight-foreground border-2 border-ink"
