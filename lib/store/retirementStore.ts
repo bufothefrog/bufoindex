@@ -1,5 +1,5 @@
 /**
- * The retirement run store (docs/rebuild-plan.md section 2.6): the shared
+ * The retirement run store: the shared
  * run-store policy over RETIREMENT_CALCULATOR, with the Monte Carlo batch run
  * off-thread. Inputs live in the profile store; nothing here is persisted.
  *

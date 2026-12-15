@@ -1,6 +1,5 @@
 /**
- * The retirement calculator's headline figures (docs/rebuild-plan.md section
- * 2.11), labelled, toned and formatted once for the results page and the
+ * The retirement calculator's headline figures, labelled, toned and formatted once for the results page and the
  * dashboard card. Pure.
  *
  * The plan figures come from the "Your Current Plan" scenario, found by its

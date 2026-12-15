@@ -1,6 +1,5 @@
 /**
- * The leverage form (slice c7): every field the comparison uses, on the
- * screens of docs/rebuild-plan.md sections 2.12 and 2.14. The comparison
+ * The leverage form (slice c7): every field the comparison uses, in topic screens. The comparison
  * screen is the calculator's own and the only one that asks the leverage
  * ratio (calculator-only); the market assumptions are a collapsed card on
  * the page. The intake asks the facts and the shared accounts screen (whose

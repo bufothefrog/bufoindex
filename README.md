@@ -99,7 +99,7 @@ BufoIndex is built with Claude Code. Changes land through pull requests into the
 
 ## Contributing
 
-Issues and pull requests are welcome — see [`CONTRIBUTING.md`](./CONTRIBUTING.md). Reports of calculation errors (with reproducing inputs) are the most valuable kind.
+This is a personal project. If a number looks wrong, an issue with the inputs that reproduce it, the value shown and the value you expected is the most useful report.
 
 ## License
 

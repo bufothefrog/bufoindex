@@ -1,6 +1,5 @@
 /**
- * The retirement calculator for the run store and validation
- * (docs/rebuild-plan.md section 2.6). Pure; the off-thread runner is
+ * The retirement calculator for the run store and validation. Pure; the off-thread runner is
  * added by lib/store/retirementStore.ts.
  */
 

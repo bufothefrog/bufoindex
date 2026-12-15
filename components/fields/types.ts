@@ -1,5 +1,5 @@
 /**
- * Props of the generic field renderers (docs/rebuild-plan.md section 2.10).
+ * Props of the generic field renderers.
  * One component tree renders any FieldSpec, on the calculator page (size
  * 'md') and in the intake wizard (size 'lg').
  *

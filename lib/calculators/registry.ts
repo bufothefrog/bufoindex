@@ -1,5 +1,5 @@
 /**
- * The calculator registry (docs/rebuild-plan.md section 2.9): the one place
+ * The calculator registry: the one place
  * calculator names, paths, descriptions and disclaimers live. The calculator
  * shell, the page metadata, the sitemap, the /tools index, the home page and
  * the 404 page read from it.
