@@ -396,6 +396,7 @@ export function traceHSAOptimal(
     room: remainingAnnualRoom,
     roomPerPaycheck,
     beforePerPaycheck: monthlyToPaycheck(hsa.currentContribution, frequency),
+    afterPerPaycheck: monthlyToPaycheck(hsa.currentContribution, frequency) + amount,
     taxRate,
     taxSaving: amount * taxRate,
   });
@@ -514,7 +515,8 @@ export function traceRothIRA(
     phaseoutFraction: number | null,
     room: number,
     roomPerPaycheck: number,
-    recommendation: RothIraFigures['recommendation']
+    recommendation: RothIraFigures['recommendation'],
+    amount = 0
   ): RothIraFigures => ({
     kind: 'roth-ira',
     annualIncome,
@@ -529,6 +531,7 @@ export function traceRothIRA(
     minimum: 50,
     recommendation,
     beforePerPaycheck: monthlyToPaycheck(currentMonthly, frequency),
+    afterPerPaycheck: monthlyToPaycheck(currentMonthly, frequency) + amount,
   });
   
   if (annualIncome > rothPhaseoutEnd) return stopped('income', figures(0, null, 0, 0, null)); // Not eligible
@@ -564,11 +567,11 @@ export function traceRothIRA(
   
   // Get smart recommendation
   const recommendation = determineRothVsTraditional(profile);
-  const done = figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, recommendation);
+  const asked = figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, recommendation);
   
   // Only recommend Roth IRA if Roth is preferred or mixed
   if (recommendation === 'traditional') {
-    return stopped('traditional-preferred', done); // Will be handled by Traditional IRA function instead
+    return stopped('traditional-preferred', asked); // Will be handled by Traditional IRA function instead
   }
   
   const cmp = bracketComparison(profile);
@@ -592,7 +595,7 @@ export function traceRothIRA(
     monthlyEquivalent,
     annualEquivalent: monthlyEquivalent * 12,
     implementation: `Contribute ${formatCurrency(paycheckContribution)} per paycheck to Roth IRA (${formatCurrency(monthlyEquivalent * 12)} annually)`,
-  }, done, roomPerPaycheck, availableAmount);
+  }, figures(maxContribution, phaseoutFraction, remainingAnnualRoom, roomPerPaycheck, recommendation, paycheckContribution), roomPerPaycheck, availableAmount);
 }
 
 /**

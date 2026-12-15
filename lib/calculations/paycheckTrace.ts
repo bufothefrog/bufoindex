@@ -105,6 +105,8 @@ export interface HsaFigures {
   roomPerPaycheck: number;
   /** currentMonthly per paycheck: the contribution before the change. */
   beforePerPaycheck: number;
+  /** beforePerPaycheck + the amount: the contribution after it. */
+  afterPerPaycheck: number;
   /** Income tax plus FICA rate the saving is priced at. */
   taxRate: number;
   /** amount x taxRate. */
@@ -135,6 +137,8 @@ export interface RothIraFigures {
   recommendation: 'roth' | 'traditional' | 'mixed' | null;
   /** currentMonthly per paycheck: the contribution before the change. */
   beforePerPaycheck: number;
+  /** beforePerPaycheck + the amount: the contribution after it. */
+  afterPerPaycheck: number;
 }
 
 export interface Additional401kFigures {
@@ -237,6 +241,8 @@ export interface PaycheckTraceProjectionPath {
   cash: number;
   /** Extra debt principal a year. */
   debt: number;
+  /** market + cash + debt: all dollars a year to net worth. */
+  total: number;
   /** Net worth after the horizon. */
   tenYear: number;
 }

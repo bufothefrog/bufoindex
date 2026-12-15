@@ -136,6 +136,7 @@ describe('trace: the artboard example (bi-weekly, $4,000 gross, $2,550 take-home
     expect(hsa.room).toBe(4400); // 4,400 - 0 employer - 0 x 12
     expect(hsa.roomPerPaycheck).toBeCloseTo(169.2308, 4); // 4,400 / 26
     expect(hsa.beforePerPaycheck).toBe(0);
+    expect(hsa.afterPerPaycheck).toBeCloseTo(169.2308, 4); // 0 + 169.23
     expect(hsa.taxRate).toBeCloseTo(0.3895, 9); // 31.3% + 7.65% FICA
     expect(hsa.taxSaving).toBeCloseTo(65.9154, 4); // 169.23 x 38.95%
 
@@ -146,6 +147,7 @@ describe('trace: the artboard example (bi-weekly, $4,000 gross, $2,550 take-home
     expect(roth.room).toBe(5100); // 7,500 - 200 x 12
     expect(roth.roomPerPaycheck).toBeCloseTo(196.1538, 4); // 5,100 / 26
     expect(roth.beforePerPaycheck).toBeCloseTo(92.3077, 4); // 200 x 12 / 26
+    expect(roth.afterPerPaycheck).toBeCloseTo(288.4615, 4); // 92.31 + 196.15
     expect(roth.recommendation).toBe('mixed');
 
     const k = figures(trace, 'additional-401k');
@@ -179,6 +181,8 @@ describe('trace: the artboard example (bi-weekly, $4,000 gross, $2,550 take-home
     expect(p.plan.taxSavings).toBeCloseTo(4731.12, 6); // (25.04 + 65.92 + 91.01) x 26
     expect(p.plan.fromTakeHome).toBeCloseTo(26700, 6); // 1,026.92 x 26
     expect(p.plan.market).toBeCloseTo(38711.12, 6); // 4,160 + 3,120 + 4,731.12 + 26,700
+    expect(p.current.total).toBe(8910);
+    expect(p.plan.total).toBeCloseTo(38711.12, 6); // no cash or debt in this plan
     expect(p.current.tenYear).toBe(result.projections.currentPath.tenYear);
     expect(p.plan.tenYear).toBe(result.projections.optimizedPath.tenYear);
     expect(p.difference).toBe(result.projections.improvement.tenYear);
@@ -232,6 +236,7 @@ describe('trace: emergency fund short', () => {
     expect(s.cashBefore - s.cashAfter).toBeCloseTo(946.9231, 4);
     expect(trace.projection.cashReturn).toBe(0.01);
     expect(trace.projection.plan.cash).toBeCloseTo(24620, 6);
+    expect(trace.projection.plan.total).toBeCloseTo(10011.04 + 24620, 6); // market + cash
   });
 });
 
@@ -309,6 +314,7 @@ describe('trace: other paths', () => {
     const tiny = traceRothIRA(EXAMPLE, 40);
     expect(tiny.skipReason).toBe('below-minimum');
     expect(tiny.figures?.recommendation).toBeNull();
+    expect(tiny.figures?.afterPerPaycheck).toBe(tiny.figures?.beforePerPaycheck);
     const peak = traceRothIRA(
       exampleWith({ taxes: { federalBracket: 0.32 }, preferences: { isPeakEarnings: true } }),
       500
