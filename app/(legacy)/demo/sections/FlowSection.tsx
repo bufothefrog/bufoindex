@@ -15,7 +15,9 @@ import {
   MathPanel,
   MoneySliderRow,
   Pill as FlowPill,
+  PillLink,
   Row as FlowRow,
+  SettingChips,
   ShowMathToggle,
   SliderRow,
   TextButton,
@@ -274,7 +276,16 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
           <div className="flex flex-wrap gap-2">
             <Pill>Open</Pill>
             <CopyPill text="401(k) 4% -> 6%: $80" />
+            <PillLink href="/tools/retirement-calculator/methodology">Open</PillLink>
           </div>
+        </DemoEntry>
+        <DemoEntry name="SettingChips" description="The setting chips under a flow title: each opens one panel under the row; Escape or a second tap closes it.">
+          <SettingChips
+            panels={[
+              { id: 'demo-age', chip: 'Age 30', name: 'Age', content: () => <p className="text-row">The panel&apos;s fields.</p> },
+              { id: 'demo-assumptions', chip: 'Assumptions', name: 'Assumptions', content: () => <p className="text-row">Another panel.</p> },
+            ]}
+          />
         </DemoEntry>
         <DemoEntry name="TextButton and AddLink" description="Muted text buttons: Done and Remove on an open row, the add link at the bottom of a step.">
           <div className="flex items-center gap-4">

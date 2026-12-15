@@ -170,9 +170,6 @@ session that built it, to be confirmed or changed.
 
 ### Layout and display
 
-- Retirement chart captions sit below each chart (a figcaption) rather than above right, and the retirement page
-  header shows two tiles (withdrawal rate, scenario count) rather than the full headline
-  (app/(legacy)/tools/retirement-calculator/components/ResultsSection.tsx:62). Not an owner decision. (rebuild 3 and 5)
 - Leverage input cards start collapsed to their summary line at every width, phones included. Not an owner decision.
   (PR 6, Q1)
 - Leverage "Model and caveats" is set in two text columns on desktop. Not an owner decision. (PR 6, Q2)

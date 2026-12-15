@@ -22,7 +22,7 @@ describe('home page', () => {
     const links = screen.getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Where should each paycheck go?$2,550 -> 7 steps', '/tools/paycheck-allocator'],
-      ['Am I on track to retire?$1,540/mo -> $3,188/mo', '/tools/retirement-calculator'],
+      ['Am I on track to retire?$1,540/mo -> 1,000 of 1,000', '/tools/retirement-calculator'],
       ['What should my deposit buy?$500 -> VXUS x5, BND x1', '/tools/portfolio-rebalancing-calculator'],
       ['Is a 2x fund worth it?2x vs 1x, monthly', '/tools/leverage-comparison'],
     ]);
