@@ -1,6 +1,6 @@
 # BufoIndex Developer Guide
 
-BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/(legacy)/tools/` (URL `/tools/...`; each moves to `app/(site)/tools/` when rebuilt; the Portfolio Rebalancer already has), financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
+BufoIndex is a personal-finance calculator suite: **Next.js 16 (App Router) + React 19 + TypeScript 6 + Tailwind CSS 4 + Vitest 5**, deployed to Vercel (no static-site generator, no GitHub Pages). Calculators live under `app/(legacy)/tools/` (URL `/tools/...`; each moves to `app/(site)/tools/` when rebuilt; the Portfolio Rebalancer and the Paycheck Allocator already have), financial logic under `lib/calculations/`, each calculator's form and wiring under `lib/calculators/<id>/`, shared UI under `components/`.
 
 Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, shared profile and run stores, theming), `docs/redesign-guided-flow.md` (what remains of the guided-flow design: the visitor's path, the intake wizard, calculator page tiers), `docs/rebuild-plan.md` (the finished rebuild plan, kept as history; code comments cite its sections, and where it differs from the code the code is right), `docs/open-items.md` (likely defects, open questions with the defaults built, known limits), `docs/agents.md` (process and multi-agent coordination), `CONTRIBUTING.md`.
 
@@ -9,7 +9,7 @@ Deeper references: `docs/architecture.md` (calculation layer, Monte Carlo, share
 Interactive calculators for people who want to pressure-test financial decisions with math. The tone is sober and quantitative; calculators show their work (the retirement calculator has a public methodology page at `/tools/retirement-calculator/methodology`). State is client-side only: one shared financial profile in localStorage feeds every calculator, the guided intake at `/start` and the `/overview` dashboard. There is no URL-hash sharing and no backend.
 
 Current calculators:
-- **Paycheck Allocator** (`app/(legacy)/tools/paycheck-allocator/`, UI in `components/paycheck-allocator/`) - monthly allocation across fixed costs, tax-advantaged accounts, and flex spending, with bracket-aware tax math.
+- **Paycheck Allocator** (`app/(site)/tools/paycheck-allocator/`) - allocation of each paycheck across the match, debt, the emergency fund and tax-advantaged accounts, with bracket-aware tax math, laid out as a seven-step flow that prints the engine's own math (`result.trace` through `lib/calculators/paycheck/traceLines.ts`). Settings are chips that open one panel each; accounts and debts open in place in step 3 (`lib/calculators/paycheck/accountRows.ts`).
 - **Retirement Calculator** (`app/(legacy)/tools/retirement-calculator/`) - seeded Monte Carlo modeling (run in a web worker) with Social Security, healthcare, TDF glide path, scenario comparison, and a today's/nominal-dollars display toggle.
 - **Portfolio Rebalancer** (`app/(site)/tools/portfolio-rebalancing-calculator/`) - multi-account rebalancing with placement advice, laid out as a seven-step flow that prints the engine's own math. Holdings, accounts and asset classes are edited in place on the page (step 2's Edit, step 1's "+ Add class"); the earlier editors survive only for the `/start` wizard and `/demo` (`components/calculators/renderers/portfolio-editors/`).
 - **Leverage Comparison** (`app/(legacy)/tools/leverage-comparison/`) - monthly contributions into a daily-reset leveraged fund against the same contributions into a plain index fund, over seeded paths (run in a web worker).
@@ -23,6 +23,7 @@ app/                     # App Router routes; layout.tsx holds only html/body, f
   (site)/                # Rebuilt pages in the new shell (layout.tsx: SiteHeader, SiteFooter)
     page.tsx             # Home: headline, four question tiles, components/MoneyFlowDiagram
     tools/portfolio-rebalancing-calculator/  # The rebalancer flow (components/: one file per step)
+    tools/paycheck-allocator/  # The paycheck flow (components/: one file per step)
   (legacy)/              # Pages not yet rebuilt, in the old chrome (layout.tsx, LegacyShell.tsx);
                          #   each moves to (site)/ when it is rebuilt. URLs carry no group name.
     tools/               # Calculator pages and their bespoke components and charts
@@ -44,16 +45,17 @@ components/
   fields/                # FieldSpec renderers: FieldInput, FieldSection(s), FieldList,
                          #   ChoiceGroup, NullableField, ScreenNotes, SectionToggle
   flow/                  # Marigold flow parts: Flow, FlowStep, FlowWire, SliderRow,
-                         #   MathPanel, ShowMathToggle, InfoPeek (props only)
+                         #   MoneySliderRow, MathPanel, ShowMathToggle, InfoPeek, and
+                         #   parts.tsx (Chip, Pill, CopyPill, Row, AccountHeading, FIELD,
+                         #   TextButton, AddLink, Bar) (props only)
   calculators/shared/    # CalculatorPage (the one calculator shell), StatusAlert,
                          #   ExpandableListCard
   calculators/renderers/ # Per-calculator custom field renderers and intake hooks;
                          #   portfolio-editors/ holds the wizard's holdings and targets editors
   shared/                # UtilityBar, DollarModeToggle, LookupHint,
-                         #   inputs/ (StateSelector, SelectInput), cards/ (OpportunityCostCard)
+                         #   inputs/ (StateSelector, SelectInput)
   guided/                # Wizard, OptionCard, ProgressDots, NextSteps, CoreSummary, ...
-  dashboard/             # /overview cards
-  paycheck-allocator/    # Paycheck-allocator results UI
+  dashboard/             # /overview cards (StepProgressBar for the paycheck card)
   methodology/           # Formula display; KaTeX rendered on the server (renderLatex.ts)
 contexts/                # ThemeContext.tsx
 lib/
@@ -101,7 +103,7 @@ Component hierarchy - use the highest level that fits, with `components/ui/` as 
 2. **Fields** - `@/components/fields`: any profile field renders from its FieldSpec through `FieldInput` / `FieldSections`; don't hand-build a form input a spec can describe.
 3. **Specialized inputs** - `@/components/shared/inputs/*`.
 4. **Results** - `@/components/ui/results` (tones from `@/lib/design-system/tone`), `StatusAlert`, `ExpandableListCard`; `DENSE_CARD_CLASSES` from `@/components/ui/cards/density` for result cards.
-5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`. They take what to show as props and compute nothing.
+5. **Flow** - `@/components/flow` for a calculator laid out as numbered steps: `Flow`, `FlowStep`, `FlowWire`, `SliderRow` and `MoneySliderRow`, `MathPanel` with `ShowMathToggle`, `InfoPeek`, and the small controls (`Chip`, `Pill`, `CopyPill`, `Row`, `AccountHeading`, `TextButton`, `AddLink`, `Bar`). They take what to show as props and compute nothing.
 6. **Charts** - wrapped in `ChartFrame`, living with their calculator (e.g. `app/(legacy)/tools/retirement-calculator/components/`); charts MUST take colors from `useChartTheme()` (`@/components/ui/charts`), which wraps `getChartTheme()` from `@/lib/chart-theme`, so they adapt to light/dark mode.
 7. **Interactive** - `SegmentedControl`, `ThemeToggle`, `DollarModeToggle`, `ShowMathToggle`.
 8. **Layouts** - `CalculatorPage` (`@/components/calculators/shared/CalculatorPage`) for a calculator page, built on `@/components/ui/layouts/CalculatorLayout`.
@@ -144,11 +146,11 @@ Forbidden: hardcoded color literals (`#fff`, `bg-blue-500`, `text-gray-600`), ch
 - **Pure functions in `lib/calculations/`** - no React, DOM, or storage imports. Each module has a matching `test/lib/calculations/*.test.ts` asserting real numeric values, hand-computed where practical.
 - **One shared profile.** Every input lives in the `FinancialProfile` (`lib/profile/types.ts`), persisted by `lib/store/profileStore.ts` (localStorage key `bufo-profile`). Calculator edits write through to it. The site-wide preferences are the dollar display mode and the Show math switch (`lib/store/preferencesStore.ts`).
 - **Field schema.** A field is a `FieldSpec` keyed by its profile path and grouped into topic screens by a `FormSpec` (`lib/fields/types.ts`). The same spec drives the wizard, the calculator sections, validation and profile completeness.
-- **A calculator is five files** in `lib/calculators/<id>/`: `form.ts` (its FormSpec), `fields.ts` (its own FieldSpecs), `bindings.ts` (profile to engine inputs), `definition.ts` (the `CalculatorDefinition`: form, bindings, engine checks, calculate) and `headline.ts` (the summary the dashboard shows). A few carry extra modules (`reducers.ts` and `accountWrites.ts` in portfolio, `narrative.ts`). Names, paths and disclaimers live only in `lib/calculators/registry.ts`; the profile form is composed in `lib/calculators/forms.ts`.
+- **A calculator is five files** in `lib/calculators/<id>/`: `form.ts` (its FormSpec), `fields.ts` (its own FieldSpecs), `bindings.ts` (profile to engine inputs), `definition.ts` (the `CalculatorDefinition`: form, bindings, engine checks, calculate) and `headline.ts` (the summary the dashboard shows). A few carry extra modules (`reducers.ts`, `accountWrites.ts` and `traceLines.ts` in portfolio; `traceLines.ts`, `accountRows.ts`, `pageText.ts` and `payrollSetup.ts` in paycheck; `narrative.ts`). Names, paths and disclaimers live only in `lib/calculators/registry.ts`; the profile form is composed in `lib/calculators/forms.ts`.
 - **Run stores.** Each calculator has a run store made by `createCalculatorStore` (`lib/store/createCalculatorStore.ts`): it validates, memoizes, debounces and runs, holds results only and persists nothing. Slow engines pass a runner from `lib/workers/createWorkerRunner.ts`.
 - **No URL-hash sharing.** Links into a calculator carry only `?from=profile` (`calculatorHref` in `lib/calculators/registry.ts`); old share links are not supported.
 - **Sourced constants:** tax brackets, contribution limits, and rates live in `lib/constants/` with citation comments (see `irs-2026.ts`, `states-2026.ts`). Update only the constants file when a new tax year lands.
-- **Pages print the trace, they do not recompute.** An engine that returns a trace (the rebalancer's `result.trace`, `RebalanceTrace` in `lib/calculations/portfolioRebalancing.ts`) is the only source of the figures and math lines a page shows; a pure formatter (`lib/calculators/portfolio/traceLines.ts`) rounds them for display through `lib/format.ts`.
+- **Pages print the trace, they do not recompute.** An engine that returns a trace (the rebalancer's `result.trace`, `RebalanceTrace` in `lib/calculations/portfolioRebalancing.ts`; the paycheck allocator's, `PaycheckTrace` in `lib/calculations/paycheckTrace.ts`) is the only source of the figures and math lines a page shows; a pure formatter (`lib/calculators/portfolio/traceLines.ts`, `lib/calculators/paycheck/traceLines.ts`) rounds them for display through `lib/format.ts`.
 - **Display-dollar boundary:** simulations run in nominal dollars; `lib/utils/displayDollars.ts` converts for display only and must never feed back into calculations. Display formatting goes through `lib/format.ts`.
 - Components: typed props, named export of the props type, default export of the component.
 - Shared mocks: `test/factories/test-data-factory.ts` - if you change a factory signature, update all callers.
