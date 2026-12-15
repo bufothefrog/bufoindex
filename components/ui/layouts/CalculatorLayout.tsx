@@ -93,7 +93,7 @@ export interface CalculatorLayoutProps {
   /**
    * Changing this value after mount switches the mobile view to Results and
    * scrolls the tab bar into view (when resultSection is present and there
-   * are no errors), e.g. after the `?from=profile` handoff from the intake.
+   * are no errors).
    */
   showResultsKey?: string | number;
   /**

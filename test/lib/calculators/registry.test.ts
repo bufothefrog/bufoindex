@@ -162,16 +162,8 @@ describe('calculator registry', () => {
 });
 
 describe('calculatorHref', () => {
-  it('is the bare path by default', () => {
+  it('is the bare path, never a query or a hash', () => {
     expect(calculatorHref('paycheck')).toBe('/tools/paycheck-allocator');
-    expect(calculatorHref('leverage', { fromProfile: false })).toBe('/tools/leverage-comparison');
-  });
-
-  it('adds ?from=profile for a handoff, and never a hash', () => {
-    for (const id of CALCULATOR_IDS) {
-      const href = calculatorHref(id, { fromProfile: true });
-      expect(href).toBe(`${SHELLS[id].path}?from=profile`);
-      expect(href).not.toContain('#');
-    }
+    for (const id of CALCULATOR_IDS) expect(calculatorHref(id)).toBe(SHELLS[id].path);
   });
 });

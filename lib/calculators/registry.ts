@@ -122,19 +122,7 @@ export function calculatorMetadata(id: CalculatorId): Metadata {
   return { title: shortTitle, description: metaDescription };
 }
 
-/**
- * Query parameter and value that mark a handoff from the wizard or the
- * dashboard (`?from=profile`); the calculator bootstrap strips the marker on
- * arrival and reads its inputs from the shared profile.
- */
-export const PROFILE_HANDOFF_PARAM = 'from';
-export const PROFILE_HANDOFF_VALUE = 'profile';
-
-/**
- * The calculator's path; with fromProfile, plus `?from=profile` so the page
- * opens on Results (useCalculatorBootstrap). Never a hash.
- */
-export function calculatorHref(id: CalculatorId, opts: { fromProfile?: boolean } = {}): string {
-  const { path } = CALCULATORS[id];
-  return opts.fromProfile ? `${path}?${PROFILE_HANDOFF_PARAM}=${PROFILE_HANDOFF_VALUE}` : path;
+/** The calculator's path. Never a query or a hash. */
+export function calculatorHref(id: CalculatorId): string {
+  return CALCULATORS[id].path;
 }

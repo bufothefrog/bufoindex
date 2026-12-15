@@ -1,8 +1,7 @@
 /**
  * useCalculatorBootstrap: mount order profile > defaults. It waits for the
- * profile store to hydrate, strips the query and hash (reporting only
- * ?from=profile), submits the profile to the run store at once, then
- * reports ready.
+ * profile store to hydrate, strips the query and hash unread, submits the
+ * profile to the run store at once, then reports ready.
  */
 
 import { StrictMode } from 'react';
@@ -60,17 +59,10 @@ beforeEach(() => {
 });
 
 describe('useCalculatorBootstrap', () => {
-  it('strips ?from=profile and reports arrivedFromProfile', () => {
-    visit('/tools/fake?from=profile');
+  it('strips a query and a hash together', () => {
+    visit('/tools/fake?c=500#eyJ2IjozfQ');
     const { result } = bootstrap();
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: true });
-    expect(location()).toBe('/tools/fake');
-  });
-
-  it('strips the hash a profile link still carries along with ?from=profile', () => {
-    visit('/tools/fake?from=profile#eyJ2IjozfQ');
-    const { result } = bootstrap();
-    expect(result.current.arrivedFromProfile).toBe(true);
+    expect(result.current).toEqual({ ready: true });
     expect(location()).toBe('/tools/fake');
   });
 
@@ -78,16 +70,16 @@ describe('useCalculatorBootstrap', () => {
     resetProfileStore({ profile: { person: { age: 40, retirementAge: 65 } } });
     visit('/tools/fake#eyJhZ2UiOjk5fQ');
     const { result } = bootstrap();
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: false });
+    expect(result.current).toEqual({ ready: true });
     expect(location()).toBe('/tools/fake');
     expect(store.getState().results).toBe(25);
     expect(useProfileStore.getState().profile.person.age).toBe(40);
   });
 
-  it('strips any other query silently (another from value included)', () => {
-    visit('/tools/fake?c=500&y=20&b=0&l=2&from=dashboard');
+  it('strips any query silently', () => {
+    visit('/tools/fake?c=500&y=20&b=0&l=2');
     const { result } = bootstrap();
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: false });
+    expect(result.current).toEqual({ ready: true });
     expect(location()).toBe('/tools/fake');
   });
 
@@ -97,7 +89,7 @@ describe('useCalculatorBootstrap', () => {
     replaceState.mockClear();
     resetProfileStore({ profile: { person: { age: 50 } } });
     const { result } = bootstrap();
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: false });
+    expect(result.current).toEqual({ ready: true });
     expect(replaceState).not.toHaveBeenCalled();
     // Default retirement age 65, seeded age 50.
     expect(store.getState().results).toBe(15);
@@ -106,14 +98,14 @@ describe('useCalculatorBootstrap', () => {
 
   it('waits for the profile store to hydrate before touching the URL or the store', () => {
     resetProfileStore({ hydrated: false });
-    visit('/tools/fake?from=profile');
+    visit('/tools/fake?c=500');
     const { result } = bootstrap();
-    expect(result.current).toEqual({ ready: false, arrivedFromProfile: false });
-    expect(location()).toBe('/tools/fake?from=profile');
+    expect(result.current).toEqual({ ready: false });
+    expect(location()).toBe('/tools/fake?c=500');
     expect(store.getState().hasCalculatedOnce).toBe(false);
 
     act(() => useProfileStore.setState({ hasHydrated: true }));
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: true });
+    expect(result.current).toEqual({ ready: true });
     expect(location()).toBe('/tools/fake');
     expect(store.getState().results).toBe(40);
   });
@@ -121,12 +113,12 @@ describe('useCalculatorBootstrap', () => {
   it('runs once under StrictMode', () => {
     const submit = vi.fn(store.getState().submit);
     store.setState({ submit });
-    visit('/tools/fake?from=profile');
+    visit('/tools/fake?c=500');
     const { result } = renderHook(() => useCalculatorBootstrap(DEFINITION, store), { wrapper: StrictMode });
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenCalledWith(useProfileStore.getState().profile, { immediate: true });
     // The second effect pass found nothing to strip, yet the first pass's report stands.
-    expect(result.current).toEqual({ ready: true, arrivedFromProfile: true });
+    expect(result.current).toEqual({ ready: true });
   });
 
   it('neither reads nor removes keys the old site saved', () => {
