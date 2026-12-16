@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowNext, FlowStep, MoneySliderRow, type MathLine } from '@/components/flow';
+import { FlowNext, FlowStep, MoneySliderRow, RangeSliderRow, type MathLine } from '@/components/flow';
 import { FUN_MONEY_MAX, FUN_MONEY_MIN } from '@/lib/calculators/paycheck/fields';
 import { NECESSARY_MONTHLY } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
@@ -19,7 +19,7 @@ export interface SpendingStepProps extends StageProps {
   onNext?: () => void;
 }
 
-/** Stage 2: bills a month and the fun-money range. */
+/** Stage 2: bills a month and the fun-money range on one two-thumb slider. */
 export default function SpendingStep({ get, write, error, mathLines, onNext, ...stage }: SpendingStepProps) {
   const right = error ? (
     <span role="alert" className="text-chip text-warning">
@@ -37,23 +37,15 @@ export default function SpendingStep({ get, write, error, mathLines, onNext, ...
         min={NECESSARY_MONTHLY.min ?? 0}
         floor={BILLS_FLOOR}
       />
-      <MoneySliderRow
-        labelWidth="wide"
-        name="fun-min"
-        label="Fun, at least"
-        value={num(get, FUN_MONEY_MIN.path)}
-        onChange={(value) => write([{ path: FUN_MONEY_MIN.path, value }])}
+      <RangeSliderRow
+        label="Fun a month"
+        value={[num(get, FUN_MONEY_MIN.path), num(get, FUN_MONEY_MAX.path)]}
+        onChange={([low, high]) => write([
+          { path: FUN_MONEY_MIN.path, value: low },
+          { path: FUN_MONEY_MAX.path, value: high },
+        ])}
+        thumbLabels={['Fun at least', 'Fun at most']}
         min={FUN_MONEY_MIN.min ?? 0}
-        floor={FUN_FLOOR}
-        invalid={Boolean(error)}
-      />
-      <MoneySliderRow
-        labelWidth="wide"
-        name="fun-max"
-        label="Fun, at most"
-        value={num(get, FUN_MONEY_MAX.path)}
-        onChange={(value) => write([{ path: FUN_MONEY_MAX.path, value }])}
-        min={FUN_MONEY_MAX.min ?? 0}
         floor={FUN_FLOOR}
         invalid={Boolean(error)}
       />

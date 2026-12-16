@@ -6,6 +6,7 @@ export { SliderRow, type SliderRowProps } from './SliderRow';
 export { MathLines, type MathLine, type MathLinesProps } from './MathLines';
 export { InfoPeek, type InfoPeekProps } from './InfoPeek';
 export { MoneySliderRow, type MoneySliderRowProps } from './MoneySliderRow';
+export { RangeSliderRow, type RangeSliderRowProps } from './RangeSliderRow';
 export {
   AccountHeading,
   AddLink,

@@ -16,6 +16,7 @@ import {
   MoneySliderRow,
   Pill as FlowPill,
   PillLink,
+  RangeSliderRow,
   RollingText,
   Row as FlowRow,
   SettingChips,
@@ -172,6 +173,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [invalidSample, setInvalidSample] = useState(120);
   const [cash, setCash] = useState(1000);
   const [growing, setGrowing] = useState(3000);
+  const [fun, setFun] = useState<[number, number]>([300, 600]);
   const [chipOn, setChipOn] = useState(false);
   const [figure, setFigure] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -346,6 +348,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry name="Disabled">
           <SliderRow name={`${idPrefix}-row-disabled`} label="Deposit" value={500} onChange={() => undefined} min={0} max={2000} step={50} prefix="$" disabled />
+        </DemoEntry>
+        <DemoEntry name="RangeSliderRow" description={<>One slider with two thumbs for a low and a high end, each thumb named on its own; the thumbs cannot cross. The slider grows past <Code>floor</Code> like <Code>MoneySliderRow</Code>.</>}>
+          <RangeSliderRow label="Fun a month" value={fun} onChange={setFun} thumbLabels={['Fun at least', 'Fun at most']} floor={2000} />
         </DemoEntry>
       </DemoBlock>
 

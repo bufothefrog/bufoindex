@@ -348,6 +348,25 @@ describe('the artboard example', () => {
     expect(step('In 10 years')).toHaveTextContent('+$424,794');
   });
 
+  it('Spending: bills a month, and fun a month on one slider with two thumbs that write the range', async () => {
+    const user = userEvent.setup();
+    render(<PaycheckPage />);
+    const spending = step('Spending');
+    expect(within(spending).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Bills a month',
+      'Fun at least',
+      'Fun at most',
+    ]);
+    expect(within(spending).getByRole('group', { name: 'Fun a month' })).toHaveTextContent('$300 - $600');
+    within(spending).getByRole('slider', { name: 'Fun at most' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(profile().spending).toMatchObject({ funMoneyMin: 300, funMoneyMax: 620 });
+    within(spending).getByRole('slider', { name: 'Fun at least' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(profile().spending).toMatchObject({ funMoneyMin: 290, funMoneyMax: 620 });
+    expect(within(spending).getByRole('group', { name: 'Fun a month' })).toHaveTextContent('$290 - $620');
+  });
+
   it('has no Copy button', () => {
     render(<PaycheckPage />);
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
@@ -530,9 +549,10 @@ describe('other states', () => {
     render(<PaycheckPage />);
     expect(within(step('Spending')).getByRole('alert')).toHaveTextContent('The minimum is above the maximum');
     expect(screen.getByRole('status')).toHaveTextContent('Set fun at least at or below fun at most to see the plan.');
-    const max = within(step('Spending')).getByRole('textbox', { name: 'Fun, at most' });
-    await user.clear(max);
-    await user.type(max, '1000{Enter}');
+    // A drag cannot set the low end above the high one; one keypress on either thumb sorts the stored pair.
+    within(step('Spending')).getByRole('slider', { name: 'Fun at least' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(profile().spending.funMoneyMin).toBeLessThanOrEqual(profile().spending.funMoneyMax);
     await waitFor(() => expect(step('Each paycheck')).toBeInTheDocument());
   });
 
