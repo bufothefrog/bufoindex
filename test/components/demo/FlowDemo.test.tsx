@@ -90,3 +90,22 @@ describe('FlowSection AddChoices', () => {
     expect(stage.queryByRole('button', { name: 'No more accounts' })).not.toBeInTheDocument();
   });
 });
+
+describe('FlowSection FlowAside', () => {
+  it('a hairline card off the flow, closed until its title row opens it in place', async () => {
+    const user = userEvent.setup();
+    render(<FlowSection idPrefix="f" />);
+    const card = screen.getByRole('region', { name: 'Assumptions' });
+    expect(card.className).toContain('border-border');
+    expect(card.className).not.toContain('shadow-hard');
+    expect(card.closest('ol')).toBeNull();
+    const toggle = within(card).getByRole('button', { name: 'Assumptions' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(card).not.toHaveTextContent('Inflation');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(card).getByText('Inflation').closest('.panel-open')).not.toBeNull();
+    await user.click(toggle);
+    expect(card).not.toHaveTextContent('Inflation');
+  });
+});

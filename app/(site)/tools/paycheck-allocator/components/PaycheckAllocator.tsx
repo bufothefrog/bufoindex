@@ -42,12 +42,12 @@ import TenYearStep from './TenYearStep';
 
 const store = usePaycheckStore;
 
-/** Four main stages (the answer is In order and Each paycheck together), then three what-ifs. */
-const SHAPE = { stages: 4, extras: 3 };
+/** Four main stages (the answer is In order and Each paycheck together), then one what-if. */
+const SHAPE = { stages: 4, extras: 1 };
 const ANSWER = 3;
 /** What you have, counted as guide.reached counts it. */
 const HAVE_STAGE = 3;
-const WHAT_IFS = ['In 10 years', 'Set it up at work', 'Assumptions'] as const;
+const WHAT_IFS = ['In 10 years'] as const;
 
 /** The line that stands in for the answer while an input rule fails. */
 function fixLine(errors: Record<string, string>): string {
@@ -59,9 +59,9 @@ function fixLine(errors: Record<string, string>): string {
 /**
  * The paycheck allocator as a guided flow: Your paycheck, Spending and What
  * you have, each revealed by the Next of the one above, then the answer (In
- * order and Each paycheck), then the what-ifs opened one at a time by the
- * "+ name" button under the last. How far a visitor got is kept in the
- * preferences store (useGuide). Inputs live in the shared profile and every
+ * order and Each paycheck), then In 10 years opened by the "+ name" button
+ * under it; Set it up at work and Assumptions sit off the flow below it.
+ * How far a visitor got is kept in the preferences store (useGuide). Inputs live in the shared profile and every
  * edit writes through to it; the run store allocates on each change. Every
  * figure and math line comes from the engine's result and its trace through
  * the formatter (lib/calculators/paycheck/traceLines.ts); nothing here
@@ -93,7 +93,6 @@ export default function PaycheckAllocator() {
     const display = { mode: dollarMode, inflationRate: DISPLAY_INFLATION_ASSUMPTION };
     return {
       results,
-      inputs,
       takeHome: takeHomeLabel(trace),
       toPlace: toPlaceLabel(trace),
       toPlaceShort: toPlaceShortLabel(trace),
@@ -128,15 +127,6 @@ export default function PaycheckAllocator() {
           rows={view.tenYear}
           difference={view.difference}
           mathLines={view.tenYearMath}
-        />,
-        <SetupStep key="setup" {...stage(ANSWER + 2)} result={view.results} />,
-        <AssumptionsStep
-          key="assume"
-          {...stage(ANSWER + 3)}
-          get={get}
-          write={write}
-          dollarMode={dollarMode}
-          onDollarMode={dollarDisplay.setMode}
         />,
       ]
     : [];
@@ -209,6 +199,13 @@ export default function PaycheckAllocator() {
               </li>
             ))}
         </Flow>
+        {/* Off the flow: tools and settings, not steps of the answer. Assumptions stays while a rule hides the answer. */}
+        {reached > ANSWER && (
+          <div className="mt-12 space-y-3">
+            {view && <SetupStep result={view.results} />}
+            <AssumptionsStep get={get} write={write} dollarMode={dollarMode} onDollarMode={dollarDisplay.setMode} />
+          </div>
+        )}
       </div>
     </CalculatorScope>
   );

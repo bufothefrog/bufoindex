@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { Chip, FIELD, FlowStep, PanelLabel, PillLink, SliderRow, TextButton } from '@/components/flow';
+import { Chip, FIELD, FlowAside, PanelLabel, PillLink, SliderRow, TextButton } from '@/components/flow';
 import { ChoiceChips, PercentRow } from '@/components/fields/FlowFields';
 import { SelectInput } from '@/components/shared/inputs/SelectInput';
 import {
@@ -19,9 +19,8 @@ import { STATE } from '@/lib/fields/shared';
 import type { FieldSpec, Get, Write } from '@/lib/fields/types';
 import { cn } from '@/lib/utils';
 import type { DollarDisplayMode } from '@/lib/utils/displayDollars';
-import type { StageProps } from './GoalStep';
 
-export interface AssumptionsStepProps extends StageProps {
+export interface AssumptionsStepProps {
   get: Get;
   write: (writes: Write[]) => void;
   dollarMode: DollarDisplayMode;
@@ -91,13 +90,14 @@ function Assumptions({ get, write }: Pick<AssumptionsStepProps, 'get' | 'write'>
 }
 
 /**
- * What-if 4: the assumptions, the state, the dollars chip (today's or future
- * dollars, a display preference only) and the link to the methodology.
+ * Assumptions, off the flow below it: the assumptions, the state, the
+ * dollars chip (today's or future dollars, a display preference only) and
+ * the link to the methodology.
  */
-export default function AssumptionsStep({ get, write, dollarMode, onDollarMode, ...stage }: AssumptionsStepProps) {
+export default function AssumptionsStep({ get, write, dollarMode, onDollarMode }: AssumptionsStepProps) {
   const dollarsHint = useId();
   return (
-    <FlowStep number="+4" title="Assumptions" {...stage}>
+    <FlowAside title="Assumptions">
       <div className="space-y-3">
         <Assumptions get={get} write={write} />
         <SelectInput
@@ -121,6 +121,6 @@ export default function AssumptionsStep({ get, write, dollarMode, onDollarMode, 
           <PillLink href="/tools/retirement-calculator/methodology">How it is computed</PillLink>
         </div>
       </div>
-    </FlowStep>
+    </FlowAside>
   );
 }

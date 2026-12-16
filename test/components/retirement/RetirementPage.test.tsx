@@ -46,6 +46,14 @@ const trace = () => {
 const step = (title: string) => screen.getByRole('listitem', { name: new RegExp(title) });
 const queryStep = (title: string) => screen.queryByRole('listitem', { name: new RegExp(title) });
 
+/** An off-flow card (FlowAside) by its title, opened. */
+function openAside(title: string): HTMLElement {
+  const card = screen.getByRole('region', { name: title });
+  const toggle = within(card).getByRole('button', { name: title });
+  if (toggle.getAttribute('aria-expanded') !== 'true') act(() => toggle.click());
+  return card;
+}
+
 /** A math line as MathLines prints it. */
 const lineText = (line: TraceLine): string => {
   if (typeof line === 'string') return line;
@@ -190,22 +198,30 @@ describe('a first visit', () => {
     expect(profile().retirementIncome.includeSocialSecurity).toBe(false);
     expect(visibleText(step('Does it last'))).toContain('844 of 1,000');
 
-    for (const name of [
-      'Year by year',
-      'Save more or less',
-      'Social Security and healthcare',
-      'Assumptions',
-    ]) {
+    // Assumptions sits off the flow below it, closed.
+    const assumptions = screen.getByRole('region', { name: 'Assumptions' });
+    expect(assumptions.closest('ol')).toBeNull();
+    expect(within(assumptions).getByRole('button', { name: 'Assumptions' })).toHaveAttribute('aria-expanded', 'false');
+    for (const name of ['Year by year', 'Save more or less', 'Social Security and healthcare']) {
       await user.click(screen.getByRole('button', { name: `+ ${name}` }));
       expect(document.activeElement).toBe(screen.getByRole('heading', { name }));
     }
-    expect(headings()).toHaveLength(9);
-    expect(screen.queryByRole('button', { name: /^\+ (Year|Save|Social|Assumptions)/ })).not.toBeInTheDocument();
+    expect(headings()).toHaveLength(8);
+    expect(screen.queryByRole('button', { name: /^\+ (In 10|Set it|Assumptions|Year|Save|Social)/ })).not.toBeInTheDocument();
     // Adding the Social Security what-if put it into the plan.
     await settle();
     expect(profile().retirementIncome.includeSocialSecurity).toBe(true);
     expect(visibleText(step('Does it last'))).toContain('1,000 of 1,000');
-    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 4 });
+    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 3 });
+  });
+
+  it('a guide stored when Assumptions was the fourth what-if reads as the three open', async () => {
+    usePreferencesStore.getState().setGuide('retirement', { reached: 4, open: 4 });
+    seed();
+    await renderPage();
+    expect(headings()).toHaveLength(8);
+    expect(headings()[7]).toBe('+3Social Security and healthcare');
+    expect(screen.getByRole('region', { name: 'Assumptions' })).toBeInTheDocument();
   });
 
   it('a stored guide state is where the next visit starts', async () => {
@@ -223,7 +239,7 @@ describe('the drawing example', () => {
 
   it('saved answers and no guide state: every stage, the wires and the drawing figures', async () => {
     await renderPage();
-    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 4 });
+    expect(usePreferencesStore.getState().guide.retirement).toEqual({ reached: 4, open: 3 });
     expect(screen.getByRole('heading', { level: 1, name: 'Can I retire at 65?' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
@@ -240,7 +256,6 @@ describe('the drawing example', () => {
       '+1Year by year',
       '+2Save more or less',
       '+3Social Security and healthcare',
-      '+4Assumptions',
     ]);
     for (const wire of [
       '35 years saving, 25 years spending',
@@ -306,7 +321,7 @@ describe('the drawing example', () => {
       '267: Social Security starts',
       '390: $1,064,710 left',
     ]);
-    expect(within(step('Assumptions')).getByRole('link', { name: 'How it is computed' })).toHaveAttribute(
+    expect(within(openAside('Assumptions')).getByRole('link', { name: 'How it is computed' })).toHaveAttribute(
       'href',
       '/tools/retirement-calculator/methodology'
     );
@@ -367,6 +382,7 @@ describe('the drawing example', () => {
   it("switches to future dollars and back, a display preference only", async () => {
     const user = userEvent.setup();
     await renderPage();
+    openAside('Assumptions');
     await user.click(screen.getByRole('button', { name: "Today's dollars" }));
     expect(usePreferencesStore.getState().displayMode).toBe('nominal');
     expect(screen.getByText('$118,644 over')).toBeInTheDocument();
@@ -600,7 +616,7 @@ describe('editing', () => {
   it('the assumptions panel: the custom returns show only for Custom; the tax rate has its Auto', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const panel = step('Assumptions');
+    const panel = openAside('Assumptions');
     expect(within(panel).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual([
       'Inflation',
       'Tax rate',
@@ -629,7 +645,7 @@ describe('editing', () => {
   it('the state writes through from Assumptions', async () => {
     const user = userEvent.setup();
     await renderPage();
-    await user.selectOptions(within(step('Assumptions')).getByRole('combobox', { name: 'State you live in' }), 'TX');
+    await user.selectOptions(within(openAside('Assumptions')).getByRole('combobox', { name: 'State you live in' }), 'TX');
     expect(profile().person.state).toBe('TX');
   });
 
@@ -643,7 +659,8 @@ describe('editing', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Set retire at above your age to see the plan.');
     expect(queryStep('Does it last')).not.toBeInTheDocument();
     expect(queryStep('Year by year')).not.toBeInTheDocument();
-    expect(queryStep('Assumptions')).not.toBeInTheDocument();
+    // Assumptions stays off the flow, so a rule broken there can be fixed there.
+    expect(screen.getByRole('region', { name: 'Assumptions' })).toBeInTheDocument();
     expect(screen.queryByText('35 years saving, 25 years spending')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Can I retire at 30?');
   });

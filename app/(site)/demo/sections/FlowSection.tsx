@@ -10,6 +10,7 @@ import {
   ChipLink,
   Flow,
   FlowAdd,
+  FlowAside,
   FlowNext,
   FlowStep,
   FlowWire,
@@ -292,6 +293,19 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
               )}
             </FlowStep>
           </Flow>
+        </DemoEntry>
+        <DemoEntry
+          name="FlowAside"
+          description={<>Below a guided flow, after a gap: a card for settings or tools that are not a step of the answer. A hairline border, no badge, wire or hard shadow; closed until its title row is pressed.</>}
+        >
+          <div className="space-y-3">
+            <FlowAside title="Set it up at work">
+              <Row label="Roth IRA">$288 a paycheck</Row>
+            </FlowAside>
+            <FlowAside title="Assumptions">
+              <Row label="Inflation">3%</Row>
+            </FlowAside>
+          </div>
         </DemoEntry>
       </DemoBlock>
 

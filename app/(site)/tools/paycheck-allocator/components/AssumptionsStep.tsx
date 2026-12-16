@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { Chip, FIELD, FlowStep, PanelLabel } from '@/components/flow';
+import { Chip, FIELD, FlowAside, PanelLabel } from '@/components/flow';
 import { ChoiceChips, SpecSelect } from '@/components/fields/FlowFields';
 import { SelectInput } from '@/components/shared/inputs/SelectInput';
 import { EXPECTED_RETIREMENT_BRACKET, OPTIMIZATION_GOAL, RISK_TOLERANCE } from '@/lib/calculators/paycheck/fields';
@@ -11,9 +11,8 @@ import { FILING_STATUS, STATE } from '@/lib/fields/shared';
 import type { Get, Write } from '@/lib/fields/types';
 import { cn } from '@/lib/utils';
 import type { DollarDisplayMode } from '@/lib/utils/displayDollars';
-import type { StageProps } from './PayStep';
 
-export interface AssumptionsStepProps extends StageProps {
+export interface AssumptionsStepProps {
   get: Get;
   write: (writes: Write[]) => void;
   dollarMode: DollarDisplayMode;
@@ -25,14 +24,14 @@ const STATE_OPTIONS = Object.entries(STATE_TAX_RATES_2026)
   .sort((a, b) => a.label.localeCompare(b.label));
 
 /**
- * What-if 3: tax status and state, risk tolerance, the optimization goal,
+ * Assumptions, off the flow below it: tax status and state, risk tolerance, the optimization goal,
  * the bracket in retirement, and the dollars chip (today's or future
  * dollars for In 10 years, a display preference only).
  */
-export default function AssumptionsStep({ get, write, dollarMode, onDollarMode, ...stage }: AssumptionsStepProps) {
+export default function AssumptionsStep({ get, write, dollarMode, onDollarMode }: AssumptionsStepProps) {
   const dollarsHint = useId();
   return (
-    <FlowStep number="+3" title="Assumptions" {...stage}>
+    <FlowAside title="Assumptions">
       <div className="space-y-3">
         <div>
           <PanelLabel>Tax status</PanelLabel>
@@ -70,6 +69,6 @@ export default function AssumptionsStep({ get, write, dollarMode, onDollarMode, 
           </span>
         </div>
       </div>
-    </FlowStep>
+    </FlowAside>
   );
 }

@@ -26,6 +26,14 @@ const store = usePaycheckStore;
 const profile = () => useProfileStore.getState().profile;
 const step = (title: string) => screen.getByRole('listitem', { name: new RegExp(title) });
 const queryStep = (title: string) => screen.queryByRole('listitem', { name: new RegExp(title) });
+/** An off-flow card (FlowAside) by its title, opened. */
+function openAside(title: string): HTMLElement {
+  const card = screen.getByRole('region', { name: title });
+  const toggle = within(card).getByRole('button', { name: title });
+  if (toggle.getAttribute('aria-expanded') !== 'true') act(() => toggle.click());
+  return card;
+}
+
 
 /** An element's text without its closed peeks (their lines are in the DOM, hidden) and their "i" buttons. */
 function visibleText(element: HTMLElement): string {
@@ -181,30 +189,25 @@ describe('a first visit', () => {
     expect(within(step('Each paycheck')).getAllByRole('listitem').map(visibleText)).toEqual(['Emergency fund$1,027']);
     expect(step('Each paycheck')).toHaveTextContent('$0 left');
 
-    for (const name of ['In 10 years', 'Set it up at work', 'Assumptions']) {
-      await user.click(screen.getByRole('button', { name: `+ ${name}` }));
-      expect(document.activeElement).toBe(screen.getByRole('heading', { name }));
-    }
-    expect(headings()).toEqual([
-      '1Your paycheck',
-      '2Spending',
-      '3What you have',
-      '4In order',
-      '5Each paycheck',
-      '+1In 10 years',
-      '+2Set it up at work',
-      '+3Assumptions',
-    ]);
-    expect(screen.queryByRole('button', { name: /^\+ (In 10|Set it|Assumptions)/ })).not.toBeInTheDocument();
+    // The chain ends at In 10 years; Set it up at work and Assumptions sit off the flow below it.
+    expect(screen.queryByRole('region', { name: 'Set it up at work' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ In 10 years' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'In 10 years' }));
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have', '4In order', '5Each paycheck', '+1In 10 years']);
+    expect(screen.queryByRole('button', { name: /^\+ (In 10|Set it|Assumptions|Year|Save|Social)/ })).not.toBeInTheDocument();
     expect(step('In 10 years')).toHaveTextContent('+$214,552');
     expect(within(step('In 10 years')).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual([
       'Today $28,319',
       'This plan $242,871',
     ]);
-    // Set it up at work shows its two ways at once, with no Open.
-    expect(within(step('Set it up at work')).getByRole('button', { name: 'Automatic transfers' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(step('Set it up at work')).queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
-    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 3 });
+    for (const title of ['Set it up at work', 'Assumptions']) {
+      const card = screen.getByRole('region', { name: title });
+      expect(card.closest('ol')).toBeNull();
+      expect(within(card).getByRole('button', { name: title })).toHaveAttribute('aria-expanded', 'false');
+    }
+    // With no accounts the emergency fund is the one transfer.
+    expect(within(openAside('Set it up at work')).getByRole('list')).toHaveTextContent('Emergency fund$1,027 a paycheck');
+    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 1 });
     // Each calculator keeps its own guide.
     expect(usePreferencesStore.getState().guide.retirement).toBeUndefined();
     // The bonus is not on the page.
@@ -277,6 +280,15 @@ describe('a first visit', () => {
     expect(within(have).getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 
+  it('a guide stored when the page had three what-ifs reads as In 10 years open', () => {
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 4, open: 3 });
+    seed();
+    render(<PaycheckPage />);
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have', '4In order', '5Each paycheck', '+1In 10 years']);
+    expect(screen.queryByRole('button', { name: /^\+ In 10/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Assumptions' })).toBeInTheDocument();
+  });
+
   it('a stored guide state is where the next visit starts', () => {
     usePreferencesStore.getState().setGuide('paycheck', { reached: 3, open: 0 });
     seed();
@@ -316,7 +328,7 @@ describe('the artboard example', () => {
 
   it('saved answers and no guide state: every stage, the wires and the artboard figures', () => {
     render(<PaycheckPage />);
-    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 3 });
+    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 1 });
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Paycheck steps' }))
@@ -329,8 +341,10 @@ describe('the artboard example', () => {
       '4In order',
       '5Each paycheck',
       '+1In 10 years',
-      '+2Set it up at work',
-      '+3Assumptions',
+    ]);
+    expect(screen.getAllByRole('region').filter((r) => r.closest('ol') === null).map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Set it up at work',
+      'Assumptions',
     ]);
     expect(screen.getByText('$2,550')).toBeInTheDocument();
     expect(screen.getByText('$2,550 - $1,385 - $138 = $1,027')).toBeInTheDocument();
@@ -417,13 +431,13 @@ describe('the artboard example', () => {
     expect(plan).toHaveTextContent('$0 left');
     expect(await peek('In 10 years', 'the 10-year difference')).toHaveTextContent('10 years, invested at 7% a year, cash at 4%');
     expect(within(step('What you have')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
-    expect(within(step('Set it up at work')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
+    expect(within(openAside('Set it up at work')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
   });
 
   it("switches In 10 years to today's dollars and back from Assumptions, a display preference only", async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    await user.click(within(step('Assumptions')).getByRole('button', { name: 'Future dollars' }));
+    await user.click(within(openAside('Assumptions')).getByRole('button', { name: 'Future dollars' }));
     expect(usePreferencesStore.getState().displayMode).toBe('today');
     expect(screen.getByRole('button', { name: "Today's dollars" })).toHaveAccessibleDescription('Switches In 10 years to future dollars');
     // 3% a year over ten years: $618,683.49 / 1.03^10 = $460,358.62.
@@ -461,7 +475,7 @@ describe('the artboard example', () => {
   it('Set it up at work: automatic transfers or a split direct deposit, with no 401(k) or HSA line', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const setup = step('Set it up at work');
+    const setup = openAside('Set it up at work');
     expect(within(within(setup).getByRole('group', { name: 'Way to set it up' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Automatic transfers',
       'Split direct deposit',
@@ -606,7 +620,7 @@ describe('editing', () => {
   it('Assumptions: tax status, state, risk tolerance, goal and the bracket write through', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const assumptions = step('Assumptions');
+    const assumptions = openAside('Assumptions');
     await user.click(within(assumptions).getByRole('button', { name: 'Married filing jointly' }));
     expect(profile().person.filingStatus).toBe('marriedJoint');
     await user.selectOptions(within(assumptions).getByRole('combobox', { name: 'State you live in' }), 'TX');
