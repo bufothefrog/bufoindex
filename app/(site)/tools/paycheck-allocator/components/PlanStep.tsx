@@ -7,12 +7,14 @@ export interface PlanStepProps {
   /** "$0 left". */
   left: string;
   mathLines: readonly MathLine[];
+  /** Just revealed with In order: it fades in too (In order takes the focus). */
+  appear?: boolean;
 }
 
-/** Step 5, the yellow result: one line per allocation in the engine's order, then what is left. */
-export default function PlanStep({ lines, left, mathLines }: PlanStepProps) {
+/** Step 5, the result: one line per allocation in the engine's order, then what is left. */
+export default function PlanStep({ lines, left, mathLines, appear = false }: PlanStepProps) {
   return (
-    <FlowStep number={5} title="Do this each paycheck" math={mathLines} variant="result">
+    <FlowStep number={5} title="Each paycheck" math={mathLines} variant="result" appear={appear}>
       {lines.length === 0 ? (
         <p className="text-row">Nothing to place.</p>
       ) : (

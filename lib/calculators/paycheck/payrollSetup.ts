@@ -2,7 +2,7 @@
  * The payroll setup guide's instructions: how to route one paycheck's plan
  * through direct deposit at three automation levels. Built from the result's
  * own allocations and leftover and the paycheck flow (./headline); nothing is
- * recomputed here. Pure; the paycheck page's step 7 reads it.
+ * recomputed here. Pure; the paycheck page's Set it up at work reads it.
  */
 
 import { PAY_FREQUENCY_META } from '@/lib/constants/frequency';

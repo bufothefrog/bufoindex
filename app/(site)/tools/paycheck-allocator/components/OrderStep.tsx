@@ -2,8 +2,9 @@ import React from 'react';
 import { FlowStep, InfoPeek, Row, type MathLine } from '@/components/flow';
 import type { OrderRow, RowTag } from '@/lib/calculators/paycheck/traceLines';
 import { cn } from '@/lib/utils';
+import type { StageProps } from './PayStep';
 
-export interface OrderStepProps {
+export interface OrderStepProps extends StageProps {
   rows: readonly OrderRow[];
   mathLines: readonly MathLine[];
 }
@@ -31,10 +32,10 @@ export function StatusTag({ tag, text }: { tag: RowTag; text: string }) {
   );
 }
 
-/** Step 4: the order of operations, each step's status, its amount and the math behind it. */
-export default function OrderStep({ rows, mathLines }: OrderStepProps) {
+/** Step 4, the answer's first half: the order of operations, each step's status, its amount and the math behind it. */
+export default function OrderStep({ rows, mathLines, ...stage }: OrderStepProps) {
   return (
-    <FlowStep number={4} title="In order" math={mathLines}>
+    <FlowStep number={4} title="In order" math={mathLines} {...stage}>
       {rows.map((row) => (
         <Row
           key={row.id}

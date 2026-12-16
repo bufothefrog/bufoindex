@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AddLink, Chip, FIELD, FlowStep, SliderRow, TextButton } from '@/components/flow';
+import { AddLink, Chip, FIELD, FlowNext, FlowStep, SliderRow, TextButton } from '@/components/flow';
 import { Input } from '@/components/ui/input';
 import {
   accountRows,
@@ -37,10 +37,13 @@ import {
 } from '@/lib/fields/shared';
 import type { FieldSpec, Get, Write } from '@/lib/fields/types';
 import { ChoiceChips, MoneyRow, num, PercentRow, ToggleChip } from '@/components/fields/FlowFields';
+import type { StageProps } from './PayStep';
 
-export interface AccountsStepProps {
+export interface HaveStepProps extends StageProps {
   get: Get;
   write: (writes: Write[]) => void;
+  /** Reveals the answer; absent once it is shown. */
+  onNext?: () => void;
 }
 
 type Writer = (writes: Write[]) => void;
@@ -61,24 +64,29 @@ const HSA_COVERAGE_CHIPS = { individual: 'Self', family: 'Family' } as const;
 
 const debtSpec = (path: string): FieldSpec => DEBTS.row!.find((spec) => spec.path === path)!;
 
-/** The fields of one open row; at most three sliders show at once (a debt's last two wait behind More). */
+/** The fields of one open row; at most three sliders show at once (the 401(k)'s type and a debt's last two wait behind More). */
 function RowFields({ row, get, write, more }: { row: AccountRow; get: Get; write: Writer; more: boolean }) {
   switch (row.kind) {
     case '401k':
-      return (
+      return more ? (
         <>
-          <PercentRow spec={MATCH_PERCENT} name="match-rate" label="Match rate" get={get} write={write} />
-          <PercentRow spec={MATCH_LIMIT} name="match-limit" label="Matched up to" get={get} write={write} />
-          <PercentRow spec={CONTRIBUTION_PERCENT} name="contribution" label="You put in" get={get} write={write} path={CONTRIBUTION_PATH} />
+          <div className="flex flex-wrap gap-1.5 pb-1.5">
+            <ChoiceChips spec={CONTRIBUTION_TYPE} get={get} write={write} labels={CONTRIBUTION_TYPE_CHIPS} />
+          </div>
           {get(CONTRIBUTION_TYPE_PATH) === 'split' && (
             <PercentRow spec={ROTH_CONTRIBUTION_PERCENT} name="roth-part" label="Roth part" get={get} write={write} />
           )}
           <div className="flex flex-wrap gap-1.5 pt-2.5">
-            <ChoiceChips spec={CONTRIBUTION_TYPE} get={get} write={write} labels={CONTRIBUTION_TYPE_CHIPS} />
             <ToggleChip spec={AFTER_TAX_AVAILABLE} get={get} write={write}>
               After-tax contributions
             </ToggleChip>
           </div>
+        </>
+      ) : (
+        <>
+          <PercentRow spec={MATCH_PERCENT} name="match-rate" label="Match rate" get={get} write={write} />
+          <PercentRow spec={MATCH_LIMIT} name="match-limit" label="Matched up to" get={get} write={write} />
+          <PercentRow spec={CONTRIBUTION_PERCENT} name="contribution" label="You put in" get={get} write={write} path={CONTRIBUTION_PATH} />
         </>
       );
     case 'hsa':
@@ -159,16 +167,17 @@ function RowFields({ row, get, write, more }: { row: AccountRow; get: Get; write
 }
 
 /**
- * Step 3: one row per account or debt, its summary at the right. A tap
+ * Stage 3: one row per account or debt, its summary at the right. A tap
  * opens a row in place (one at a time) with its fields, Done and Remove;
- * "+ Add account or debt" offers the kinds not shown yet. Every field
- * writes through to the profile.
+ * the 401(k) and a debt keep their rarer fields behind More. "+ Add account
+ * or debt" offers the kinds not shown yet. Every field writes through to
+ * the profile.
  */
-export default function AccountsStep({ get, write }: AccountsStepProps) {
+export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [taxableAdded, setTaxableAdded] = useState(false);
-  // A debt row's second page (Extra payment, deductible); it resets whenever another row opens.
+  // The 401(k)'s or a debt's second page; it resets whenever another row opens.
   const [more, setMore] = useState(false);
   const open = (key: string | null) => {
     setOpenKey(key);
@@ -192,7 +201,7 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
   };
 
   return (
-    <FlowStep number={3} title="Accounts">
+    <FlowStep number={3} title="What you have" {...stage}>
       {rows.map((row) =>
         row.key === openKey ? (
           <section key={row.key} aria-label={row.name} className="panel-open border-t border-border pt-[9px] pb-3">
@@ -203,9 +212,9 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
               </TextButton>
             </div>
             <RowFields row={row} get={get} write={write} more={more} />
-            {(row.removable || row.kind === 'debt') && (
+            {(row.removable || row.kind === 'debt' || row.kind === '401k') && (
               <div className="-mb-2 flex items-center justify-between gap-3">
-                {row.kind === 'debt' ? (
+                {row.kind === 'debt' || row.kind === '401k' ? (
                   <TextButton onClick={() => setMore(!more)} className="-ml-1">
                     {more ? 'Back' : 'More'}
                   </TextButton>
@@ -248,6 +257,7 @@ export default function AccountsStep({ get, write }: AccountsStepProps) {
           ))}
         </div>
       )}
+      {onNext && <FlowNext onClick={onNext} />}
     </FlowStep>
   );
 }
