@@ -129,7 +129,7 @@ export default function PaycheckAllocator() {
           difference={view.difference}
           mathLines={view.tenYearMath}
         />,
-        <SetupStep key="setup" {...stage(ANSWER + 2)} result={view.results} inputs={view.inputs} />,
+        <SetupStep key="setup" {...stage(ANSWER + 2)} result={view.results} />,
         <AssumptionsStep
           key="assume"
           {...stage(ANSWER + 3)}

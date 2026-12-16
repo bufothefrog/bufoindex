@@ -201,8 +201,8 @@ describe('a first visit', () => {
       'Today $28,319',
       'This plan $242,871',
     ]);
-    // Set it up at work shows its levels at once, with no Open.
-    expect(within(step('Set it up at work')).getByRole('button', { name: 'Intermediate' })).toHaveAttribute('aria-pressed', 'true');
+    // Set it up at work shows its two ways at once, with no Open.
+    expect(within(step('Set it up at work')).getByRole('button', { name: 'Automatic transfers' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(step('Set it up at work')).queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
     expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 3 });
     // Each calculator keeps its own guide.
@@ -458,14 +458,21 @@ describe('the artboard example', () => {
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
-  it('Set it up at work: the three levels and every allocation at the advanced level', async () => {
+  it('Set it up at work: automatic transfers or a split direct deposit, with no 401(k) or HSA line', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
     const setup = step('Set it up at work');
-    expect(within(setup).getByRole('button', { name: 'Intermediate' })).toHaveAttribute('aria-pressed', 'true');
-    expect(setup).toHaveTextContent('Account 2 - Primary Investment/Savings: $1,027');
-    await user.click(within(setup).getByRole('button', { name: 'Advanced' }));
-    expect(setup).toHaveTextContent('Account 5 - 401k (Roth + Traditional): $582');
+    expect(within(within(setup).getByRole('group', { name: 'Way to set it up' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Automatic transfers',
+      'Split direct deposit',
+    ]);
+    expect(within(setup).getByRole('button', { name: 'Automatic transfers' })).toHaveAttribute('aria-pressed', 'true');
+    const lines = () => within(within(setup).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent);
+    expect(lines()).toEqual(['Roth IRA$288 a paycheck']);
+    await user.click(within(setup).getByRole('button', { name: 'Split direct deposit' }));
+    expect(within(setup).getByRole('list', { name: 'Split direct deposit' })).toBeInTheDocument();
+    expect(lines()).toEqual(['Roth IRA$288 or 11.31%', 'Checkingthe rest']);
+    expect(setup).not.toHaveTextContent(/401\(k\)|HSA|Basic|Advanced/);
     expect(within(setup).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 });
