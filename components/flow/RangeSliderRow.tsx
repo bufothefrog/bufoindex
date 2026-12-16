@@ -29,7 +29,7 @@ const money = (amount: number) => `$${amount.toLocaleString('en-US', { maximumFr
 
 /**
  * A dollar range in one flow row: the label, one slider with two thumbs and
- * "$A - $B" in mono. The thumbs cannot cross, so a drag never sets the low
+ * "$A - $B" in mono (on a phone the slider goes under the label and figure). The thumbs cannot cross, so a drag never sets the low
  * end above the high one. The slider spans min to max(floor, twice the high
  * end), like MoneySliderRow.
  */
@@ -55,10 +55,14 @@ export function RangeSliderRow({
       <div
         role="group"
         aria-labelledby={labelId}
-        className="grid grid-cols-[minmax(0,90px)_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[110px_minmax(0,1fr)_auto] sm:gap-3"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2.5 sm:grid-cols-[110px_minmax(0,1fr)_auto] sm:gap-3"
       >
         <span id={labelId} className={cn('min-w-0 text-row', invalid && 'text-negative')}>
           {label}
+        </span>
+        {/* On a phone the slider takes its own full-width line, so two thumbs have room to part. */}
+        <span className={cn('font-mono text-row font-semibold whitespace-nowrap sm:order-last', invalid && 'text-negative')}>
+          {money(low)} - {money(high)}
         </span>
         <Slider
           value={[Math.min(low, sliderMax), Math.min(high, sliderMax)]}
@@ -68,10 +72,8 @@ export function RangeSliderRow({
           step={step}
           thumbLabels={thumbLabels}
           aria-invalid={invalid ? true : undefined}
+          className="col-span-2 sm:col-span-1"
         />
-        <span className={cn('font-mono text-row font-semibold whitespace-nowrap', invalid && 'text-negative')}>
-          {money(low)} - {money(high)}
-        </span>
       </div>
     </div>
   );
