@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowStep, InfoPeek, MathPanel, Row, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, Row, type MathLine } from '@/components/flow';
 import { ChoiceChips } from '@/components/fields/FlowFields';
 import { LEVERAGE_RATIO } from '@/lib/calculators/leverage/fields';
 import { ratioChipLabels } from '@/lib/calculators/leverage/pageText';
@@ -14,13 +14,12 @@ export interface FundStepProps {
   /** The yearly costs from the trace; null before the first run. */
   drag: DragRows | null;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 /** Step 2: the ratio as chips, then what the fund costs a year and their total under an ink rule. */
-export default function FundStep({ get, write, title, drag, mathLines, showMath }: FundStepProps) {
+export default function FundStep({ get, write, title, drag, mathLines }: FundStepProps) {
   return (
-    <FlowStep number={2} title={title}>
+    <FlowStep number={2} title={title} math={mathLines}>
       <div className="mt-0.5 mb-2">
         <ChoiceChips spec={LEVERAGE_RATIO} get={get} write={write} label="Leverage" labels={ratioChipLabels(get)} />
       </div>
@@ -29,7 +28,7 @@ export default function FundStep({ get, write, title, drag, mathLines, showMath 
           {drag.rows.map((row) => (
             <Row key={row.id} label={row.label} className="py-2 text-row">
               {row.value}
-              {!showMath && row.lines.length > 0 && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
+              {row.lines.length > 0 && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
             </Row>
           ))}
           <Row label={drag.total.label} className="border-t-2 border-ink py-2 text-row font-semibold">
@@ -37,7 +36,6 @@ export default function FundStep({ get, write, title, drag, mathLines, showMath 
           </Row>
         </>
       )}
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

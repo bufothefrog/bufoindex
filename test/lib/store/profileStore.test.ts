@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROFILE_STORAGE_KEY, useProfileStore } from '@/lib/store/profileStore';
 import { getDefaultFinancialProfile, normalizeProfile } from '@/lib/profile/defaults';
+import type { FinancialProfile } from '@/lib/profile/types';
 import { MIGRATION_EXAMPLES, defaultPayloadAt90ef4ed, storedAt90ef4ed } from '@/test/factories/profile-90ef4ed-v2';
 
 const store = useProfileStore;
@@ -102,10 +103,10 @@ describe('setFields', () => {
 
   it('ignores provided, version and updatedAt inside the patch', () => {
     vi.spyOn(Date, 'now').mockReturnValue(42);
-    getState().setFields({ provided: ['person.age'], version: 3, updatedAt: 7 }, []);
+    getState().setFields({ provided: ['person.age'], version: 3 as unknown as 4, updatedAt: 7 }, []);
     expect(getState().profile.provided).toEqual([]);
     expect(getState().profile.updatedAt).toBe(42);
-    expect(getState().profile.version).toBe(3);
+    expect(getState().profile.version).toBe(4);
   });
 
   it('merges nested sections leaf by leaf and replaces a list whole', () => {
@@ -143,7 +144,7 @@ describe('setFields', () => {
   it('persists only the profile', () => {
     getState().setFields({ person: { age: 50 } }, ['person.age']);
     const persisted = readPersisted();
-    expect(persisted?.version).toBe(3);
+    expect(persisted?.version).toBe(4);
     expect(Object.keys(persisted!.state)).toEqual(['profile']);
     expect((persisted!.state.profile as { person: { age: number } }).person.age).toBe(50);
   });
@@ -367,7 +368,7 @@ describe('rehydration from localStorage', () => {
     expect(getState().hasProfile).toBe(true);
   });
 
-  it('loads a saved v1 payload by normalizing it, keeping every leaf that still exists, and saves it back as v3', async () => {
+  it('loads a saved v1 payload by normalizing it, keeping every leaf that still exists, and saves it back as v4', async () => {
     const v1 = {
       version: 1,
       updatedAt: 1761000000000,
@@ -391,7 +392,9 @@ describe('rehydration from localStorage', () => {
     const { profile, hasProfile, hasHydrated } = getState();
     expect(hasHydrated).toBe(true);
     expect(hasProfile).toBe(true);
-    expect(profile.version).toBe(3);
+    expect(profile.version).toBe(4);
+    // Saved before v4: Social Security stays in the plan.
+    expect(profile.retirementIncome.includeSocialSecurity).toBe(true);
     expect(profile.updatedAt).toBe(1761000000000);
     expect(profile.person).toEqual({ ...v1.person, lifeExpectancy: 90 });
     expect(profile.income).toEqual({ ...getDefaultFinancialProfile().income, ...v1.income });
@@ -416,7 +419,7 @@ describe('rehydration from localStorage', () => {
     expect(profile.provided).toEqual(['person.age']);
 
     const persisted = readPersisted();
-    expect(persisted?.version).toBe(3);
+    expect(persisted?.version).toBe(4);
     expect(persisted?.state.profile).toEqual(profile);
   });
 
@@ -436,19 +439,20 @@ describe('rehydration from localStorage', () => {
     expect(getState().profile.portfolio.newCash).toEqual([{ id: 'acc-brok', amount: 400 }]);
   });
 
-  it('hydrates the 90ef4ed default saved under version 2 by normalizing it, and saves it back as v3', async () => {
+  it('hydrates the 90ef4ed default saved under version 2 by normalizing it, and saves it back as v4', async () => {
     await rehydrateWith(storedAt90ef4ed());
-    const expected = normalizeProfile(defaultPayloadAt90ef4ed());
+    const normalized = normalizeProfile(defaultPayloadAt90ef4ed());
+    const expected = { ...normalized, retirementIncome: { ...normalized.retirementIncome, includeSocialSecurity: true } };
     expect(getState().hasHydrated).toBe(true);
     expect(getState().profile).toEqual(expected);
-    expect(readPersisted()?.version).toBe(3);
+    expect(readPersisted()?.version).toBe(4);
     expect(readPersisted()?.state.profile).toEqual(expected);
   });
 
   it('drops the typed invested balance of a v2 profile: no account row is made from it (example 3)', async () => {
     await rehydrateWith(storedAt90ef4ed(MIGRATION_EXAMPLES['3']()));
     const { profile } = getState();
-    expect(profile.version).toBe(3);
+    expect(profile.version).toBe(4);
     expect(profile.portfolio.accounts.map((a) => [a.id, a.kind, a.balance])).toEqual([
       ['acc-roth', 'brokerage', 0],
       ['acc-brok', 'brokerage', 0],
@@ -478,23 +482,33 @@ describe('rehydration from localStorage', () => {
     expect(profile.person.age).toBe(41);
     expect(profile.portfolio.accounts.map((a) => a.id)).toEqual(['acc-roth', 'acc-brok']);
     expect(profile.portfolio.holdings).toEqual(base.holdings);
-    expect(readPersisted()?.version).toBe(3);
+    expect(readPersisted()?.version).toBe(4);
     expect(readPersisted()?.state.profile).toEqual(profile);
+  });
+
+  it('keeps Social Security in the plan for a profile saved under version 3, and saves it back as v4', async () => {
+    const stored = JSON.parse(JSON.stringify({ ...getDefaultFinancialProfile(), version: 3, provided: ['person.age'] }));
+    delete stored.retirementIncome.includeSocialSecurity;
+    await rehydrateWith(JSON.stringify({ state: { profile: stored }, version: 3 }));
+    expect(getState().profile.retirementIncome.includeSocialSecurity).toBe(true);
+    getState().setFields({ person: { age: 33 } }, ['person.age']);
+    expect(readPersisted()?.version).toBe(4);
+    expect((readPersisted()?.state.profile as FinancialProfile).retirementIncome.includeSocialSecurity).toBe(true);
   });
 
   it('reads a payload saved by a later version but never overwrites it', async () => {
     const saved = {
       ...getDefaultFinancialProfile(),
-      version: 4,
+      version: 5,
       newSection: { x: 1 },
       person: { ...getDefaultFinancialProfile().person, age: 44, extra: 1 },
       provided: ['person.age'],
     };
-    const raw = JSON.stringify({ state: { profile: saved }, version: 4 });
+    const raw = JSON.stringify({ state: { profile: saved }, version: 5 });
     await rehydrateWith(raw);
 
     expect(getState().hasHydrated).toBe(true);
-    expect(getState().profile.version).toBe(3);
+    expect(getState().profile.version).toBe(4);
     expect(getState().profile.person.age).toBe(44);
     expect(getState().profile).not.toHaveProperty('newSection');
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBe(raw);
@@ -505,9 +519,9 @@ describe('rehydration from localStorage', () => {
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBe(raw);
 
     // The next hydration of a current payload saves normally again.
-    await rehydrateWith(JSON.stringify({ state: { profile: getDefaultFinancialProfile() }, version: 3 }));
+    await rehydrateWith(JSON.stringify({ state: { profile: getDefaultFinancialProfile() }, version: 4 }));
     getState().setFields({ person: { age: 46 } }, ['person.age']);
-    expect(readPersisted()?.version).toBe(3);
+    expect(readPersisted()?.version).toBe(4);
     expect((readPersisted()?.state.profile as { person: { age: number } }).person.age).toBe(46);
   });
 

@@ -3,7 +3,7 @@
  * trace (RebalanceTrace in lib/calculations/portfolioRebalancing.ts). Pure:
  * nothing here recomputes a figure the engine produced; it only rounds the
  * trace's raw floats for display through lib/format.ts and lays them out as
- * the lines MathPanel and InfoPeek print. The input echoes (a holding's
+ * the lines InfoPeek prints. The input echoes (a holding's
  * shares x price, the targets' total) are the only sums made here, and they
  * are labelled as such where they are built.
  */
@@ -385,20 +385,6 @@ export function planMathLines(result: RebalanceResultV2, accounts: readonly Plan
   const taxable = taxableSalesText(result);
   if (taxable) lines.push({ heading: taxable });
   return lines;
-}
-
-/** The plan as plain text, for the Copy button. */
-export function planText(accounts: readonly PlanAccount[], result: RebalanceResultV2): string {
-  if (!hasTrades(result)) return 'Nothing to trade.';
-  const lines: string[] = [];
-  for (const account of accounts) {
-    lines.push(`${account.name} (${account.tag})`);
-    for (const trade of account.trades) lines.push(`${trade.action.toUpperCase()} ${trade.ticker} x${trade.shares}  ${trade.amount}`);
-    lines.push(`${account.cashLeft} left`);
-  }
-  const taxable = taxableSalesText(result);
-  if (taxable) lines.push(taxable);
-  return lines.join('\n');
 }
 
 /** The wire under step 5: "$14,710 invested, $90 cash". */

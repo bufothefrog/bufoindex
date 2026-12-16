@@ -7,19 +7,18 @@ import {
   Bar,
   Chip,
   ChipLink,
-  CopyPill,
   Flow,
+  FlowAdd,
+  FlowNext,
   FlowStep,
   FlowWire,
   InfoPeek,
-  MathPanel,
   MoneySliderRow,
   Pill as FlowPill,
   PillLink,
   RollingText,
   Row as FlowRow,
   SettingChips,
-  ShowMathToggle,
   SliderRow,
   TextButton,
   UpdatingDots,
@@ -102,16 +101,12 @@ export interface FlowSectionProps {
 }
 
 function RebalancerExample({ idPrefix }: FlowSectionProps) {
-  const [showMath, setShowMath] = useState(false);
   const [mix, setMix] = useState({ us: 60, intl: 20, bonds: 20 });
   const [deposit, setDeposit] = useState(500);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-title-sm font-bold tracking-tight sm:text-title">What should my $500 buy?</h3>
-        <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
-      </div>
+      <h3 className="text-title-sm font-bold tracking-tight sm:text-title">What should my $500 buy?</h3>
       <div className="mx-auto w-full max-w-[720px]">
         <Flow aria-label="Rebalancing steps" className="min-w-0">
           <FlowStep number={1} title="Target mix">
@@ -130,21 +125,20 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
             <SliderRow name={`${idPrefix}-deposit`} label="Deposit" value={deposit} onChange={setDeposit} min={0} max={2000} step={50} prefix="$" />
           </FlowStep>
           <FlowWire label="$8,775 + $500 = $9,275" />
-          <FlowStep number={4} title="Shortfall by class">
+          <FlowStep number={4} title="Shortfall by class" math={SHORTFALL_MATH}>
             <Row label="US">
               <span className="text-warning">over $1,935</span>
             </Row>
             <Row label="Intl">short $580</Row>
             <Row label="Bonds">short $1,855</Row>
-            <MathPanel open={showMath} lines={SHORTFALL_MATH} />
           </FlowStep>
           <FlowWire />
-          <FlowStep number={5} title="Buy this" variant="result" right={<Pill>Copy</Pill>}>
+          <FlowStep number={5} title="Buy this" math={BUY_MATH} variant="result">
             <div className="flex flex-wrap items-end gap-x-7 gap-y-3">
               <div>
                 <div className="flex items-center font-mono text-result-sm font-semibold tracking-tight sm:text-result">
                   VXUS x5
-                  {!showMath && <InfoPeek label="Show the math for VXUS x5" lines={VXUS_PEEK} />}
+                  <InfoPeek label="Show the math for VXUS x5" lines={VXUS_PEEK} />
                 </div>
                 <div className="mt-1.5 font-mono text-row text-muted-foreground">$425</div>
               </div>
@@ -154,10 +148,9 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
               </div>
               <div className="font-mono text-figure font-semibold text-muted-foreground">$5 left</div>
             </div>
-            <MathPanel open={showMath} lines={BUY_MATH} />
           </FlowStep>
           <FlowWire />
-          <FlowStep number={6} title="After">
+          <FlowStep number={6} title="After" math={AFTER_MATH}>
             <Row label="US">
               <span className="text-warning">80.9%</span> <span className="text-muted-foreground">/ 60%</span>
             </Row>
@@ -167,7 +160,6 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
             <Row label="Bonds">
               <span className="text-warning">0.8%</span> <span className="text-muted-foreground">/ 20%</span>
             </Row>
-            <MathPanel open={showMath} lines={AFTER_MATH} />
           </FlowStep>
         </Flow>
       </div>
@@ -176,7 +168,6 @@ function RebalancerExample({ idPrefix }: FlowSectionProps) {
 }
 
 export function FlowSection({ idPrefix }: FlowSectionProps) {
-  const [toggleOn, setToggleOn] = useState(true);
   const [sample, setSample] = useState(60);
   const [invalidSample, setInvalidSample] = useState(120);
   const [cash, setCash] = useState(1000);
@@ -186,7 +177,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [chipOpen, setChipOpen] = useState(false);
   const [picked, setPicked] = useState('traditional');
-  const panelId = `${idPrefix}-flow-panel`;
+  const [guided, setGuided] = useState({ shown: 1, open: 0, fresh: 0 });
 
   return (
     <DemoSection
@@ -228,6 +219,42 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
+      <DemoBlock title="Guided flow">
+        <DemoEntry
+          name="FlowNext and FlowAdd"
+          description={<>A guided page reveals its stages one at a time: <Code>FlowNext</Code> at the bottom of the last stage, then one <Code>FlowAdd</Code> (&quot;+ name&quot;) under the last open what-if. A revealed <Code>FlowStep</Code> takes <Code>appear</Code> (it fades and slides in) and <Code>focusOnMount</Code> (focus moves to its title). The page keeps how far a visitor got (<Code>useGuide</Code>).</>}
+        >
+          <Flow aria-label="A guided flow">
+            <FlowStep number={1} title="Goal">
+              <Row label="Retire at">65</Row>
+              {guided.shown === 1 && <FlowNext onClick={() => setGuided({ shown: 2, open: 0, fresh: 1 })} />}
+            </FlowStep>
+            {guided.shown > 1 && (
+              <>
+                <FlowWire label="40 years saving" className={guided.fresh === 1 ? 'panel-open' : undefined} />
+                <FlowStep number={2} title="Answer" variant="result" appear={guided.fresh === 1} focusOnMount={guided.fresh === 1}>
+                  <div className="font-mono text-result-sm font-semibold sm:text-result">1,000 of 1,000</div>
+                </FlowStep>
+                {guided.open > 0 && (
+                  <>
+                    <FlowWire className={guided.fresh === 2 ? 'panel-open' : undefined} />
+                    <FlowStep number="+1" title="Year by year" appear={guided.fresh === 2} focusOnMount={guided.fresh === 2}>
+                      <TextButton onClick={() => setGuided({ shown: 1, open: 0, fresh: 0 })}>Start over</TextButton>
+                    </FlowStep>
+                  </>
+                )}
+                {guided.open === 0 && (
+                  <>
+                    <FlowWire className={guided.fresh === 1 ? 'panel-open' : undefined} />
+                    <FlowAdd name="Year by year" appear={guided.fresh === 1} onClick={() => setGuided({ shown: 2, open: 1, fresh: 2 })} />
+                  </>
+                )}
+              </>
+            )}
+          </Flow>
+        </DemoEntry>
+      </DemoBlock>
+
       <DemoBlock title="FlowWire">
         <DemoEntry name="Without a label" description="Hidden from screen readers.">
           <ol className="m-0 list-none p-0">
@@ -241,7 +268,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry
           name="Flowing"
-          description={<>The dots always flow, one gap a second. They stand still under reduced motion and when the footer&apos;s Pause motion is on.</>}
+          description={<>The dots always flow, one gap a second. They stand still under reduced motion.</>}
         >
           <Flow aria-label="Flowing wires">
             <FlowWire />
@@ -323,7 +350,7 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
       </DemoBlock>
 
       <DemoBlock title="Small controls">
-        <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel.</>}>
+        <DemoEntry name="Chip" description={<>Outlined; <Code>filled</Code> marks the picked one of a set; <Code>pressed</Code> says an on/off state; <Code>aria-expanded</Code> marks a chip that opens a panel; <Code>disabled</Code> greys one that cannot be picked.</>}>
           <div className="flex flex-wrap gap-2">
             {[['traditional', 'Traditional'], ['roth', 'Roth'], ['split', 'Split']].map(([value, label]) => (
               <Chip key={value} pressed={picked === value} filled={picked === value} onClick={() => setPicked(value)}>
@@ -336,6 +363,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             <Chip aria-expanded={chipOpen} filled={chipOpen} onClick={() => setChipOpen(!chipOpen)}>
               Age 30
             </Chip>
+            <Chip disabled onClick={() => undefined}>
+              60
+            </Chip>
           </div>
         </DemoEntry>
         <DemoEntry name="ChipLink" description={<>A chip drawn as an in-page link; its <Code>href</Code> is an anchor.</>}>
@@ -344,10 +374,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
             <ChipLink href="#main-content">Intermediate 4</ChipLink>
           </div>
         </DemoEntry>
-        <DemoEntry name="Pill and CopyPill" description={<>The step header&apos;s small button; <Code>CopyPill</Code> copies its <Code>text</Code> and says Copied for two seconds.</>}>
+        <DemoEntry name="Pill and PillLink" description="The step header's small button, and the same look as a link.">
           <div className="flex flex-wrap gap-2">
             <Pill>Open</Pill>
-            <CopyPill text="401(k) 4% -> 6%: $80" />
             <PillLink href="/tools/retirement-calculator/methodology">Open</PillLink>
           </div>
         </DemoEntry>
@@ -381,26 +410,26 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
       </DemoBlock>
 
-      <DemoBlock title="MathPanel and ShowMathToggle">
-        <DemoEntry
-          name="ShowMathToggle controlling a MathPanel"
-          description={<>A <Code>role=&quot;switch&quot;</Code> button; the panel renders only while <Code>open</Code> is true.</>}
-        >
-          <ShowMathToggle checked={toggleOn} onCheckedChange={setToggleOn} aria-controls={panelId} />
-          <MathPanel id={panelId} open={toggleOn} lines={SHORTFALL_MATH} />
+      <DemoBlock title="InfoPeek">
+        <DemoEntry name="A step's math" description={<>A step&apos;s <Code>math</Code> opens from the &quot;i&quot; beside its title; long math scrolls inside the peek.</>}>
+          <Flow aria-label="A step with math" className="min-w-0">
+            <FlowStep number={4} title="Shortfall by class" math={[...SHORTFALL_MATH, ...GROUPED_MATH]}>
+              <FlowRow label="Intl">short $580</FlowRow>
+            </FlowStep>
+          </Flow>
         </DemoEntry>
         <DemoEntry name="Line shapes" description={<>A plain line; <Code>expression = result</Code>; <Code>equals: false</Code> for a result without &quot;=&quot;; <Code>after</Code> for text after the result.</>}>
-          <MathPanel open lines={LINE_SHAPES} />
+          <span className="flex items-center text-row">
+            line shapes
+            <InfoPeek label="Show the line shapes" lines={LINE_SHAPES} />
+          </span>
         </DemoEntry>
         <DemoEntry name="Heading lines" description={<>A <Code>{'{ heading }'}</Code> line opens a group: semibold, its spaces kept, with room above it.</>}>
-          <MathPanel open lines={GROUPED_MATH} />
+          <span className="flex items-center text-row">
+            heading lines
+            <InfoPeek label="Show the heading lines" lines={GROUPED_MATH} />
+          </span>
         </DemoEntry>
-        <DemoEntry name="Disabled switch">
-          <ShowMathToggle checked={false} onCheckedChange={() => undefined} disabled />
-        </DemoEntry>
-      </DemoBlock>
-
-      <DemoBlock title="InfoPeek">
         <DemoEntry name="Closed and open" description="Escape or a click outside closes it; it slides sideways to stay on screen.">
           <div className="flex items-center justify-between gap-4 text-row">
             <span className="flex items-center">

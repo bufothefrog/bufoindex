@@ -62,6 +62,19 @@ export const LIFE_EXPECTANCY: FieldSpec = {
   summary: (value) => `plan to age ${value as number}`,
 };
 
+/** The ages Year by year offers as chips for the plan to run to. */
+export const PLAN_TO_AGES: readonly number[] = [85, 90, 95, 100];
+
+/**
+ * The plan-to chips: the four ages, plus a saved age that is not one of them
+ * (so it still shows as picked), in order.
+ */
+export function planToChoices(current: unknown): number[] {
+  const ages = [...PLAN_TO_AGES];
+  if (typeof current === 'number' && Number.isInteger(current) && !ages.includes(current)) ages.push(current);
+  return ages.sort((a, b) => a - b);
+}
+
 /** The projection runs to the life expectancy, so it cannot end before retirement. */
 export const LIFE_EXPECTANCY_AFTER_RETIREMENT: CrossFieldRule = {
   lower: RETIREMENT_AGE.path,
@@ -148,6 +161,15 @@ export const SOCIAL_SECURITY_BENEFIT: FieldSpec = {
     value === null
       ? `Social Security estimate ${formatCurrency(estimatedSocialSecurityBenefit(get))}/yr`
       : `Social Security ${formatCurrency(value as number)}/yr`,
+};
+
+/** Whether the plan counts Social Security; the page's "Include" chip, turned on when the visitor adds it. */
+export const INCLUDE_SOCIAL_SECURITY: FieldSpec = {
+  path: 'retirementIncome.includeSocialSecurity',
+  kind: 'boolean',
+  label: 'Include Social Security',
+  tier: 'details',
+  summary: (value) => (value === true ? null : 'without Social Security'),
 };
 
 /** Renderer id of the claiming-age control; only the retirement page draws it (its step 3), from its own chips. */

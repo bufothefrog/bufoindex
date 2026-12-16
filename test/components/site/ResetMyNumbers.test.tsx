@@ -129,6 +129,7 @@ describe('Reset my numbers', () => {
     await user.click(screen.getByRole('button', { name: 'Erase' }));
     await settle();
     expect(paycheck()).toHaveTextContent('of each $2,550');
-    expect(screen.getByText('1,000 of 1,000')).toBeInTheDocument();
+    // The default plan, without Social Security.
+    expect(screen.getByText('931 of 1,000')).toBeInTheDocument();
   });
 });

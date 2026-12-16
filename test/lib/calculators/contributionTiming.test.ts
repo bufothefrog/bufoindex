@@ -20,6 +20,7 @@ import { PORTFOLIO_CALCULATOR } from '@/lib/calculators/portfolio/definition';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
 import { engineInputsFor } from '@/lib/calculators/runtime';
 import { normalizeProfile } from '@/lib/profile/defaults';
+import { migrateProfile } from '@/lib/profile/migrate';
 import { toTodaysDollars } from '@/lib/utils/displayDollars';
 import { ownerRaw, ownerYearStartRaw, v3DefaultRaw } from '@/test/factories/accountsFixtures';
 
@@ -150,7 +151,8 @@ const allocationsOf = (profile: ReturnType<typeof normalizeProfile>) =>
   }));
 
 describe('a profile stored at ec300fd builds the same engine inputs, plus the two derived PR 5 inputs', () => {
-  const profile = () => normalizeProfile(v3DefaultRaw());
+  // Stored at version 3, so it loads through the v3 to v4 step (Social Security stays counted).
+  const profile = () => migrateProfile(v3DefaultRaw(), 3);
 
   it('normalizes the three timing leaves to monthly', () => {
     const p = profile();
@@ -162,6 +164,7 @@ describe('a profile stored at ec300fd builds the same engine inputs, plus the tw
   it('retirement: ec300fd inputs plus yearStartSavings 0', () => {
     expectSameInputs(engineInputsFor(RETIREMENT_CALCULATOR, profile()), {
       ...EC300FD_DEFAULT_RETIREMENT,
+      includeSocialSecurity: true,
       yearStartSavings: 0,
     });
   });
@@ -188,12 +191,13 @@ describe('a profile stored at ec300fd builds the same engine inputs, plus the tw
 });
 
 describe('the owner with the Roth IRA once a year (ownerYearStartRaw)', () => {
-  const yearly = () => normalizeProfile(ownerYearStartRaw());
-  const untouched = () => normalizeProfile(ownerRaw());
+  const yearly = () => migrateProfile(ownerYearStartRaw(), 3);
+  const untouched = () => migrateProfile(ownerRaw(), 3);
 
   it('retirement: the ec300fd owner inputs plus yearStartSavings 7,500 (12 x 625)', () => {
     expectSameInputs(engineInputsFor(RETIREMENT_CALCULATOR, yearly()), {
       ...EC300FD_OWNER_RETIREMENT,
+      includeSocialSecurity: true,
       yearStartSavings: 7500,
     });
     expect(engineInputsFor(RETIREMENT_CALCULATOR, untouched()).yearStartSavings).toBe(0);

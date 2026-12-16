@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FlowStep, MathPanel, SliderRow } from '@/components/flow';
+import { FlowStep, SliderRow } from '@/components/flow';
 import { SelectInput } from '@/components/shared/inputs/SelectInput';
 import { Input } from '@/components/ui/input';
 import type { AssetClass } from '@/lib/calculations/portfolioRebalancing';
@@ -19,7 +19,6 @@ export interface TargetMixStepProps {
   addable: readonly AddableClass[];
   /** The engine's message while the targets do not total 100%. */
   error?: string;
-  showMath: boolean;
   onPreset: (mix: TargetMixPreset) => void;
   onTarget: (assetClass: AssetClass, fraction: number) => void;
   onAddClass: (assetClass: AssetClass) => void;
@@ -100,7 +99,6 @@ export default function TargetMixStep({
   sliders,
   addable,
   error,
-  showMath,
   onPreset,
   onTarget,
   onAddClass,
@@ -118,7 +116,7 @@ export default function TargetMixStep({
   );
 
   return (
-    <FlowStep number={1} title="Target mix" right={right}>
+    <FlowStep number={1} title="Target mix" math={[targetsSumLine(fractions, !error)]} right={right}>
       <div role="group" aria-label="Target mix presets" className="mb-2.5 flex flex-wrap gap-1.5">
         {TARGET_PRESET_CHIPS.map((chip) => (
           <Chip key={chip.value} pressed={mix === chip.value} filled={mix === chip.value} onClick={() => onPreset(chip.value)}>
@@ -157,7 +155,6 @@ export default function TargetMixStep({
       ) : (
         <AddLink onClick={() => setAdding(true)}>+ Add class</AddLink>
       )}
-      <MathPanel open={showMath} lines={[targetsSumLine(fractions, !error)]} />
     </FlowStep>
   );
 }

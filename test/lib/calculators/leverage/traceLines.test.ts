@@ -34,7 +34,6 @@ import {
   recoveryLines,
   resultHeadline,
   resultLines,
-  resultText,
   signedRelative,
   timingBehindRow,
   timingLines,
@@ -178,15 +177,6 @@ describe('the drawing example, today\'s dollars', () => {
       { expression: '2,533,598 / 1.03^40', result: '776,692', after: 'index fund' },
       { expression: '3,008,809 / 1.03^40', result: '922,371', after: '2x fund' },
     ]);
-    expect(resultText(t, 'today')).toBe(
-      [
-        'After 40 years: 202 of 500 markets where 2x ends behind the index fund (40%)',
-        "Typical ending balance, today's dollars:",
-        'Index fund: $776,692',
-        '2x fund: $922,371',
-        '2x typical: $145,679 more, +18.8%',
-      ].join('\n')
-    );
   });
 
   it('step 4: the table, the recovery peek and the months trailed', () => {
@@ -292,7 +282,6 @@ describe('the drawing example, today\'s dollars', () => {
       dragRows(t),
       fundLines(t),
       resultLines(t, 'today'),
-      resultText(t, 'nominal'),
       marketRows(t, 'today'),
       marketLines(t),
       keyPoints(t, 'today'),
@@ -310,7 +299,6 @@ describe('the drawing example, future dollars', () => {
     const lines = resultLines(t, 'nominal');
     expect(lines).not.toContainEqual({ heading: "In today's dollars, at 3% inflation a year" });
     expect(lines).toContainEqual({ expression: '3,008,809 - 2,533,598', result: '475,212' });
-    expect(resultText(t, 'nominal')).toContain('Typical ending balance, future dollars:');
     expect(chartLabel(t, 'nominal')).toContain('Balance by year in future dollars');
     expect(chartPoints(t, 'nominal')[40].leveragedMedian).toBe(t.end.leveragedMedian);
     expect(keyPoints(t, 'nominal')[2].label).toBe('2x in a bad market, $530,895');

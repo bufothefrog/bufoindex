@@ -1,5 +1,4 @@
 import React from 'react';
-import { CopyPill } from '@/components/flow/parts';
 import type { ExampleData } from '@/lib/formulas/types';
 import { formatCount } from '@/lib/format';
 import { FormulaChips, type FormulaPanel } from './FormulaChips';
@@ -63,16 +62,13 @@ function panelsFor(formula: RenderedFormula): FormulaPanel[] {
   return panels;
 }
 
-/** One formula: name and Copy, the sentence, the formula, its variables, and the chips. */
+/** One formula: name, the sentence, the formula, its variables, and the chips. */
 export function FormulaCard({ formula }: FormulaCardProps) {
   const variables = Object.entries(formula.variables);
   const panels = panelsFor(formula);
   return (
     <section aria-labelledby={`${formula.id}-name`} className="mb-4 rounded-lg border-2 border-ink p-4 sm:px-[22px] sm:py-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 id={`${formula.id}-name`} className="text-tile font-bold tracking-[-0.01em]">{formula.name}</h3>
-        <CopyPill text={formula.latex} className="shrink-0 text-foreground" />
-      </div>
+      <h3 id={`${formula.id}-name`} className="text-tile font-bold tracking-[-0.01em]">{formula.name}</h3>
       <p className="mt-1.5 max-w-160">{formula.description}</p>
       <DisplayLatex latex={formula.latex} html={formula.latexHtml} className="mt-4 mb-1" />
       {variables.length > 0 && (

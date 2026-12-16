@@ -1,12 +1,11 @@
 import React from 'react';
-import { FlowStep, InfoPeek, MathPanel, Row, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, Row, type MathLine } from '@/components/flow';
 import type { OrderRow, RowTag } from '@/lib/calculators/paycheck/traceLines';
 import { cn } from '@/lib/utils';
 
 export interface OrderStepProps {
   rows: readonly OrderRow[];
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Short: yellow fill and ink edge. Open: ink edge. None, Full and Note: hairline edge, muted text. */
@@ -33,9 +32,9 @@ export function StatusTag({ tag, text }: { tag: RowTag; text: string }) {
 }
 
 /** Step 4: the order of operations, each step's status, its amount and the math behind it. */
-export default function OrderStep({ rows, mathLines, showMath }: OrderStepProps) {
+export default function OrderStep({ rows, mathLines }: OrderStepProps) {
   return (
-    <FlowStep number={4} title="In order">
+    <FlowStep number={4} title="In order" math={mathLines}>
       {rows.map((row) => (
         <Row
           key={row.id}
@@ -47,10 +46,9 @@ export default function OrderStep({ rows, mathLines, showMath }: OrderStepProps)
           }
         >
           {row.figure}
-          {row.figure !== null && !showMath && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
+          {row.figure !== null && <InfoPeek label={`Show the math for ${row.label}`} lines={row.lines} />}
         </Row>
       ))}
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

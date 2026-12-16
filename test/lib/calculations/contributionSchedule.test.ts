@@ -13,7 +13,6 @@ import {
   scheduleFutureValue,
   splitSchedule,
   yearStartDeposit,
-  yearStartShareOf,
 } from '@/lib/calculations/contributionSchedule';
 
 const i10 = 0.007974140428903764; // 1.1^(1/12) - 1
@@ -68,18 +67,6 @@ describe('splitSchedule (E5)', () => {
     // 2,165.01 - 25,980.12 / 12 is 4.547473508864641e-13.
     expect(2165.01 - 25980.12 / 12).not.toBe(0);
     expect(splitSchedule(2165.01, 25980.12)).toEqual({ monthly: 0, yearStart: 25980.12 });
-  });
-});
-
-describe('yearStartShareOf', () => {
-  it('is the yearly dollars over the yearly total, clamped to 0..1', () => {
-    // 7,500 / (12 x 3,195 = 38,340) = 0.195618...
-    expect(yearStartShareOf(3195, 7500)).toBeCloseTo(0.19562, 5);
-    expect(yearStartShareOf(0, 1200)).toBe(0);
-    expect(yearStartShareOf(100, NaN)).toBe(0);
-    expect(yearStartShareOf(100, undefined)).toBe(0);
-    expect(yearStartShareOf(100, 5000)).toBe(1);
-    expect(yearStartShareOf(100, -5)).toBe(0);
   });
 });
 

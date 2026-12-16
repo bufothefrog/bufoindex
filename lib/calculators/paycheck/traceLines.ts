@@ -3,7 +3,7 @@
  * trace (PaycheckTrace in lib/calculations/paycheckTrace.ts). Pure: nothing
  * here recomputes a figure the engine produced; it rounds the trace's raw
  * floats for display through lib/format.ts and lays them out as the lines
- * MathPanel and InfoPeek print. Every string is plain ASCII.
+ * InfoPeek prints. Every string is plain ASCII.
  */
 
 import type { MathLine } from '@/components/flow';
@@ -566,16 +566,6 @@ function lineHeading(line: ResultLine): string {
 /** The Show math panel of step 5: a heading per line, its peek lines, then what is left. */
 export function planMathLines(lines: readonly ResultLine[], trace: PaycheckTrace): TraceLine[] {
   return [...lines.flatMap((line) => [{ heading: lineHeading(line) }, ...line.lines]), { heading: leftText(trace) }];
-}
-
-/** The plan as plain text, for Copy. */
-export function planText(lines: readonly ResultLine[], trace: PaycheckTrace): string {
-  if (lines.length === 0) return 'Nothing to place this paycheck.';
-  const rows = lines.map((line) => {
-    const head = line.change ? `${line.title} ${line.change}` : line.title;
-    return `${head}: ${line.amount}${line.detail ? ` (${line.detail})` : ''}`;
-  });
-  return [`Each paycheck: ${dollars(trace.toPlace)} to place`, ...rows, leftText(trace)].join('\n');
 }
 
 // ---------------------------------------------------------------------------

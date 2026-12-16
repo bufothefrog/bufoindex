@@ -1,9 +1,10 @@
 import React from 'react';
-import { Bar, FlowStep, InfoPeek, MathPanel, type MathLine } from '@/components/flow';
+import { Bar, FlowStep, InfoPeek, type MathLine } from '@/components/flow';
 import type { BalanceBar } from '@/lib/calculators/retirement/traceLines';
 import { cn } from '@/lib/utils';
+import type { StageProps } from './GoalStep';
 
-export interface AtRetirementStepProps {
+export interface AtRetirementStepProps extends StageProps {
   /** "At 65". */
   title: string;
   bars: readonly BalanceBar[];
@@ -11,19 +12,12 @@ export interface AtRetirementStepProps {
   drawRate: string;
   drawRateLines: readonly MathLine[];
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
-/** Step 4: the balance the spending needs against the one the saving reaches, at the retirement age. */
-export default function AtRetirementStep({ title, bars, drawRate, drawRateLines, mathLines, showMath }: AtRetirementStepProps) {
-  const right = (
-    <span className="flex items-center font-mono text-math leading-normal">
-      {drawRate}
-      {!showMath && <InfoPeek label="Show the math for the draw rate" lines={drawRateLines} />}
-    </span>
-  );
+/** Need and Have as two bars, Have in bold. */
+export function BalanceBars({ bars }: { bars: readonly BalanceBar[] }) {
   return (
-    <FlowStep number={4} title={title} right={right}>
+    <>
       {bars.map((bar) => (
         <div
           key={bar.label}
@@ -34,7 +28,21 @@ export default function AtRetirementStep({ title, bars, drawRate, drawRateLines,
           <span className={cn('text-right font-mono text-math leading-normal', bar.label === 'Have' && 'font-semibold')}>{bar.value}</span>
         </div>
       ))}
-      <MathPanel open={showMath} lines={mathLines} />
+    </>
+  );
+}
+
+/** Stage 4: the balance the spending needs against the one the saving reaches, at the retirement age. */
+export default function AtRetirementStep({ title, bars, drawRate, drawRateLines, mathLines, ...stage }: AtRetirementStepProps) {
+  const right = (
+    <span className="flex items-center font-mono text-math leading-normal">
+      {drawRate}
+      <InfoPeek label="Show the math for the draw rate" lines={drawRateLines} />
+    </span>
+  );
+  return (
+    <FlowStep number={4} title={title} math={mathLines} right={right} {...stage}>
+      <BalanceBars bars={bars} />
     </FlowStep>
   );
 }

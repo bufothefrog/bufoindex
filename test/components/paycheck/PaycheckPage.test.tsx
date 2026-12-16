@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PaycheckPage, { metadata } from '@/app/(site)/tools/paycheck-allocator/page';
@@ -58,7 +58,6 @@ beforeEach(() => {
   clearBrowserState();
   resetProfileStore();
   store.getState().reset();
-  usePreferencesStore.getState().setShowMath(false);
   usePreferencesStore.getState().setDisplayMode('nominal');
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -127,7 +126,7 @@ describe('the artboard example', () => {
       'Assumptions',
       'Future dollars',
     ]);
-    expect(screen.getByRole('switch', { name: 'Show math' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
   });
 
   it('shows the seven steps, both wires and the artboard figures', () => {
@@ -171,8 +170,9 @@ describe('the artboard example', () => {
       'OpenRoth IRA$196',
       'Open401(k)$582',
     ]);
-    // A row without a figure has no peek.
-    expect(within(order).getAllByRole('button', { name: /^Show the math/ })).toHaveLength(5);
+    // A row without a figure has no peek; the step's own i comes first.
+    expect(within(order).getAllByRole('button', { name: /^Show the math/ })).toHaveLength(6);
+    expect(within(order).getAllByRole('button', { name: /^Show the math/ })[0]).toHaveAccessibleName('Show the math for In order');
 
     const plan = step('Do this each paycheck');
     expect(plan).toHaveAttribute('data-variant', 'result');
@@ -209,20 +209,22 @@ describe('the artboard example', () => {
     );
   });
 
-  it('with Show math on, shows the math under steps 1, 2, 4, 5 and 6 and no peeks', async () => {
+  it("shows each step's math from the i beside its title", async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    await user.click(screen.getByRole('switch', { name: 'Show math' }));
-    expect(screen.queryAllByRole('button', { name: /^Show the math/ })).toHaveLength(0);
-    const panel = (title: string) => within(step(title)).getByTestId('math-panel');
-    expect(panel('Paycheck')).toHaveTextContent('$4,000 - $160 pre-tax 401(k) - $1,290 taxes = $2,550 take-home');
-    expect(panel('Spending')).toHaveTextContent('$3,000 x 12 / 26 = $1,384.62 bills');
-    expect(panel('In order')).toHaveTextContent('401(k) match Short $80');
-    expect(panel('Do this each paycheck')).toHaveTextContent('401(k) 4% -> 6% $80');
-    expect(panel('Do this each paycheck')).toHaveTextContent('$0 left');
-    expect(panel('In 10 years')).toHaveTextContent('10 years, invested at 7% a year, cash at 4%');
-    expect(within(step('Accounts')).queryByTestId('math-panel')).not.toBeInTheDocument();
-    expect(within(step('Set it up at work')).queryByTestId('math-panel')).not.toBeInTheDocument();
+    const peek = async (title: string, name = title) => {
+      await user.click(within(step(title)).getByRole('button', { name: `Show the math for ${name}` }));
+      return screen.getByRole('dialog', { name: `Show the math for ${name}` });
+    };
+    expect(await peek('Paycheck')).toHaveTextContent('$4,000 - $160 pre-tax 401(k) - $1,290 taxes = $2,550 take-home');
+    expect(await peek('Spending')).toHaveTextContent('$3,000 x 12 / 26 = $1,384.62 bills');
+    expect(await peek('In order')).toHaveTextContent('401(k) match Short $80');
+    const plan = await peek('Do this each paycheck');
+    expect(plan).toHaveTextContent('401(k) 4% -> 6% $80');
+    expect(plan).toHaveTextContent('$0 left');
+    expect(await peek('In 10 years', 'the 10-year difference')).toHaveTextContent('10 years, invested at 7% a year, cash at 4%');
+    expect(within(step('Accounts')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
+    expect(within(step('Set it up at work')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
   });
 
   it("switches step 6 to today's dollars and back, a display preference only", async () => {
@@ -239,30 +241,13 @@ describe('the artboard example', () => {
     expect(step('In 10 years')).toHaveTextContent('+$424,794');
   });
 
-  it('copies the plan as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', () => {
     render(<PaycheckPage />);
-    await act(async () => {
-      fireEvent.click(within(step('Do this each paycheck')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(
-      [
-        'Each paycheck: $1,027 to place',
-        '401(k) 4% -> 6%: $80 (adds $40 match)',
-        'HSA: $169',
-        'Roth IRA: $196 ($92 -> $288)',
-        '401(k) 6% -> 20.5%: $582',
-        '$0 left',
-      ].join('\n')
-    );
-    expect(within(step('Do this each paycheck')).getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
-  it('opens step 7 with the three levels, every allocation at the advanced level, and Copy', async () => {
+  it('opens step 7 with the three levels and every allocation at the advanced level', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     render(<PaycheckPage />);
     const setup = step('Set it up at work');
     expect(within(setup).queryByRole('group', { name: 'Automation level' })).not.toBeInTheDocument();
@@ -272,8 +257,7 @@ describe('the artboard example', () => {
     expect(setup).toHaveTextContent('Account 2 - Primary Investment/Savings: $1,027');
     await user.click(within(setup).getByRole('button', { name: 'Advanced' }));
     expect(setup).toHaveTextContent('Account 5 - 401k (Roth + Traditional): $582');
-    await user.click(within(setup).getByRole('button', { name: 'Copy' }));
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Advanced Setup \(Multi-Account Split\)\n/));
+    expect(within(setup).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 });
 

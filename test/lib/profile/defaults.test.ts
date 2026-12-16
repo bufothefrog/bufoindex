@@ -97,9 +97,9 @@ describe('the PR 3 worked example', () => {
 });
 
 describe('getDefaultFinancialProfile', () => {
-  it('returns the documented v3 placeholder values', () => {
+  it('returns the documented v4 placeholder values', () => {
     expect(getDefaultFinancialProfile()).toEqual({
-      version: 3,
+      version: 4,
       updatedAt: 0,
       person: { age: 25, state: 'CA', filingStatus: 'single', retirementAge: 65, lifeExpectancy: 90 },
       income: {
@@ -136,7 +136,7 @@ describe('getDefaultFinancialProfile', () => {
         taxableTiming: 'monthly',
         targetMix: '80-20',
       },
-      retirementIncome: { socialSecurityBenefit: null, socialSecurityAge: 67, annualHealthcareCost: null },
+      retirementIncome: { socialSecurityBenefit: null, socialSecurityAge: 67, includeSocialSecurity: false, annualHealthcareCost: null },
       debts: [],
       portfolio: {
         accounts: [
@@ -291,8 +291,8 @@ describe('v1 leaves, sections and preset constants', () => {
 
 describe('path registry', () => {
   it('lists every leaf of the default profile once, in section order', () => {
-    // 62 at ec300fd; PR 5 adds the three contribution timing leaves.
-    expect(PROFILE_LEAF_PATHS).toHaveLength(65);
+    // 62 at ec300fd; PR 5 adds the three contribution timing leaves, v4 retirementIncome.includeSocialSecurity.
+    expect(PROFILE_LEAF_PATHS).toHaveLength(66);
     expect(new Set(PROFILE_LEAF_PATHS).size).toBe(PROFILE_LEAF_PATHS.length);
     expect(PROFILE_LEAF_PATHS.slice(0, 5)).toEqual([
       'person.age',
@@ -462,7 +462,7 @@ describe('normalizeProfile', () => {
       nickname: 'Bufo',
       provided: ['person.age', 'person.age', 7, 'cash.targetMonths'],
     });
-    expect(p.version).toBe(3);
+    expect(p.version).toBe(4);
     expect(p.updatedAt).toBe(1234);
     expect(p.person).toEqual({ age: 45, state: 'NY', filingStatus: 'single', retirementAge: 65, lifeExpectancy: 90 });
     expect(p.income).toEqual(getDefaultFinancialProfile().income);
@@ -682,7 +682,7 @@ describe('normalizeProfile', () => {
     });
 
     it('leaves a partial patch normalized over a base (no provided list of its own) alone', () => {
-      const base = { ...getDefaultFinancialProfile(), retirementIncome: { socialSecurityBenefit: 30000, socialSecurityAge: 67, annualHealthcareCost: null } };
+      const base = { ...getDefaultFinancialProfile(), retirementIncome: { socialSecurityBenefit: 30000, socialSecurityAge: 67, includeSocialSecurity: true, annualHealthcareCost: null } };
       expect(normalizeProfile({ person: { age: 40 } }, base).retirementIncome.socialSecurityBenefit).toBe(30000);
     });
   });
@@ -831,13 +831,13 @@ describe('applyProfileWrites', () => {
 });
 
 describe('contribution timing leaves (PR 5)', () => {
-  it('fills the three leaves with monthly on an ec300fd payload, keeping version 3 and provided', () => {
+  it('fills the three leaves with monthly on an ec300fd payload, at the current version, keeping provided', () => {
     const raw = v3DefaultRaw();
     expect(raw.ira).not.toHaveProperty('rothTiming');
     expect(raw.investing).not.toHaveProperty('taxableTiming');
     const answered = { ...raw, provided: ['person.age'] };
     const loaded = normalizeProfile(answered);
-    expect(loaded.version).toBe(3);
+    expect(loaded.version).toBe(4);
     expect(loaded.ira.traditionalTiming).toBe('monthly');
     expect(loaded.ira.rothTiming).toBe('monthly');
     expect(loaded.investing.taxableTiming).toBe('monthly');

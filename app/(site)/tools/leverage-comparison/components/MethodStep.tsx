@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FlowStep, MathPanel, Pill } from '@/components/flow';
+import { FlowStep, MathLines, Pill } from '@/components/flow';
 import type { MethodText } from '@/lib/calculators/leverage/traceLines';
 
 export interface MethodStepProps {
@@ -50,7 +50,9 @@ export default function MethodStep({ title, method }: MethodStepProps) {
               </p>
             ))}
           </div>
-          <MathPanel open lines={method.lines} />
+          <div className="mt-3.5 overflow-x-auto border-t border-dashed border-ink pt-3 font-mono text-chip leading-[1.9] sm:text-math">
+            <MathLines lines={method.lines} />
+          </div>
           <ShortList heading="Not modeled" items={method.notModeled} />
           <ShortList heading="Default assumptions" items={method.defaults} />
         </div>

@@ -48,6 +48,7 @@ const LEAVES: Readonly<Record<keyof RetirementInputs, true>> = {
   currentIncome: true,
   incomeAmount: true,
   incomePeriod: true,
+  includeSocialSecurity: true,
   monthlySavings: true,
   necessaryMonthlyExpenses: true,
   accumulationReturn: true,
@@ -94,6 +95,7 @@ const DEFAULT_INPUTS: RetirementInputs = {
   inflationRate: 0.03,
   socialSecurityAge: 67,
   socialSecurityBenefit: 30000,
+  includeSocialSecurity: true,
   healthcareCostMultiplier: 1,
   volatility: 0.15,
   filingStatus: 'single',
@@ -163,6 +165,8 @@ describe('golden: engineInputsFor equals the old mapper output for v1-shaped pro
       // Auto: the estimate from 104,000 a year, 40,358.52 to the whole dollar
       // (test/lib/calculations/socialSecurityEstimate.test.ts).
       socialSecurityBenefit: 40359,
+      // A new profile leaves Social Security out until the visitor adds it.
+      includeSocialSecurity: false,
       healthcareCostMultiplier: 1,
       volatility: 0.15,
       filingStatus: 'single',
@@ -378,8 +382,28 @@ describe('profile v3: the account list and monthly investing feed the projection
     expect(inputs.monthlySavings).toBe(3195);
   });
 
-  it('pins the default projection (measured on the v3 inputs: 25,000 invested, 1,540 a month)', () => {
+  it('pins the default projection without Social Security (a new profile leaves it out)', () => {
     const inputs = engineInputsFor(RETIREMENT_CALCULATOR, getDefaultFinancialProfile());
+    expect(inputs.includeSocialSecurity).toBe(false);
+    const results = RETIREMENT_CALCULATOR.calculate(inputs);
+    const headline = Object.fromEntries(retirementHeadline(results, inputs, 'nominal').map((stat) => [stat.id, stat.value]));
+    // The same balances as with it (the need is income over the withdrawal rate); only the runs change.
+    expect(headline.success).toBe(0.931);
+    expect(headline.projected).toBeCloseTo(5796147.137288305, 4);
+    expect(headline.required).toBeCloseTo(3343588.7367990543, 4);
+    expect(results.scenarios.map((each) => [each.id, each.successProbability])).toEqual([
+      ['current-plan-exceeding', 0.931],
+      ['conservative-wealth-building', 0.976],
+    ]);
+    expect(results.trace.socialSecurity.included).toBe(false);
+    expect(results.trace.keyPoints.socialSecurityStartAge).toBeNull();
+  });
+
+  it('pins the default projection with Social Security (measured on the v3 inputs: 25,000 invested, 1,540 a month)', () => {
+    const withSocialSecurity = applyProfileWrites(getDefaultFinancialProfile(), [
+      { path: 'retirementIncome.includeSocialSecurity', value: true },
+    ]).profile;
+    const inputs = engineInputsFor(RETIREMENT_CALCULATOR, withSocialSecurity);
     const results = RETIREMENT_CALCULATOR.calculate(inputs);
     const headline = Object.fromEntries(retirementHeadline(results, inputs, 'nominal').map((stat) => [stat.id, stat.value]));
     // Before profile v3 (1,500 a month): projected 5,662,079.84, withdrawal rate 2.362%.

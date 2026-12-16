@@ -34,7 +34,6 @@ import {
   plain,
   planAccounts,
   planMathLines,
-  planText,
   sellLines,
   shareCount,
   targetsSumLine,
@@ -255,22 +254,6 @@ describe('the artboard example', () => {
       'Roth IRA: no tax on a sale',
     ]);
   });
-
-  it('copies the plan as plain text', () => {
-    expect(planText(planAccounts(result), result)).toBe(
-      [
-        'Roth IRA (tax-free)',
-        'SELL VTI x10  +$3,750',
-        'BUY VXUS x13  $1,105',
-        'BUY BND x42  $2,940',
-        'BUY VNQ x2  $180',
-        '$25 left',
-        'Brokerage (taxable)',
-        'BUY VXUS x11  $935',
-        '$65 left',
-      ].join('\n')
-    );
-  });
 });
 
 describe('other runs', () => {
@@ -294,7 +277,6 @@ describe('other runs', () => {
     expect(sellLines(capped, 'Brokerage', 0)[1]).toEqual({ expression: 'floor( min(1,350 / 375, 3 held) )', result: '3' });
     expect(sellLines(sell, 'Brokerage', 0)[3]).toBe('Brokerage: taxable sale');
     expect(taxableSalesText(result)).toBe('$1,125 of sales in taxable');
-    expect(planText(planAccounts(result), result).split('\n').pop()).toBe('$1,125 of sales in taxable');
     expect(planMathLines(result, planAccounts(result)).pop()).toEqual({ heading: '$1,125 of sales in taxable' });
   });
 
@@ -338,7 +320,6 @@ describe('other runs', () => {
     const [row] = gapRows(result.trace.groups[0]);
     expect(row).toMatchObject({ status: 'even', text: 'on target' });
     expect(hasTrades(result)).toBe(false);
-    expect(planText(planAccounts(result), result)).toBe('Nothing to trade.');
     expect(planAccounts(result)).toEqual([]);
   });
 

@@ -114,7 +114,7 @@ const DEFAULT_EMERGENCY_FUND_MONTHS = 3;
 export function getDefaultFinancialProfile(): FinancialProfile {
   const leverage = DEFAULT_DCA_COMPARISON_INPUTS;
   return {
-    version: 3,
+    version: 4,
     updatedAt: 0,
     person: {
       age: 25,
@@ -184,6 +184,7 @@ export function getDefaultFinancialProfile(): FinancialProfile {
     retirementIncome: {
       socialSecurityBenefit: null,
       socialSecurityAge: RetirementConstants.SS_FULL_RETIREMENT_AGE,
+      includeSocialSecurity: false,
       annualHealthcareCost: null,
     },
     debts: [],
@@ -417,7 +418,7 @@ const SECTION_TEMPLATE: Record<string, unknown> = Object.fromEntries(
 );
 
 /**
- * Every leaf path of the v3 profile, in section order. It excludes lists,
+ * Every leaf path of the v4 profile, in section order. It excludes lists,
  * version, updatedAt and provided.
  */
 export const PROFILE_LEAF_PATHS: readonly string[] = collectLeaves(SECTION_TEMPLATE, '', []);
@@ -615,7 +616,7 @@ export function normalizeProvided(paths: readonly unknown[], profile?: Financial
 
 /**
  * Coerces untrusted data (persisted localStorage, a hand-edited payload)
- * into a complete v3 FinancialProfile. A v2 payload goes through
+ * into a complete v4 FinancialProfile. An older payload goes through
  * migrateProfile (./migrate.ts) first.
  *
  * - Leaves: each one that is missing or invalid falls back to the same leaf
@@ -634,7 +635,7 @@ export function normalizeProfile(
   base: FinancialProfile = getDefaultFinancialProfile()
 ): FinancialProfile {
   const source = isRecord(input) ? input : {};
-  const out: Record<string, unknown> = { version: 3 };
+  const out: Record<string, unknown> = { version: 4 };
   out.updatedAt =
     typeof source.updatedAt === 'number' && Number.isFinite(source.updatedAt) ? source.updatedAt : base.updatedAt;
   for (const section of PROFILE_SECTIONS) {

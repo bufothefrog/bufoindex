@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { Chip, CopyPill, FlowStep, Pill } from '@/components/flow';
+import { Chip, FlowStep, Pill } from '@/components/flow';
 import {
   AUTOMATION_TIERS,
   payrollSetup,
-  setupText,
   type AutomationTier,
 } from '@/lib/calculators/paycheck/payrollSetup';
 import type { AllocationResult, PaycheckProfile } from '@/lib/types';
@@ -25,12 +24,9 @@ export default function SetupStep({ result, inputs }: SetupStepProps) {
   const instructions = payrollSetup(tier, result, inputs);
 
   const right = (
-    <span className="flex items-center gap-2">
-      {open && <CopyPill text={setupText(instructions)} />}
-      <Pill aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => setOpen(!open)}>
-        {open ? 'Close' : 'Open'}
-      </Pill>
-    </span>
+    <Pill aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => setOpen(!open)}>
+      {open ? 'Close' : 'Open'}
+    </Pill>
   );
 
   return (

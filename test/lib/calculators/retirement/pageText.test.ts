@@ -3,16 +3,12 @@ import {
   ADDABLE_KINDS,
   FULL_RETIREMENT_AGE_LABEL,
   autoLabel,
-  ageChipLabel,
   dollarsChipLabel,
   fixLine,
-  healthcareFallback,
   payAYear,
   payAYearWrites,
   savedAccounts,
   savedText,
-  socialSecurityFallback,
-  taxChipLabel,
   titleText,
 } from '@/lib/calculators/retirement/pageText';
 import { makeGet, setAt } from '@/lib/fields/paths';
@@ -27,12 +23,10 @@ function getFor(values: Record<string, unknown> = {}, provided: string[] = []) {
 }
 
 describe('retirement page text', () => {
-  it('the title and the chips', () => {
+  it('the title and the dollars chip', () => {
     const get = getFor({ 'person.age': 30 });
     expect(titleText(get)).toBe('Can I retire at 65?');
     expect(titleText(getFor({ 'person.retirementAge': 'x' }))).toBe('Can I retire?');
-    expect(ageChipLabel(get)).toBe('Age 30');
-    expect(taxChipLabel(get)).toBe('Single, CA');
     expect(dollarsChipLabel('today')).toBe("Today's dollars");
     expect(dollarsChipLabel('nominal')).toBe('Future dollars');
     expect(autoLabel(1540)).toBe('Auto $1,540');
@@ -77,14 +71,6 @@ describe('retirement page text', () => {
     ]);
     expect(payAYearWrites(getFor({ 'income.frequency': 'nope' }), -5)).toEqual([{ path: 'income.grossPerPaycheck', value: 0 }]);
     expect(payAYear(getFor({ 'income.grossPerPaycheck': Number.NaN }))).toBe(0);
-  });
-
-  it('other income without a run', () => {
-    expect(socialSecurityFallback(getFor({ 'person.age': 30 }))).toBe('$40,359 a year from 67');
-    expect(socialSecurityFallback(getFor({ 'retirementIncome.socialSecurityAge': 65 }))).toBe('from 65');
-    expect(socialSecurityFallback(getFor({ 'retirementIncome.socialSecurityAge': null }))).toBe('$40,359 a year from 67');
-    expect(healthcareFallback(getFor())).toBe('estimated from age');
-    expect(healthcareFallback(getFor({ 'retirementIncome.annualHealthcareCost': 9000 }))).toBe('$9,000 a year');
   });
 
   it('the line in place of the results', () => {

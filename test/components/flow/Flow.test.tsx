@@ -5,7 +5,10 @@
  */
 
 import React from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 import { Flow, FlowStep, FlowWire } from '@/components/flow';
 
@@ -65,6 +68,25 @@ describe('Flow', () => {
     expect(body.className).toContain('[&_.text-muted-foreground]:text-highlight-foreground/80');
   });
 
+  it("opens a step's math from the i beside its title, outside the heading, and shows none without math", async () => {
+    const user = userEvent.setup();
+    render(
+      <Flow aria-label="Steps">
+        <FlowStep number={1} title="Holdings" math={[{ expression: '4,500 + 850', result: '5,350' }]} />
+        <FlowStep number={2} title={<span>Do this</span>} mathLabel="the plan" math={[{ heading: 'Roth IRA' }]} />
+        <FlowStep number={3} title="After" math={[]} />
+        <FlowStep number={4} title="Placement" math={null} />
+      </Flow>
+    );
+    const holdings = screen.getByRole('listitem', { name: 'Holdings' });
+    expect(within(holdings).getByRole('heading')).toHaveTextContent(/^1Holdings$/);
+    await user.click(within(holdings).getByRole('button', { name: 'Show the math for Holdings' }));
+    expect(screen.getByRole('dialog', { name: 'Show the math for Holdings' })).toHaveTextContent('4,500 + 850 = 5,350');
+    expect(screen.getByRole('button', { name: 'Show the math for the plan' })).toBeInTheDocument();
+    expect(within(screen.getByRole('listitem', { name: 'After' })).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('listitem', { name: 'Placement' })).queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('hides a wire without a label and shows a labelled one', () => {
     const { container } = render(
       <ol>
@@ -101,5 +123,13 @@ describe('Flow', () => {
     );
     expect(screen.getByRole('list', { name: 'Steps' })).not.toHaveAttribute('data-flowing');
     expect(container.querySelector('[data-wire]')?.className).toContain('wire-run:before:animate-flow-fall');
+  });
+
+  it('stops the wires only under reduced motion: the wire-run variant reads no pause attribute', () => {
+    const css = readFileSync(resolve(__dirname, '../../../app/globals.css'), 'utf8');
+    const variant = /@custom-variant wire-run \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(variant).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(variant).toContain('@slot;');
+    expect(css).not.toContain('data-motion');
   });
 });

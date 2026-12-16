@@ -1,7 +1,8 @@
 /**
  * migrateProfile: the seam the persist `migrate` hook calls. Every payload,
- * whatever its version, is normalized against the v3 defaults; no conversion
- * step runs, because production never stored a profile older than v3.
+ * whatever its version, is normalized against the v4 defaults. The one
+ * conversion step is v3 to v4: a profile saved before v4 counted Social
+ * Security, so it loads with retirementIncome.includeSocialSecurity on.
  *
  * The older-version fixtures are what the v1 store wrote to localStorage
  * under 'bufo-profile' (the `state.profile` part of `{ state, version: 1 }`):
@@ -104,7 +105,7 @@ describe('migrateProfile from an older version (normalize only)', () => {
     }).not.toThrow();
     if (!p) throw new Error('no profile');
     const defaults = getDefaultFinancialProfile();
-    expect(p.version).toBe(3);
+    expect(p.version).toBe(4);
     expect(p.updatedAt).toBe(1761000000000);
     expect(p.person).toEqual({ age: 38, state: 'CA', filingStatus: 'marriedJoint', retirementAge: 58, lifeExpectancy: 90 });
     expect(p.income).toEqual({ ...defaults.income, grossPerPaycheck: 2100, netPerPaycheck: 1550, frequency: 'weekly' });
@@ -130,9 +131,11 @@ describe('migrateProfile from an older version (normalize only)', () => {
     );
     // The answered 140,000 is dropped with its leaf (no conversion step), and
     // the v1 new cash is not moved anywhere: the portfolio is today's example.
-    for (const key of ['portfolio', 'hsa', 'ira', 'retirementIncome', 'debts', 'leverage', 'assumptions'] as const) {
+    for (const key of ['portfolio', 'hsa', 'ira', 'debts', 'leverage', 'assumptions'] as const) {
       expect(p[key]).toEqual(defaults[key]);
     }
+    // Saved before v4, so Social Security stays in the plan.
+    expect(p.retirementIncome).toEqual({ ...defaults.retirementIncome, includeSocialSecurity: true });
   });
 
   it('cleans a hand-edited payload: invalid leaves take defaults, unknown keys and paths go', () => {
@@ -189,9 +192,10 @@ describe('migrateProfile from an older version (normalize only)', () => {
     expect(normalizeProfile({ cash: { targetMonths: 1 } }).cash.targetMonths).toBe(1);
   });
 
-  it('returns normalizeProfile of any older payload', () => {
+  it('returns normalizeProfile of any older payload, with Social Security counted', () => {
     for (const payload of [V1_DEFAULT, V1_ALL_PROVIDED, V1_GARBAGE]) {
-      const expected = normalizeProfile(payload);
+      const normalized = normalizeProfile(payload);
+      const expected = { ...normalized, retirementIncome: { ...normalized.retirementIncome, includeSocialSecurity: true } };
       expect(migrateProfile(payload)).toEqual(expected);
     }
   });
@@ -202,9 +206,46 @@ describe('migrateProfile from an older version (normalize only)', () => {
   });
 });
 
+describe('v3 to v4: Social Security', () => {
+  /** A v3 payload as stored: the leaf did not exist yet. */
+  const storedV3 = () => {
+    const raw = JSON.parse(JSON.stringify({ ...getDefaultFinancialProfile(), version: 3, provided: ['person.age'] }));
+    delete raw.retirementIncome.includeSocialSecurity;
+    return raw;
+  };
+
+  it('is off for a new profile', () => {
+    expect(getDefaultFinancialProfile().retirementIncome.includeSocialSecurity).toBe(false);
+    expect(migrateProfile(null).retirementIncome.includeSocialSecurity).toBe(false);
+  });
+
+  it('turns on for a profile saved under version 3, and keeps everything else', () => {
+    const p = migrateProfile(storedV3(), 3);
+    expect(p.retirementIncome.includeSocialSecurity).toBe(true);
+    expect(p.version).toBe(4);
+    expect(p.provided).toEqual(['person.age']);
+    expect({ ...p, retirementIncome: { ...p.retirementIncome, includeSocialSecurity: false } }).toEqual(
+      normalizeProfile(storedV3())
+    );
+    // A v3 payload without a retirementIncome section at all is counted too.
+    const bare = storedV3();
+    delete bare.retirementIncome;
+    expect(migrateProfile(bare, 3).retirementIncome.includeSocialSecurity).toBe(true);
+  });
+
+  it('keeps a stored choice, and leaves a version 4 payload without the leaf at the default', () => {
+    const off = storedV3();
+    off.retirementIncome.includeSocialSecurity = false;
+    expect(migrateProfile(off, 3).retirementIncome.includeSocialSecurity).toBe(false);
+    expect(migrateProfile(storedV3(), 4).retirementIncome.includeSocialSecurity).toBe(false);
+    const on = { ...getDefaultFinancialProfile(), retirementIncome: { ...getDefaultFinancialProfile().retirementIncome, includeSocialSecurity: true } };
+    expect(migrateProfile(on, 4).retirementIncome.includeSocialSecurity).toBe(true);
+  });
+});
+
 describe('migrateProfile at the current version', () => {
-  it('is version 3', () => {
-    expect(PROFILE_VERSION).toBe(3);
+  it('is version 4', () => {
+    expect(PROFILE_VERSION).toBe(4);
   });
 
   it('normalizes only: a stored v3 profile that holds removed v2 leaves loses those leaves and nothing else', () => {

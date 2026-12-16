@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -29,7 +29,6 @@ import {
   paidInLabel,
   resultHeadline,
   resultLines,
-  resultText,
   timingBehindRow,
   timingLines,
   timingRows,
@@ -97,7 +96,6 @@ beforeEach(() => {
   clearBrowserState();
   resetProfileStore();
   store.getState().reset();
-  usePreferencesStore.getState().setShowMath(false);
   usePreferencesStore.getState().setDisplayMode('today');
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -253,23 +251,27 @@ describe('the drawing example', () => {
     expect(screen.queryByRole('button', { name: 'Show the math for Fund fee' })).not.toBeInTheDocument();
   });
 
-  it('with Show math on, shows each step its own lines and no peeks', async () => {
+  it("has no Show math switch: each step's math opens from the i beside its title", async () => {
     const user = userEvent.setup();
     await renderPage();
-    await user.click(screen.getByRole('switch', { name: 'Show math' }));
-    expect(screen.queryAllByRole('button', { name: /^Show the math/ })).toHaveLength(0);
-    const panel = (title: string) => within(step(title)).getByTestId('math-panel');
+    expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
+    const peek = async (title: string) => {
+      await user.click(within(step(title)).getByRole('button', { name: `Show the math for ${title}` }));
+      return screen.getByRole('dialog', { name: `Show the math for ${title}` });
+    };
     const t = trace();
-    expect(panel('What goes in')).toHaveTextContent(inputLines(t).map(lineText).join(''));
-    expect(panel('What goes in')).toHaveTextContent('25,000 + 500 x 480 = 265,000 paid in');
-    expect(panel('The 2x fund')).toHaveTextContent(fundLines(t).map(lineText).join(''));
-    expect(panel('After 40 years')).toHaveTextContent(resultLines(t, 'today').map(lineText).join(''));
-    expect(panel('Good and bad markets')).toHaveTextContent(marketLines(t).map(lineText).join(''));
-    expect(panel('Year by year')).toHaveTextContent(chartLines(t).map(lineText).join(''));
-    // Steps 6 and 7 show nothing until opened.
-    expect(within(step('Monthly or once a year')).queryByTestId('math-panel')).not.toBeInTheDocument();
-    await user.click(within(step('Monthly or once a year')).getByRole('button', { name: 'Open' }));
-    expect(panel('Monthly or once a year')).toHaveTextContent(timingLines(t, 'today').map(lineText).join(''));
+    const inputs = await peek('What goes in');
+    expect(inputs).toHaveTextContent(inputLines(t).map(lineText).join(''));
+    expect(inputs).toHaveTextContent('25,000 + 500 x 480 = 265,000 paid in');
+    expect(await peek('The 2x fund')).toHaveTextContent(fundLines(t).map(lineText).join(''));
+    expect(await peek('After 40 years')).toHaveTextContent(resultLines(t, 'today').map(lineText).join(''));
+    expect(await peek('Good and bad markets')).toHaveTextContent(marketLines(t).map(lineText).join(''));
+    expect(await peek('Year by year')).toHaveTextContent(chartLines(t).map(lineText).join(''));
+    // Step 6 has no i until opened.
+    const six = step('Monthly or once a year');
+    expect(within(six).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
+    await user.click(within(six).getByRole('button', { name: 'Open' }));
+    expect(await peek('Monthly or once a year')).toHaveTextContent(timingLines(t, 'today').map(lineText).join(''));
   });
 
   it('opens and closes step 6: the timing table and the share behind, no sentences', async () => {
@@ -303,7 +305,7 @@ describe('the drawing example', () => {
     const method = methodText(trace());
     const paragraphs = Array.from(seven.querySelectorAll('p')).map((p) => p.textContent);
     expect(paragraphs).toEqual(method.risk);
-    expect(within(seven).getByTestId('math-panel')).toHaveTextContent(method.lines.map(lineText).join(''));
+    expect(seven).toHaveTextContent(method.lines.map(lineText).join(''));
     expect(within(within(seven).getByRole('region', { name: 'Not modeled' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(
       method.notModeled
     );
@@ -325,15 +327,9 @@ describe('the drawing example', () => {
     expect(screen.getByText('2x typical: $145,679 more, +18.8%')).toBeInTheDocument();
   });
 
-  it('copies the result as plain text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  it('has no Copy button', async () => {
     await renderPage();
-    await act(async () => {
-      fireEvent.click(within(step('After 40 years')).getByRole('button', { name: 'Copy' }));
-    });
-    expect(writeText).toHaveBeenCalledWith(resultText(trace(), 'today'));
-    expect(writeText.mock.calls[0][0]).toMatch(/^After 40 years: 202 of 500 markets where 2x ends behind the index fund \(40%\)\n/);
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('marks a re-run as updating and keeps the last results on screen', async () => {

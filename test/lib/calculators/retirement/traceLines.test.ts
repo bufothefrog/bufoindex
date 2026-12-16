@@ -19,6 +19,7 @@ import {
   healthcareLabel,
   keyPoints,
   mathRate,
+  monthlyLabel,
   needHaveBars,
   num,
   otherIncomeLines,
@@ -26,8 +27,8 @@ import {
   rate,
   resultHeadline,
   resultLines,
-  resultText,
   retirementLines,
+  saveMoreOptions,
   scenarioLabel,
   scenarioLines,
   scenarioRows,
@@ -170,15 +171,6 @@ describe('the drawing example, today\'s dollars', () => {
       "41,000 / 12 x (1 - 6.68%) = 3,188 a month after tax, today's dollars",
       'the tax rate is the 2026 federal tax on that income, over the income',
     ]);
-    expect(resultText(T, 'today')).toBe(
-      [
-        'Does it last to 90? 998 of 1,000 runs still have money at 90 (99.8%)',
-        '$3,188 a month for 25 years',
-        'What if:',
-        'Retire at 58, save $500 more: 88.3%',
-        'Spend $2,888 a month: 99.9%',
-      ].join('\n')
-    );
   });
 
   it('no scenario label names a judgment', () => {
@@ -261,6 +253,30 @@ describe('the drawing example, nominal dollars', () => {
     expect(texts(resultLines(T, 'nominal')).slice(-1)).toEqual(['3,188 x 1.03^35 = 8,972 a month at 65']);
     expect(texts(yearLines(T, 'nominal')).some((line) => line.endsWith('today'))).toBe(false);
     expect(yearRows(T, 'nominal')[36]).toMatchObject({ incomeNeed: '$115,368', healthcare: '$48,854', withdrawal: '$164,222' });
+  });
+});
+
+describe('the drawing example with Social Security left out', () => {
+  const off = traceOf({ ...EXAMPLE, includeSocialSecurity: false });
+
+  it('the row says so, and no math line claims it', () => {
+    expect(socialSecurityLabel(off)).toBe('not included');
+    expect(texts(otherIncomeLines(off)).slice(0, 5)).toEqual([
+      "## Social Security, not included, a year in today's dollars",
+      '40,359 x 70% = 28,251 claimed at 62',
+      '40,359 x 100% = 40,359 claimed at 67',
+      '40,359 x 124% = 50,045 claimed at 70',
+      'the plan leaves it out, so it offsets no withdrawal',
+    ]);
+    const years = texts(yearLines(off, 'today'));
+    expect(years.some((line) => line.includes('Social Security'))).toBe(false);
+    expect(years).toContain('115,368 need + 48,854 healthcare = 164,222 withdrawal');
+    expect(keyPoints(off, 'today').map((p) => p.id)).toEqual(['retirement', 'depleted']);
+    expect(resultHeadline(off)).toEqual({ count: '272 of 1,000', caption: 'runs still have money at 90', percent: '27.2%' });
+  });
+
+  it('with it counted the label and lines are the ones above', () => {
+    expect(socialSecurityLabel(T)).toBe('$40,359 a year from 67');
   });
 });
 
@@ -366,9 +382,6 @@ describe('other plans', () => {
       '## 64 to 65, last year, 6.52% return',
     ]);
     expect(texts(yearLines(t, 'today'))).toHaveLength(7);
-    expect(resultText({ ...t, scenarios: t.scenarios.slice(0, 1) }, 'today')).toBe(
-      'Does it last to 65? 1,000 of 1,000 runs still have money at 65 (100%)\n$3,188 a month for 0 years'
-    );
   });
 
   it('a one-year span reads "1 year"; a scenario that changes nothing names its retirement age', () => {
@@ -376,5 +389,65 @@ describe('other plans', () => {
     expect(yearsLabel(t)).toBe('1 year saving, 1 year spending');
     const same = { ...T.scenarios[1], changes: [], retirementAge: 65 };
     expect(scenarioLabel(T, same, 'today')).toBe('Retire at 65');
+  });
+});
+
+describe('save more or less', () => {
+  it('the wire under About you', () => {
+    expect(monthlyLabel(T)).toBe('$1,220 a month');
+  });
+
+  it('the plan, then one chip per rerun with its share of runs', () => {
+    const options = saveMoreOptions(T, 'today');
+    expect(options.map((o) => [o.delta, o.chip, o.monthly])).toEqual([
+      [0, '', 1220],
+      [-1000, '-$1,000: 0.1%', 220],
+      [-500, '-$500: 81.8%', 720],
+      [100, '+$100: 99.9%', 1320],
+      [200, '+$200: 99.9%', 1420],
+      [500, '+$500: 100%', 1720],
+      [1000, '+$1,000: 100%', 2220],
+    ]);
+  });
+
+  it('the plan option repeats steps 4 and 5', () => {
+    const [plan] = saveMoreOptions(T, 'today');
+    expect(plan.bars).toEqual(needHaveBars(T, 'today'));
+    expect(plan.headline).toEqual(resultHeadline(T));
+  });
+
+  it('+$500: the need is the plan\'s, the have and the runs its own', () => {
+    const more = saveMoreOptions(T, 'today')[5];
+    // 4,067,574.63 / 1.03^35 = 1,445,548 today; the need stays 2,884,209 / 1.03^35 = 1,025,000.
+    expect(more.bars.map((b) => b.value)).toEqual(['$1,025,000', '$1,445,548']);
+    expect(more.bars[1].fraction).toBe(1);
+    expect(more.bars[0].fraction).toBeCloseTo(2884209.0157 / 4067574.6309, 9);
+    expect(more.headline).toEqual({ count: '1,000 of 1,000', caption: 'runs still have money at 90', percent: '100%' });
+    expect(texts(more.lines)).toEqual([
+      '1,720 x 12 = 20,640 saved a year',
+      '## Have at 65',
+      "each year grows at the target-date fund's return for that age, 9.4% at 30 to 6.52% at 64",
+      '25,000 + 1,720 a month for 35 years = 4,067,575 have',
+      '1,000 / 1,000 = 100%',
+    ]);
+  });
+
+  it('future dollars: the bars in the retirement year\'s dollars', () => {
+    const more = saveMoreOptions(T, 'nominal')[5];
+    expect(more.bars.map((b) => b.value)).toEqual(['$2,884,209', '$4,067,575']);
+  });
+
+  it('custom returns and a yearly part: the two-part projection on the rerun saving', () => {
+    const less = saveMoreOptions(CASE('exceedingYearStart'), 'today')[1];
+    expect(less.chip).toBe('-$1,000: 99.7%');
+    expect(texts(less.lines).slice(0, 2)).toEqual([
+      '1,500 x 12 = 18,000 saved a year',
+      'of which 12,000 at the start of each year, 500 at the end of each month',
+    ]);
+    const custom = saveMoreOptions(CASE('fallingCustom'), 'today')[1];
+    expect(texts(custom.lines)[2]).toMatch(/^80,000 x 1\.\d+\^20 = [\d,]+ from today's balance$/);
+    expect(texts(custom.lines)[3]).toMatch(/^300 a month for 20 years at [\d.]+% = [\d,]+ from saving$/);
+    expect(texts(custom.lines)[4]).toMatch(/ = 543,576 have$/);
+    expect(custom.headline.count).toBe('0 of 1,000');
   });
 });

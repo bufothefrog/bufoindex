@@ -22,6 +22,7 @@ import type {
   RetirementTraceProjection,
   RetirementTraceReturnSpread,
   RetirementTraceRow,
+  RetirementTraceSaveMore,
   RetirementTraceScenario,
   RetirementTraceWithdrawal,
 } from './retirementTrace';
@@ -34,6 +35,9 @@ const TDF_STOCK_RETURN = 0.10;
 const TDF_BOND_RETURN = 0.04;
 const TDF_STOCK_VOLATILITY = 0.18;
 const TDF_BOND_VOLATILITY = 0.06;
+
+/** The monthly saving changes the engine reruns the plan with ("save more or less"), dollars a month. */
+export const SAVE_MORE_STEPS: readonly number[] = [-1000, -500, 100, 200, 500, 1000];
 
 // The healthcare model's cost rises by this share per year of age from this age on.
 const HEALTHCARE_AGE_STEP_FROM = 65;
@@ -129,6 +133,8 @@ export interface RetirementInputs {
   inflationRate: number;
   socialSecurityAge: number;
   socialSecurityBenefit: number;
+  /** false leaves Social Security out of every withdrawal (no offset); absent or true counts it. */
+  includeSocialSecurity?: boolean;
   healthcareCostMultiplier: number;
   volatility: number;
   filingStatus: RetirementFilingStatus;
@@ -441,7 +447,7 @@ export function calculateEffectiveTaxRate(
  * benefit inflate at the general inflation rate from today, while healthcare
  * inflates at HEALTHCARE_INFLATION_RATE from today. The Social Security
  * benefit is claiming-age adjusted and only offsets withdrawals once the
- * retiree reaches socialSecurityAge. The result is floored at zero — Social
+ * retiree reaches socialSecurityAge, and never when includeSocialSecurity is false. The result is floored at zero — Social
  * Security in excess of spending does not grow the portfolio in this model.
  */
 function calculateNetAnnualWithdrawal(inputs: RetirementInputs, yearsSinceRetirement: number): number {
@@ -462,7 +468,7 @@ function netAnnualWithdrawalParts(inputs: RetirementInputs, yearsSinceRetirement
   );
 
   let socialSecurityIncome = 0;
-  if (age >= inputs.socialSecurityAge) {
+  if (inputs.includeSocialSecurity !== false && age >= inputs.socialSecurityAge) {
     socialSecurityIncome =
       calculateSocialSecurityBenefit(inputs.socialSecurityBenefit, inputs.socialSecurityAge) *
       Math.pow(1 + inputs.inflationRate, yearsFromToday);
@@ -708,6 +714,7 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
       ageStep: HEALTHCARE_AGE_STEP,
     },
     scenarios: generated.map((entry) => entry.trace),
+    saveMore: saveMoreRuns(inputs, projection, baseRequiredBalance),
     rows,
     keyPoints: keyPointsOf(inputs, rows),
   };
@@ -719,6 +726,36 @@ export function calculateRetirementAnalysis(inputs: RetirementInputs): Retiremen
     initialWithdrawalRate,
     trace,
   };
+}
+
+/**
+ * The plan with each SAVE_MORE_STEPS change to its monthly saving, the yearly
+ * part kept (splitSchedule clamps it to a smaller total). A step that would
+ * take the saving below 0 is left out.
+ */
+function saveMoreRuns(
+  inputs: RetirementInputs,
+  plan: RetirementTraceProjection,
+  requiredBalance: number
+): RetirementTraceSaveMore[] {
+  return SAVE_MORE_STEPS.filter((delta) => inputs.monthlySavings + delta >= 0).map((delta) => {
+    const run: RetirementInputs = { ...inputs, monthlySavings: inputs.monthlySavings + delta };
+    // The glide-path returns do not depend on the saving, so a TDF run keeps the plan's.
+    const projection: RetirementTraceProjection =
+      plan.kind === 'tdf'
+        ? { ...plan, projectedBalance: calculateProjectedBalanceTDF(run) }
+        : customProjection(run);
+    const schedule = splitSchedule(run.monthlySavings, run.yearStartSavings);
+    return {
+      delta,
+      monthlySavings: run.monthlySavings,
+      schedule: { monthly: schedule.monthly, yearStart: schedule.yearStart },
+      projection,
+      projectedBalance: projection.projectedBalance,
+      balanceGap: projection.projectedBalance - requiredBalance,
+      monteCarlo: monteCarloCounts(run, 1000),
+    };
+  });
 }
 
 function startRow(inputs: RetirementInputs): RetirementTraceRow {
@@ -769,6 +806,7 @@ function socialSecurityTrace(inputs: RetirementInputs): RetirementTrace['socialS
     yearlyBenefit: calculateSocialSecurityBenefit(inputs.socialSecurityBenefit, age),
   });
   return {
+    included: inputs.includeSocialSecurity !== false,
     baseBenefit: inputs.socialSecurityBenefit,
     fullRetirementAge: RetirementConstants.SS_FULL_RETIREMENT_AGE,
     claimingAge: inputs.socialSecurityAge,
@@ -794,7 +832,8 @@ function keyPointsOf(inputs: RetirementInputs, rows: readonly RetirementTraceRow
   const ssAge = inputs.socialSecurityAge;
   return {
     retirement: { age: inputs.retirementAge, balance: at(inputs.retirementAge).balance },
-    socialSecurityStartAge: ssAge > inputs.retirementAge && ssAge < inputs.lifeExpectancy ? ssAge : null,
+    socialSecurityStartAge:
+      inputs.includeSocialSecurity !== false && ssAge > inputs.retirementAge && ssAge < inputs.lifeExpectancy ? ssAge : null,
     end: { age: last.age, balance: last.balance },
     depletionAge: depleted ? depleted.age : null,
   };

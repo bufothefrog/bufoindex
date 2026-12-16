@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 /**
- * The small controls the flow pages share: chips, the header pill and its
- * Copy variant, rows, account headings, the edit fields' look, muted text
- * buttons and the horizontal bar. Each takes what to show as props.
+ * The small controls the flow pages share: chips, the header pill, rows,
+ * account headings, the edit fields' look, muted text buttons and the
+ * horizontal bar. Each takes what to show as props.
  */
 
 const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background';
@@ -26,6 +26,7 @@ export interface ChipProps {
   'aria-controls'?: string;
   'aria-label'?: string;
   id?: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }
 
@@ -40,7 +41,7 @@ export function Chip({ pressed, onClick, filled = false, children, ...aria }: Ch
       aria-pressed={pressed}
       onClick={onClick}
       {...aria}
-      className={cn(CHIP, filled ? 'bg-ink text-background' : CHIP_OUTLINED, FOCUS)}
+      className={cn(CHIP, filled ? 'bg-ink text-background' : CHIP_OUTLINED, FOCUS, 'disabled:cursor-not-allowed disabled:opacity-40')}
     >
       {children}
     </button>
@@ -67,7 +68,7 @@ export interface PillProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
   ref?: React.Ref<HTMLButtonElement>;
 }
 
-/** The small outlined button on a step header (Edit, Copy, Open). */
+/** The small outlined button on a step header (Edit, Open). */
 export function Pill({ children, className, ...props }: PillProps) {
   return (
     <button
@@ -105,43 +106,6 @@ export function PillLink({ href, children, className, ...aria }: PillLinkProps) 
     >
       {children}
     </Link>
-  );
-}
-
-type CopyState = 'idle' | 'copied' | 'failed';
-
-const COPY_LABEL: Record<CopyState, string> = { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' };
-
-export interface CopyPillProps {
-  /** The text put on the clipboard. */
-  text: string;
-  className?: string;
-}
-
-/** The header pill that copies a step's text and says Copied (or Copy failed) for two seconds. */
-export function CopyPill({ text, className }: CopyPillProps) {
-  const [copy, setCopy] = useState<CopyState>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const onCopy = async () => {
-    let next: CopyState = 'copied';
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      next = 'failed';
-    }
-    setCopy(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopy('idle'), 2000);
-  };
-
-  return (
-    <Pill onClick={onCopy} aria-live="polite" className={className}>
-      {COPY_LABEL[copy]}
-    </Pill>
   );
 }
 

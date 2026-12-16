@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo } from 'react';
-import { Flow, FlowWire, ShowMathToggle, type MathLine } from '@/components/flow';
+import { Flow, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
@@ -26,7 +26,6 @@ import {
   paidInLabel,
   resultHeadline,
   resultLines,
-  resultText,
   tableHeads,
   timingBehindRow,
   timingLines,
@@ -35,7 +34,6 @@ import {
   typicalRows,
 } from '@/lib/calculators/leverage/traceLines';
 import { leverageRunner, useLeverageStore } from '@/lib/store/leverageStore';
-import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { DISPLAY_INFLATION_ASSUMPTION } from '@/lib/utils/displayDollars';
 import FundStep from './FundStep';
 import InputsStep from './InputsStep';
@@ -64,8 +62,6 @@ export default function LeveragePlanner() {
   const errors = store((s) => s.errors);
   const stale = store((s) => s.stale);
   const pending = store((s) => s.pending);
-  const showMath = usePreferencesStore((s) => s.showMath);
-  const setShowMath = usePreferencesStore((s) => s.setShowMath);
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION, { basis: 'fixed' });
   const mode = dollarDisplay.mode;
 
@@ -92,7 +88,6 @@ export default function LeveragePlanner() {
       typical: typicalRows(trace, mode),
       gap: gapLabel(trace, mode),
       resultMath: resultLines(trace, mode) as MathLine[],
-      copyText: resultText(trace, mode),
       heads: tableHeads(trace),
       marketRows: marketRows(trace, mode),
       monthsBehind: monthsBehindRow(trace),
@@ -112,7 +107,6 @@ export default function LeveragePlanner() {
     <CalculatorScope id="leverage">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-sm font-bold tracking-[-0.03em] sm:text-title">{titleText(get)}</h1>
-        <ShowMathToggle checked={showMath} onCheckedChange={setShowMath} />
       </div>
       <Settings get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
 
@@ -124,7 +118,6 @@ export default function LeveragePlanner() {
             title={view?.titles.inputs ?? 'What goes in'}
             error={ready ? inputError(errors) : undefined}
             mathLines={view?.inputMath ?? null}
-            showMath={showMath}
           />
           <FlowWire label={view?.paidIn} />
           <FundStep
@@ -133,7 +126,6 @@ export default function LeveragePlanner() {
             title={fundTitleText(get)}
             drag={view?.drag ?? null}
             mathLines={view?.fundMath ?? null}
-            showMath={showMath}
           />
           {view ? (
             <>
@@ -143,9 +135,7 @@ export default function LeveragePlanner() {
                 headline={view.headline}
                 typicalHeading={TYPICAL_HEADING}
                 typical={view.typical}
-                copyText={view.copyText}
                 mathLines={view.resultMath}
-                showMath={showMath}
                 updating={pending}
               />
               <FlowWire label={view.gap} />
@@ -155,7 +145,6 @@ export default function LeveragePlanner() {
                 rows={view.marketRows}
                 monthsBehind={view.monthsBehind}
                 mathLines={view.marketMath}
-                showMath={showMath}
               />
               <FlowWire />
               <YearStep
@@ -164,7 +153,6 @@ export default function LeveragePlanner() {
                 keyPoints={view.keyPoints}
                 chartLabel={view.chartLabel}
                 mathLines={view.chartMath}
-                showMath={showMath}
               />
               <FlowWire />
               <TimingStep
@@ -173,7 +161,6 @@ export default function LeveragePlanner() {
                 rows={view.timingRows}
                 behind={view.timingBehind}
                 mathLines={view.timingMath}
-                showMath={showMath}
               />
               <FlowWire />
               <MethodStep title={view.titles.method} method={view.method} />

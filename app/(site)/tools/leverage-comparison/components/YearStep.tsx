@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { FlowStep, MathPanel, type MathLine } from '@/components/flow';
+import { FlowStep, type MathLine } from '@/components/flow';
 import { KeyPointChart, KeyPointList, type ChartSeries } from '@/components/ui/charts';
 import { ownUnitTick } from '@/lib/chart-scale';
 import { yearTick } from '@/lib/calculators/leverage/pageText';
@@ -16,11 +16,10 @@ export interface YearStepProps {
   /** The chart's accessible name. */
   chartLabel: string;
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 5: the 2x typical (thick), the index typical (muted) and the 2x bad market (dashed) by year, the end points numbered and named. */
-export default function YearStep({ title, points, keyPoints, chartLabel, mathLines, showMath }: YearStepProps) {
+export default function YearStep({ title, points, keyPoints, chartLabel, mathLines }: YearStepProps) {
   const line = (id: string, style: ChartSeries['style'], pick: (p: LeverageTracePoint) => number): ChartSeries => ({
     id,
     style,
@@ -33,7 +32,7 @@ export default function YearStep({ title, points, keyPoints, chartLabel, mathLin
   ];
   const end = points.length > 0 ? points[points.length - 1].years : 0;
   return (
-    <FlowStep number={5} title={title}>
+    <FlowStep number={5} title={title} math={mathLines}>
       <KeyPointChart
         series={series}
         markers={keyPoints.map((k) => ({ n: k.number, x: end, y: k.balance }))}
@@ -43,7 +42,6 @@ export default function YearStep({ title, points, keyPoints, chartLabel, mathLin
         label={chartLabel}
       />
       <KeyPointList items={keyPoints.map((k) => ({ n: k.number, label: k.label }))} />
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

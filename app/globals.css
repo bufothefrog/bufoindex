@@ -20,13 +20,11 @@
 
 /*
   wire-run: the wires' dots move, always, unless the visitor prefers reduced
-  motion or paused it in the footer (data-motion="paused" on the root).
+  motion. There is no pause control, by the owner's choice.
 */
 @custom-variant wire-run {
   @media (prefers-reduced-motion: no-preference) {
-    &:where(:root:not([data-motion='paused']) *) {
-      @slot;
-    }
+    @slot;
   }
 }
 
@@ -53,7 +51,7 @@
     figures and formulas; sans sizes carry words.
       text-badge   11px  step number badge, the "i" of InfoPeek
       text-chip    12px  wire labels, popover lines on a phone
-      text-math    13px  MathPanel lines, Show math label
+      text-math    13px  math lines
       text-row     14px  row and slider labels, slider values
       text-body    15px  running text
       text-step    16px  step titles

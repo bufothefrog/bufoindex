@@ -14,6 +14,8 @@ import {
   TAXABLE_TIMING,
   SOCIAL_SECURITY_BENEFIT,
   TARGET_RETIREMENT_INCOME,
+  PLAN_TO_AGES,
+  planToChoices,
   tdfProfileFor,
 } from '@/lib/calculators/retirement/fields';
 import { RETIREMENT_FORM } from '@/lib/calculators/retirement/form';
@@ -121,7 +123,7 @@ describe('retirement form: screens', () => {
       'monthly-investing': ['investing.monthlyContribution', 'investing.taxableTiming'],
       target: ['person.retirementAge', 'spending.targetRetirementIncome', 'person.lifeExpectancy'],
       'ss-healthcare': ['retirementIncome.socialSecurityBenefit', 'retirementIncome.annualHealthcareCost'],
-      claiming: ['retirementIncome.socialSecurityAge'],
+      claiming: ['retirementIncome.socialSecurityAge', 'retirementIncome.includeSocialSecurity'],
       assumptions: [
         'assumptions.retirement.riskProfile',
         'assumptions.retirement.inflationRate',
@@ -235,11 +237,14 @@ describe('retirement form: screens', () => {
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('ss-healthcare'), fromDefaults({ 'retirementIncome.socialSecurityBenefit': 30000 }))
     ).toBe('Social Security $30,000/yr, typical healthcare cost');
-    expect(summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults())).toBe('claim at 67 (full)');
+    expect(summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults())).toBe('claim at 67 (full), without Social Security');
+    expect(
+      summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults({ 'retirementIncome.includeSocialSecurity': true }))
+    ).toBe('claim at 67 (full)');
     // A stored age between the choices reads as the nearest choice.
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('claiming'), fromDefaults({ 'retirementIncome.socialSecurityAge': 64 }))
-    ).toBe('claim at 62 (early)');
+    ).toBe('claim at 62 (early), without Social Security');
   });
 
   it('puts no filing-status note on the basics screen, whatever status is saved', () => {
@@ -416,5 +421,16 @@ describe('retirement form: contribution timing on the Monthly investing card', (
     expect(
       summarizeScreen(RETIREMENT_FORM, screen('monthly-investing'), fromDefaults({ 'investing.taxableTiming': 'yearStart' }))
     ).toBe('saving $1,540/mo, Taxable investing once a year, at the start');
+  });
+});
+
+describe('plan-to chips', () => {
+  it('offers 85, 90, 95 and 100, and keeps a saved age that is not one of them, in order', () => {
+    expect(PLAN_TO_AGES).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(90)).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(87)).toEqual([85, 87, 90, 95, 100]);
+    expect(planToChoices(60)).toEqual([60, 85, 90, 95, 100]);
+    expect(planToChoices(null)).toEqual([85, 90, 95, 100]);
+    expect(planToChoices(87.5)).toEqual([85, 90, 95, 100]);
   });
 });

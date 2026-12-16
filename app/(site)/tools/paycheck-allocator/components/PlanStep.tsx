@@ -1,21 +1,18 @@
 import React from 'react';
-import { CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
+import { FlowStep, InfoPeek, RollingText, type MathLine } from '@/components/flow';
 import type { ResultLine } from '@/lib/calculators/paycheck/traceLines';
 
 export interface PlanStepProps {
   lines: readonly ResultLine[];
   /** "$0 left". */
   left: string;
-  /** The plan as plain text, for Copy. */
-  copyText: string;
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 5, the yellow result: one line per allocation in the engine's order, then what is left. */
-export default function PlanStep({ lines, left, copyText, mathLines, showMath }: PlanStepProps) {
+export default function PlanStep({ lines, left, mathLines }: PlanStepProps) {
   return (
-    <FlowStep number={5} title="Do this each paycheck" variant="result" right={<CopyPill text={copyText} />}>
+    <FlowStep number={5} title="Do this each paycheck" math={mathLines} variant="result">
       {lines.length === 0 ? (
         <p className="text-row">Nothing to place.</p>
       ) : (
@@ -33,7 +30,7 @@ export default function PlanStep({ lines, left, copyText, mathLines, showMath }:
                       <span className="min-w-0 break-words">
                         <RollingText text={head} />
                       </span>
-                      {!showMath && <InfoPeek label={`Show the math for ${head}`} lines={line.lines} side="right" />}
+                      <InfoPeek label={`Show the math for ${head}`} lines={line.lines} side="right" />
                     </div>
                     {line.detail && <div className="pt-[3px] font-mono text-math leading-normal font-medium">{line.detail}</div>}
                   </div>
@@ -47,7 +44,6 @@ export default function PlanStep({ lines, left, copyText, mathLines, showMath }:
           <p className="pt-1.5 pb-0.5 text-right font-mono text-math leading-normal font-medium">{left}</p>
         </>
       )}
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

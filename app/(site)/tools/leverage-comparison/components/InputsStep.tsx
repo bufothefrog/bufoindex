@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlowStep, MathPanel, MoneySliderRow, SliderRow, TextButton, type MathLine } from '@/components/flow';
+import { FlowStep, MoneySliderRow, SliderRow, TextButton, type MathLine } from '@/components/flow';
 import { derivedMonthlyContribution, derivedStartingBalance, derivedYears } from '@/lib/calculators/leverage/bindings';
 import { MONTHLY_CONTRIBUTION, STARTING_BALANCE, YEARS } from '@/lib/calculators/leverage/fields';
 import { OVERRIDE_PATHS, autoMoneyLabel, autoYearsLabel, isAuto } from '@/lib/calculators/leverage/pageText';
@@ -14,7 +14,6 @@ export interface InputsStepProps {
   /** A failing rule on these inputs, shown on the header. */
   error?: string;
   mathLines: readonly MathLine[] | null;
-  showMath: boolean;
 }
 
 const MONTHLY_FLOOR = 5_000;
@@ -54,7 +53,7 @@ function OverrideRow({ get, write, path, label, auto, autoText, row }: OverrideR
  * Step 1: the monthly amount, the years and the starting balance. Each is
  * Auto (the profile's figure) until moved; a text button goes back to Auto.
  */
-export default function InputsStep({ get, write, title, error, mathLines, showMath }: InputsStepProps) {
+export default function InputsStep({ get, write, title, error, mathLines }: InputsStepProps) {
   const monthlyAuto = derivedMonthlyContribution(get);
   const yearsAuto = derivedYears(get);
   const startingAuto = derivedStartingBalance(get);
@@ -64,7 +63,7 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
     </span>
   ) : undefined;
   return (
-    <FlowStep number={1} title={title} right={right}>
+    <FlowStep number={1} title={title} math={mathLines} right={right}>
       <OverrideRow
         get={get}
         write={write}
@@ -128,7 +127,6 @@ export default function InputsStep({ get, write, title, error, mathLines, showMa
           />
         )}
       />
-      {mathLines && <MathPanel open={showMath} lines={mathLines} />}
     </FlowStep>
   );
 }

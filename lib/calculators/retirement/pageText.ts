@@ -1,6 +1,6 @@
 /**
  * The retirement page's own words and rows that come from the profile rather
- * than the engine: the title, the setting chips, the Saved row and its
+ * than the engine: the title, the dollars chip, the Saved row and its
  * accounts, the pay a year, the Auto labels and the line that stands in for
  * the results while an input rule fails. Pure, plain ASCII.
  */
@@ -21,12 +21,8 @@ import {
 } from '@/lib/profile/accounts';
 import { ACCOUNT_KIND_LABELS } from '@/lib/constants/labels';
 import type { DollarDisplayMode } from '@/lib/utils/displayDollars';
-import { claimingAgeBenefits } from './claiming';
 import { LIFE_EXPECTANCY_AFTER_RETIREMENT } from './fields';
 import { yearlyGrossPay } from './income';
-import { resolveSocialSecurityBenefit } from './socialSecurity';
-
-export { ageChipLabel, taxChipLabel } from '@/lib/calculators/paycheck/pageText';
 
 /** "Can I retire at 65?", the age as the profile holds it. */
 export function titleText(get: Get): string {
@@ -106,28 +102,6 @@ export function payAYearWrites(get: Get, yearly: number): Write[] {
   const meta = PAY_FREQUENCY_META[get(PAY_FREQUENCY.path) as PayFrequency] ?? PAY_FREQUENCY_META['bi-weekly'];
   const perPaycheck = Math.round((Math.max(0, yearly) / meta.perYear) * 100) / 100;
   return [{ path: GROSS_PAY.path, value: perPaycheck }];
-}
-
-// ---------------------------------------------------------------------------
-// Other income, without a run
-// ---------------------------------------------------------------------------
-
-/**
- * The Social Security row's note from the profile, for the moments with no
- * valid run: the benefit claimed at the saved age through the engine's own
- * claiming-age adjustment ("$40,359 a year from 67").
- */
-export function socialSecurityFallback(get: Get): string {
-  const stored = get('retirementIncome.socialSecurityAge');
-  const age = isFiniteNumber(stored) ? stored : RetirementConstants.SS_FULL_RETIREMENT_AGE;
-  const choice = claimingAgeBenefits(resolveSocialSecurityBenefit(get)).find((c) => c.age === age);
-  return choice ? `${formatCurrency(choice.yearlyBenefit)} a year from ${age}` : `from ${age}`;
-}
-
-/** The healthcare row's note from the profile: "estimated from age" or "$9,000 a year". */
-export function healthcareFallback(get: Get): string {
-  const own = get('retirementIncome.annualHealthcareCost');
-  return isFiniteNumber(own) ? `${formatCurrency(own)} a year` : 'estimated from age';
 }
 
 // ---------------------------------------------------------------------------

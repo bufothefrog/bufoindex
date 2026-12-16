@@ -1,27 +1,15 @@
 /**
- * Panels that open in place slide in (the shared panel-open class), only
- * once the visitor has pressed something: a Show math that comes back on
- * load appears at once. Chips, pills and text buttons press.
+ * Panels that open in place slide in (the shared panel-open class). Chips,
+ * pills and text buttons press.
  */
 
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { AddLink, Chip, MathPanel, Pill, SettingChips, TextButton } from '@/components/flow';
-
-const LINES = [{ expression: '1 + 1', result: '2' }];
+import { AddLink, Chip, Pill, SettingChips, TextButton } from '@/components/flow';
 
 describe('panel motion', () => {
-  it('MathPanel: no slide when open from the start or opened before any press, a slide when opened after one', () => {
-    const { rerender } = render(<MathPanel open lines={LINES} />);
-    expect(screen.getByTestId('math-panel')).not.toHaveClass('panel-open');
-    rerender(<MathPanel open={false} lines={LINES} />);
-    fireEvent.pointerDown(window);
-    rerender(<MathPanel open lines={LINES} />);
-    expect(screen.getByTestId('math-panel')).toHaveClass('panel-open');
-  });
-
   it('SettingChips: each panel slides in as it opens', async () => {
     const user = userEvent.setup();
     render(

@@ -1,6 +1,6 @@
 /**
  * The /demo Flow tab: the composed rebalancer flow shows static figures,
- * Show math opens its math panels, and the VXUS x5 peek shows the rule;
+ * each step's "i" opens its math, and the VXUS x5 peek shows the rule;
  * the parts' newer props (line shapes, inputMax, a peek opening right) have
  * entries.
  */
@@ -21,7 +21,7 @@ afterAll(() => {
 });
 
 describe('FlowSection', () => {
-  it('composes the rebalancer flow with the Show math switch and the VXUS x5 peek', async () => {
+  it("composes the rebalancer flow with each step's math and the VXUS x5 peek", async () => {
     const user = userEvent.setup();
     render(<FlowSection idPrefix="t" />);
     const flow = screen.getByRole('list', { name: 'Rebalancing steps' });
@@ -34,17 +34,19 @@ describe('FlowSection', () => {
       'floor(min(500, 580) / 85) = 5'
     );
 
-    const toggles = screen.getAllByRole('switch', { name: 'Show math' });
-    const flowToggle = toggles[toggles.length - 1];
-    const panelsBefore = screen.getAllByTestId('math-panel').length;
-    await user.click(flowToggle);
-    expect(screen.getAllByTestId('math-panel')).toHaveLength(panelsBefore + 3);
-    expect(screen.queryByRole('button', { name: 'Show the math for VXUS x5' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
+    for (const title of ['Shortfall by class', 'Buy this', 'After']) {
+      expect(within(flow).getByRole('button', { name: `Show the math for ${title}` })).toBeInTheDocument();
+    }
+    await user.click(within(flow).getByRole('button', { name: 'Show the math for After' }));
+    expect(screen.getByRole('dialog', { name: 'Show the math for After' }).textContent).not.toBe('');
   });
 
-  it('shows the line shapes, a slider typed past its max and a peek that opens to the right', () => {
+  it('shows the line shapes, a slider typed past its max and a peek that opens to the right', async () => {
+    const user = userEvent.setup();
     render(<FlowSection idPrefix="t" />);
-    expect(screen.getAllByTestId('math-panel').some((panel) => panel.textContent?.includes('10 x $375 = $3,750 freed'))).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Show the line shapes' }));
+    expect(screen.getByRole('dialog', { name: 'Show the line shapes' })).toHaveTextContent('10 x $375 = $3,750 freed');
     expect(screen.getByRole('textbox', { name: 'Brokerage' })).toHaveValue('$1,000');
     expect(screen.getByRole('button', { name: 'Show the math for Sell VTI x10, opening right' })).toBeInTheDocument();
   });

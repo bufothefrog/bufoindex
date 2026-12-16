@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AccountHeading, CopyPill, FlowStep, InfoPeek, MathPanel, RollingText, type MathLine } from '@/components/flow';
+import { AccountHeading, FlowStep, InfoPeek, RollingText, type MathLine } from '@/components/flow';
 import type { PlanAccount } from '@/lib/calculators/portfolio/traceLines';
 import { cn } from '@/lib/utils';
 
@@ -10,21 +10,13 @@ export interface PlanStepProps {
   hasTrades: boolean;
   /** "$3,750 of sales in taxable", or null. */
   taxableSales: string | null;
-  /** The plan as plain text, for Copy. */
-  copyText: string;
   mathLines: readonly MathLine[];
-  showMath: boolean;
 }
 
 /** Step 5, the yellow result: the trades per account in the trace's order, with each account's cash left. */
-export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, mathLines, showMath }: PlanStepProps) {
+export default function PlanStep({ accounts, hasTrades, taxableSales, mathLines }: PlanStepProps) {
   return (
-    <FlowStep
-      number={5}
-      title="Do this"
-      variant="result"
-      right={<CopyPill text={copyText} />}
-    >
+    <FlowStep number={5} title="Do this" math={mathLines} variant="result">
       {!hasTrades ? (
         <p className="text-row">Nothing to trade.</p>
       ) : (
@@ -49,7 +41,7 @@ export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, 
                     <span className="min-w-0 break-words">
                       <RollingText text={`${trade.ticker} x${trade.shares}`} />
                     </span>
-                    {!showMath && <InfoPeek label={`Show the math for ${trade.label}`} lines={trade.lines} side="right" />}
+                    <InfoPeek label={`Show the math for ${trade.label}`} lines={trade.lines} side="right" />
                   </span>
                   <span className="text-right font-mono">
                     <RollingText text={trade.amount} />
@@ -62,7 +54,6 @@ export default function PlanStep({ accounts, hasTrades, taxableSales, copyText, 
         ))
       )}
       {taxableSales && <p className="mt-2 border-t border-highlight-foreground/20 pt-2 font-mono text-math leading-normal">{taxableSales}</p>}
-      <MathPanel open={showMath} lines={mathLines} />
     </FlowStep>
   );
 }

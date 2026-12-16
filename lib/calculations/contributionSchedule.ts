@@ -48,17 +48,6 @@ export function splitSchedule(monthlyTotal: number, yearStartPerYear: number | u
 }
 
 /**
- * The share of the yearly total that lands at the start of the year, 0..1:
- * yearStartPerYear / (12 x monthlyTotal), clamped. 0 when the total is not
- * positive or the yearly amount is not finite. The one place the solvers and
- * the savings-rate markers get their share.
- */
-export function yearStartShareOf(monthlyTotal: number, yearStartPerYear: number | undefined): number {
-  if (!(monthlyTotal > 0) || typeof yearStartPerYear !== 'number' || !Number.isFinite(yearStartPerYear)) return 0;
-  return Math.min(1, Math.max(0, yearStartPerYear) / (12 * monthlyTotal));
-}
-
-/**
  * One simulated year, end-of-month placement: the yearly amount goes in at
  * the start, then 12 times the balance grows a month and the monthly amount
  * goes in.

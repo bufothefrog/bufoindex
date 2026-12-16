@@ -39,7 +39,8 @@ export function defaultProfileAt3bb0132(): FinancialProfile {
     income: { ...p.income, grossPerPaycheck: 3500, netPerPaycheck: 2600 },
     spending: { ...p.spending, targetRetirementIncome: 80000 },
     cash: { ...p.cash, emergencyFundBalance: 5000 },
-    retirementIncome: { ...p.retirementIncome, socialSecurityBenefit: 30000 },
+    // Social Security always counted then; a profile saved before v4 loads with it on.
+    retirementIncome: { ...p.retirementIncome, socialSecurityBenefit: 30000, includeSocialSecurity: true },
     workplace: { ...p.workplace, matchPercent: 0.5, matchLimit: 0.06, contributionPercent: 0.06 },
     investing: { ...p.investing, monthlyContribution: 1500 },
     portfolio: {
