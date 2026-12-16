@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import {
   AccountHeading,
+  AddChoices,
   AddLink,
   Bar,
   Chip,
@@ -174,6 +175,8 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [cash, setCash] = useState(1000);
   const [growing, setGrowing] = useState(3000);
   const [fun, setFun] = useState<[number, number]>([300, 600]);
+  const [pickedAccounts, setPickedAccounts] = useState<string[]>([]);
+  const [asking, setAsking] = useState(true);
   const [chipOn, setChipOn] = useState(false);
   const [figure, setFigure] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -253,6 +256,41 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
                 )}
               </>
             )}
+          </Flow>
+        </DemoEntry>
+        <DemoEntry
+          name="AddChoices"
+          description={<>A stage that asks for a list one item at a time: while <Code>asking</Code> the chips show at once with &quot;No more accounts&quot; in <Code>FlowNext</Code>&apos;s place; after it, &quot;+ label&quot; opens them again.</>}
+        >
+          <Flow aria-label="A stage that asks">
+            <FlowStep number={3} title="What you have">
+              {pickedAccounts.map((name, index) => (
+                <Row key={`${name}-${index}`} label={name}>
+                  $0
+                </Row>
+              ))}
+              <AddChoices
+                label="Add account"
+                options={[
+                  { value: '401(k)', label: '401(k)' },
+                  { value: 'Roth IRA', label: 'Roth IRA' },
+                  { value: 'Debt', label: 'Debt' },
+                ]}
+                onAdd={(name) => setPickedAccounts([...pickedAccounts, name])}
+                asking={asking}
+                onDone={() => setAsking(false)}
+              />
+              {!asking && (
+                <TextButton
+                  onClick={() => {
+                    setPickedAccounts([]);
+                    setAsking(true);
+                  }}
+                >
+                  Start over
+                </TextButton>
+              )}
+            </FlowStep>
           </Flow>
         </DemoEntry>
       </DemoBlock>

@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -150,21 +150,45 @@ describe('a first visit', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'About you' }));
     expect(step('About you').className).toContain('panel-open');
     expect(within(step('Goal')).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    const saving = within(step('About you')).getByRole('textbox', { name: 'Each month' });
+    const savingShown = (saving as HTMLInputElement).value;
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(headings()).toEqual(['1Goal', '2About you', '3What you have']);
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    // A first pass: the example accounts leave the shared profile and the stage asks for the visitor's own.
+    const have = step('What you have');
+    expect(profile().portfolio.accounts).toEqual([]);
+    expect(profile().workplace.has401k).toBe(false);
+    // Each month was answered above, so it keeps the figure the visitor saw.
+    expect(saving).toHaveValue(savingShown);
+    expect(within(have).queryAllByRole('textbox')).toEqual([]);
+    expect(within(within(have).getByRole('group', { name: 'Add account' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '401(k) or similar',
+      'Roth 401(k)',
+      'Traditional IRA',
+      'Roth IRA',
+      'HSA',
+      'Brokerage (taxable)',
+    ]);
+    expect(within(have).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    await user.click(within(have).getByRole('button', { name: '401(k) or similar' }));
+    expect(within(have).getByRole('textbox', { name: 'Balance, 401(k) or similar' })).toHaveValue('0');
+    await user.click(within(have).getByRole('button', { name: 'No more accounts' }));
+    expect(within(have).queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    await user.click(within(have).getByRole('button', { name: 'Next' }));
     await screen.findAllByText(/ of 1,000$/, {}, { timeout: 30000 });
+    await waitFor(() => expect(store.getState().pending).toBe(false), { timeout: 30000 });
+    await settle();
     expect(headings()).toEqual(['1Goal', '2About you', '3What you have', '4At 65', '5Does it last to 90?']);
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'At 65' }));
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
-    // The default profile's figures, as the drawing shows them.
+    // The default profile's figures with the example $25,000 gone and a $0 401(k) in its place.
     expect(within(step('At 65')).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual([
       'Need $1,025,000',
-      'Have $1,776,849',
+      'Have $1,582,321',
     ]);
     // A new profile leaves Social Security out until the visitor adds it.
     expect(profile().retirementIncome.includeSocialSecurity).toBe(false);
-    expect(visibleText(step('Does it last'))).toContain('931 of 1,000');
+    expect(visibleText(step('Does it last'))).toContain('844 of 1,000');
 
     for (const name of [
       'Year by year',
@@ -241,6 +265,9 @@ describe('the drawing example', () => {
     const saved = within(step('What you have')).getByRole('region', { name: 'Saved' });
     expect(within(saved).getByRole('textbox', { name: 'Balance, 401(k) or similar' })).toBeInTheDocument();
     expect(saved).toHaveTextContent('$8,775 in holdings');
+    // A visitor with saved answers keeps their accounts: the add chips wait behind "+ Add account".
+    expect(within(saved).queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    expect(within(saved).queryByRole('button', { name: 'No more accounts' })).not.toBeInTheDocument();
     expect(within(step('Year by year')).queryByRole('slider')).not.toBeInTheDocument();
     const planTo = within(step('Year by year')).getByRole('group', { name: 'Plan to age' });
     expect(within(planTo).getAllByRole('button').map((b) => b.textContent)).toEqual(['85', '90', '95', '100']);

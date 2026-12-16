@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AddLink, Chip, FIELD, FlowNext, FlowStep, TextButton } from '@/components/flow';
+import React from 'react';
+import { AddChoices, FIELD, FlowNext, FlowStep, TextButton } from '@/components/flow';
 import { NumberInput } from '@/components/ui/inputs';
 import { addAccountRow, removeAccountRow, setAccountBalance } from '@/lib/calculators/portfolio/accountWrites';
 import { ADDABLE_KINDS, savedAccounts } from '@/lib/calculators/retirement/pageText';
 import type { Get, Write } from '@/lib/fields/types';
+import type { AccountKind } from '@/lib/profile/accounts';
 import { cn } from '@/lib/utils';
 import type { StageProps } from './GoalStep';
 
@@ -14,11 +15,19 @@ export interface HaveStepProps extends StageProps {
   write: (writes: Write[]) => void;
   /** Shown while this is the last stage revealed. */
   onNext?: () => void;
+  /** A first pass: the list started empty and the add chips show at once, with "No more accounts" in place of Next. */
+  asking?: boolean;
+  /** "No more accounts". */
+  onDone?: () => void;
 }
 
-/** Stage 3: each invested account's balance (or its holdings' value), Remove, and "+ Add account". */
-export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps) {
-  const [choosing, setChoosing] = useState(false);
+/**
+ * Stage 3: each invested account's balance (or its holdings' value), Remove,
+ * and the add chips. On a first pass the list starts empty and asks: the
+ * chips show at once, each pick adds an account at $0, and "No more
+ * accounts" folds them behind "+ Add account" and brings Next.
+ */
+export default function HaveStep({ get, write, onNext, asking = false, onDone, ...stage }: HaveStepProps) {
   const accounts = savedAccounts(get);
   return (
     <FlowStep number={3} title="What you have" {...stage}>
@@ -50,26 +59,15 @@ export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps
             </span>
           </div>
         ))}
-        <AddLink aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-          + Add account
-        </AddLink>
-        {choosing && (
-          <div role="group" aria-label="Add account" className="panel-open flex flex-wrap gap-1.5 pt-1.5">
-            {ADDABLE_KINDS.map((option) => (
-              <Chip
-                key={option.kind}
-                onClick={() => {
-                  write(addAccountRow(get, option.kind).writes);
-                  setChoosing(false);
-                }}
-              >
-                {option.label}
-              </Chip>
-            ))}
-          </div>
-        )}
+        <AddChoices
+          label="Add account"
+          options={ADDABLE_KINDS.map((option) => ({ value: option.kind, label: option.label }))}
+          onAdd={(kind) => write(addAccountRow(get, kind as AccountKind).writes)}
+          asking={asking}
+          onDone={onDone}
+        />
       </section>
-      {onNext && <FlowNext onClick={onNext} />}
+      {onNext && !asking && <FlowNext onClick={onNext} />}
     </FlowStep>
   );
 }

@@ -2,6 +2,7 @@ export { Flow, type FlowProps } from './Flow';
 export { FlowStep, type FlowStepProps, type FlowStepVariant } from './FlowStep';
 export { FlowWire, type FlowWireProps } from './FlowWire';
 export { FlowAdd, FlowNext, type FlowAddProps, type FlowNextProps } from './FlowGuide';
+export { AddChoices, type AddChoicesProps } from './AddChoices';
 export { SliderRow, type SliderRowProps } from './SliderRow';
 export { MathLines, type MathLine, type MathLinesProps } from './MathLines';
 export { InfoPeek, type InfoPeekProps } from './InfoPeek';

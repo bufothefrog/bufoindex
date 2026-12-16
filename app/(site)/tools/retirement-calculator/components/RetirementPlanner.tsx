@@ -5,6 +5,7 @@ import { Flow, FlowAdd, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
+import { useEmptyStart } from '@/components/calculators/shared/useEmptyStart';
 import { useGuide } from '@/components/calculators/shared/useGuide';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
@@ -55,6 +56,9 @@ const store = useRetirementStore;
 /** Four main stages (the answer is stages 4 and 5 together), then four what-ifs. */
 const SHAPE = { stages: 4, extras: 4 };
 const ANSWER = 3;
+/** What you have, counted as guide.reached counts it. */
+const HAVE_STAGE = 3;
+const KEEP_SAVING = { keepMonthlySaving: true };
 const SOCIAL_SECURITY_WHAT_IF = 'Social Security and healthcare';
 const WHAT_IFS = ['Year by year', 'Save more or less', SOCIAL_SECURITY_WHAT_IF, 'Assumptions'] as const;
 
@@ -79,6 +83,8 @@ export default function RetirementPlanner() {
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION);
   const mode = dollarDisplay.mode;
   const guide = useGuide('retirement', SHAPE);
+  // About you's Each month was answered above it, so the cleared contributions do not move it.
+  const emptyStart = useEmptyStart(guide, HAVE_STAGE, KEEP_SAVING);
 
   // Starts the worker on mount, so the first run does not wait for it to load.
   useEffect(() => retirementRunner.prewarm(), []);
@@ -209,7 +215,14 @@ export default function RetirementPlanner() {
           {reached > 2 && (
             <>
               <FlowWire label={view?.monthly} className={wireIn(2)} />
-              <HaveStep {...stage(2)} get={get} write={write} onNext={next(2)} />
+              <HaveStep
+                {...stage(2)}
+                get={get}
+                write={write}
+                onNext={next(2)}
+                asking={emptyStart.asking}
+                onDone={emptyStart.finish}
+              />
             </>
           )}
           {reached > ANSWER && (

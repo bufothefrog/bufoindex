@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AddLink, Chip, FIELD, FlowNext, FlowStep, SliderRow, TextButton } from '@/components/flow';
+import { AddChoices, Chip, FIELD, FlowNext, FlowStep, SliderRow, TextButton } from '@/components/flow';
 import { Input } from '@/components/ui/input';
 import {
   accountRows,
@@ -44,6 +44,10 @@ export interface HaveStepProps extends StageProps {
   write: (writes: Write[]) => void;
   /** Reveals the answer; absent once it is shown. */
   onNext?: () => void;
+  /** A first pass: the list started empty and the add chips show at once, with "No more accounts" in place of Next. */
+  asking?: boolean;
+  /** "No more accounts". */
+  onDone?: () => void;
 }
 
 type Writer = (writes: Write[]) => void;
@@ -169,33 +173,33 @@ function RowFields({ row, get, write, more }: { row: AccountRow; get: Get; write
 /**
  * Stage 3: one row per account or debt, its summary at the right. A tap
  * opens a row in place (one at a time) with its fields, Done and Remove;
- * the 401(k) and a debt keep their rarer fields behind More. "+ Add account
- * or debt" offers the kinds not shown yet. Every field writes through to
- * the profile.
+ * the 401(k) and a debt keep their rarer fields behind More. On a first
+ * pass the list starts empty and asks: the add chips show at once, each
+ * pick adds a row open at $0, and "No more accounts" folds them behind
+ * "+ Add account" and brings Next. Every field writes through to the profile.
  */
-export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps) {
+export default function HaveStep({ get, write, onNext, asking = false, onDone, ...stage }: HaveStepProps) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
-  const [taxableAdded, setTaxableAdded] = useState(false);
+  // Taxable investing and the emergency fund stay on screen at $0 once added here.
+  const [added, setAdded] = useState<AccountKindId[]>([]);
   // The 401(k)'s or a debt's second page; it resets whenever another row opens.
   const [more, setMore] = useState(false);
   const open = (key: string | null) => {
     setOpenKey(key);
     setMore(false);
   };
-  const rows = accountRows(get, taxableAdded);
+  const rows = accountRows(get, added);
   const addable = addableKinds(rows);
 
   const add = (kind: AccountKindId) => {
     const { writes, key } = addAccountWrites(get, kind);
-    if (kind === 'taxable') setTaxableAdded(true);
+    if (kind === 'taxable' || kind === 'emergency') setAdded((kinds) => [...kinds, kind]);
     if (writes.length > 0) write(writes);
-    setChoosing(false);
     open(key);
   };
 
   const remove = (row: AccountRow) => {
-    if (row.kind === 'taxable') setTaxableAdded(false);
+    setAdded((kinds) => kinds.filter((kind) => kind !== row.kind));
     write(removeAccountWrites(get, row));
     open(null);
   };
@@ -234,10 +238,7 @@ export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps
             key={row.key}
             type="button"
             aria-expanded={false}
-            onClick={() => {
-              open(row.key);
-              setChoosing(false);
-            }}
+            onClick={() => open(row.key)}
             className="flex w-full items-baseline justify-between gap-3 border-t border-border py-[9px] text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
             <span className="min-w-0 font-semibold break-words">{row.name}</span>
@@ -245,19 +246,14 @@ export default function HaveStep({ get, write, onNext, ...stage }: HaveStepProps
           </button>
         )
       )}
-      <AddLink aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-        + Add account or debt
-      </AddLink>
-      {choosing && (
-        <div role="group" aria-label="Add account or debt" className="panel-open flex flex-wrap gap-1.5 pt-1.5">
-          {addable.map((option) => (
-            <Chip key={option.kind} onClick={() => add(option.kind)}>
-              {option.label}
-            </Chip>
-          ))}
-        </div>
-      )}
-      {onNext && <FlowNext onClick={onNext} />}
+      <AddChoices
+        label="Add account"
+        options={addable.map((option) => ({ value: option.kind, label: option.label }))}
+        onAdd={(kind) => add(kind as AccountKindId)}
+        asking={asking}
+        onDone={onDone}
+      />
+      {onNext && !asking && <FlowNext onClick={onNext} />}
     </FlowStep>
   );
 }

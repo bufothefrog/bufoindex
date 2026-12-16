@@ -273,6 +273,7 @@ const REVIEWED: Readonly<Record<string, string>> = {
   'lib/calculators/paycheck/accountRows.ts': 'Reads the emergency fund and hsa.coverage through the derived get of useCalculatorValues.',
   'app/(site)/tools/paycheck-allocator/components/HaveStep.tsx': 'Reads and writes the field specs through the derived get of useCalculatorValues.',
   'app/(site)/tools/paycheck-allocator/components/AssumptionsStep.tsx': 'Reads the retirement bracket spec through the derived get of useCalculatorValues.',
+  'lib/calculators/emptyStart.ts': 'Writes cash.emergencyFundBalance; reads only through the derived get useEmptyStart passes.',
 };
 
 function sourceFiles(dir: string): string[] {

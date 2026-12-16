@@ -5,6 +5,7 @@ import { Flow, FlowAdd, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
+import { useEmptyStart } from '@/components/calculators/shared/useEmptyStart';
 import { useGuide } from '@/components/calculators/shared/useGuide';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
 import { PAYCHECK_CALCULATOR } from '@/lib/calculators/paycheck/definition';
@@ -44,6 +45,8 @@ const store = usePaycheckStore;
 /** Four main stages (the answer is In order and Each paycheck together), then three what-ifs. */
 const SHAPE = { stages: 4, extras: 3 };
 const ANSWER = 3;
+/** What you have, counted as guide.reached counts it. */
+const HAVE_STAGE = 3;
 const WHAT_IFS = ['In 10 years', 'Set it up at work', 'Assumptions'] as const;
 
 /** The line that stands in for the answer while an input rule fails. */
@@ -74,6 +77,7 @@ export default function PaycheckAllocator() {
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION, { basis: 'fixed' });
   const dollarMode = dollarDisplay.mode;
   const guide = useGuide('paycheck', SHAPE);
+  const emptyStart = useEmptyStart(guide, HAVE_STAGE);
 
   useEffect(() => {
     if (ready) store.getState().submit(values);
@@ -169,7 +173,14 @@ export default function PaycheckAllocator() {
           {reached > 2 && (
             <>
               <FlowWire label={view?.toPlace} className={wireIn(2)} />
-              <HaveStep {...stage(2)} get={get} write={write} onNext={next(2)} />
+              <HaveStep
+                {...stage(2)}
+                get={get}
+                write={write}
+                onNext={next(2)}
+                asking={emptyStart.asking}
+                onDone={emptyStart.finish}
+              />
             </>
           )}
           {reached > ANSWER &&
