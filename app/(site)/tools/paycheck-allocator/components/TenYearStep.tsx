@@ -1,25 +1,27 @@
 import React from 'react';
-import { Bar, FlowStep, InfoPeek, type MathLine } from '@/components/flow';
+import { Bar, FlowStep, type MathLine } from '@/components/flow';
 import type { TenYearRow } from '@/lib/calculators/paycheck/traceLines';
 import { cn } from '@/lib/utils';
+import type { StageProps } from './PayStep';
 
-export interface TenYearStepProps {
+export interface TenYearStepProps extends StageProps {
   rows: readonly TenYearRow[];
-  /** "+$424,794". */
+  /** "+$254,875". */
   difference: string;
   mathLines: readonly MathLine[];
 }
 
-/** Step 6: today's split against this plan after ten years, as two bars. */
-export default function TenYearStep({ rows, difference, mathLines }: TenYearStepProps) {
-  const right = (
-    <span className="flex items-center font-mono text-math leading-normal">
-      {difference}
-      <InfoPeek label="Show the math for the 10-year difference" lines={mathLines} />
-    </span>
-  );
+/** What-if 1: today's split against this plan after ten years, as two bars. */
+export default function TenYearStep({ rows, difference, mathLines, ...stage }: TenYearStepProps) {
   return (
-    <FlowStep number={6} title="In 10 years" right={right}>
+    <FlowStep
+      number="+1"
+      title="In 10 years"
+      math={mathLines}
+      mathLabel="the 10-year difference"
+      right={<span className="font-mono text-math leading-normal">{difference}</span>}
+      {...stage}
+    >
       {rows.map((row) => (
         <div
           key={row.label}

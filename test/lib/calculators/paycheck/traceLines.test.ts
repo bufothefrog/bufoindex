@@ -33,6 +33,7 @@ import {
   tenYearLines,
   tenYearRows,
   toPlaceLabel,
+  toPlaceShortLabel,
   type TraceLine,
 } from '@/lib/calculators/paycheck/traceLines';
 import { CARD_24, EXAMPLE, PAYCHECK_CASES, exampleWith } from '../../calculations/fixtures/paycheckCases';
@@ -76,6 +77,7 @@ describe('the artboard example', () => {
       'employer match $80 on top of pay',
     ]);
     expect(toPlaceLabel(trace)).toBe('$2,550 - $1,385 - $138 = $1,027');
+    expect(toPlaceShortLabel(trace)).toBe('$1,027 to place');
     expect(texts(spendingLines(trace))).toEqual([
       '$3,000 x 12 / 26 = $1,384.62 bills',
       '$300 x 12 / 26 = $138.46 fun',
@@ -249,6 +251,7 @@ describe('other situations', () => {
     const result = run(PAYCHECK_CASES.incomeShortfall);
     const { trace } = result;
     expect(toPlaceLabel(trace)).toBe('$2,550 - $2,769 - $138 = -$358, $0 to place');
+    expect(toPlaceShortLabel(trace)).toBe('$0 to place');
     const last = spendingLines(trace)[2];
     expect(text(last)).toBe('$2,550 - $2,769.23 - $138.46 = -$357.69 ($0 to place)');
     expect(typeof last !== 'string' && 'tone' in last && last.tone).toBe('warning');
@@ -434,6 +437,7 @@ describe('plain ASCII everywhere', () => {
         takeHomeLabel(trace),
         payLines(trace),
         toPlaceLabel(trace),
+        toPlaceShortLabel(trace),
         spendingLines(trace),
         rows,
         orderMathLines(rows),

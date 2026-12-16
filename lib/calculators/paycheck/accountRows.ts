@@ -1,11 +1,11 @@
 /**
  * The paycheck page's step 3: one row per account or debt the profile
- * holds, its one-line summary, which kinds "+ Add account or debt" still
- * offers, and the profile writes that add or remove a row. Pure: it reads
+ * holds, its one-line summary, which kinds the add chips still offer, and
+ * the profile writes that add or remove a row. Pure: it reads
  * the profile through a Get and returns writes; the page applies them.
  */
 
-import { EMERGENCY_FUND_MONTHS, TAXABLE_MONTHLY } from '@/lib/fields/shared';
+import { EMERGENCY_FUND_BALANCE, EMERGENCY_FUND_MONTHS, TAXABLE_MONTHLY, usesTypedEmergencyFund } from '@/lib/fields/shared';
 import { listRows } from '@/lib/fields/runtime';
 import type { Get, Write } from '@/lib/fields/types';
 import { formatCount } from '@/lib/format';
@@ -37,7 +37,7 @@ export interface AccountRow {
   name: string;
   /** The mono line at the right: "4% in, 50% match to 6%". */
   summary: string;
-  /** Every open row but the emergency fund offers Remove. */
+  /** Every open row offers Remove, but the emergency fund only while it is a typed balance. */
   removable: boolean;
   /** A debt's index in the profile's debts list; null for the other kinds. */
   debtIndex: number | null;
@@ -90,7 +90,7 @@ function summaryOf(get: Get, kind: Exclude<AccountKindId, 'debt'>): string {
 }
 
 /** Whether the profile holds a row of this kind (debts are counted per row). */
-function holds(get: Get, kind: Exclude<AccountKindId, 'debt'>, taxableAdded: boolean): boolean {
+function holds(get: Get, kind: Exclude<AccountKindId, 'debt'>, added: readonly AccountKindId[]): boolean {
   switch (kind) {
     case '401k':
       return get(HAS_401K.path) === true;
@@ -101,10 +101,10 @@ function holds(get: Get, kind: Exclude<AccountKindId, 'debt'>, taxableAdded: boo
     case 'traditional-ira':
       return get(IRA_TRADITIONAL.path) === true;
     case 'taxable':
-      // Taxable investing has no on/off answer: it shows while it has an amount, or once added on the page.
-      return taxableAdded || num(get, TAXABLE_MONTHLY.path) > 0;
+      // Taxable investing and the emergency fund have no on/off answer: each shows while it has an amount, or once added on the page.
+      return added.includes(kind) || num(get, TAXABLE_MONTHLY.path) > 0;
     case 'emergency':
-      return true;
+      return added.includes(kind) || emergencyFundBalance(get) > 0;
   }
 }
 
@@ -113,16 +113,16 @@ const SINGLE_KINDS = ['401k', 'hsa', 'roth-ira', 'traditional-ira', 'taxable', '
 /**
  * The rows of step 3, in a fixed order: 401(k), HSA, Roth IRA, Traditional
  * IRA, taxable investing, the emergency fund, then one row per debt.
- * `taxableAdded` keeps a just-added taxable row on screen while it is $0.
+ * `added` keeps a just-added taxable or emergency fund row on screen while it is $0.
  */
-export function accountRows(get: Get, taxableAdded = false): AccountRow[] {
-  const singles = SINGLE_KINDS.filter((kind) => holds(get, kind, taxableAdded)).map(
+export function accountRows(get: Get, added: readonly AccountKindId[] = []): AccountRow[] {
+  const singles = SINGLE_KINDS.filter((kind) => holds(get, kind, added)).map(
     (kind): AccountRow => ({
       key: kind,
       kind,
       name: ACCOUNT_KIND_NAMES[kind],
       summary: summaryOf(get, kind),
-      removable: kind !== 'emergency',
+      removable: kind !== 'emergency' || usesTypedEmergencyFund(get),
       debtIndex: null,
     })
   );
@@ -139,12 +139,15 @@ export function accountRows(get: Get, taxableAdded = false): AccountRow[] {
   return [...singles, ...debts];
 }
 
-/** The kinds "+ Add account or debt" offers: those not shown yet, and always another debt. */
+/** The add chips' words, where they differ from the row names. */
+const ADD_LABELS: Readonly<Partial<Record<AccountKindId, string>>> = { taxable: 'Taxable' };
+
+/** The kinds the add chips offer: those not shown yet, and always another debt. */
 export function addableKinds(rows: readonly AccountRow[]): { kind: AccountKindId; label: string }[] {
   const shown = new Set(rows.map((row) => row.kind));
-  return (['401k', 'hsa', 'roth-ira', 'traditional-ira', 'taxable', 'debt'] as const)
+  return (['401k', 'hsa', 'roth-ira', 'traditional-ira', 'taxable', 'emergency', 'debt'] as const)
     .filter((kind) => kind === 'debt' || !shown.has(kind))
-    .map((kind) => ({ kind, label: ACCOUNT_KIND_NAMES[kind] }));
+    .map((kind) => ({ kind, label: ADD_LABELS[kind] ?? ACCOUNT_KIND_NAMES[kind] }));
 }
 
 /** A debt id no current row has: "debts-<n>", as the field list makes them. */
@@ -161,7 +164,7 @@ export interface AddResult {
   key: string;
 }
 
-/** The writes that add a row of this kind (taxable investing needs none: the page keeps it shown). */
+/** The writes that add a row of this kind (taxable investing and the emergency fund need none: the page keeps them shown). */
 export function addAccountWrites(get: Get, kind: AccountKindId): AddResult {
   switch (kind) {
     case '401k':
@@ -183,7 +186,7 @@ export function addAccountWrites(get: Get, kind: AccountKindId): AddResult {
   }
 }
 
-/** The writes that remove a row: the kind's answer turned off, taxable set to $0, or the debt dropped from the list. */
+/** The writes that remove a row: the kind's answer turned off, taxable or a typed emergency fund set to $0, or the debt dropped from the list. */
 export function removeAccountWrites(get: Get, row: Pick<AccountRow, 'kind' | 'debtIndex'>): Write[] {
   switch (row.kind) {
     case '401k':
@@ -197,7 +200,7 @@ export function removeAccountWrites(get: Get, row: Pick<AccountRow, 'kind' | 'de
     case 'taxable':
       return [{ path: TAXABLE_MONTHLY.path, value: 0 }];
     case 'emergency':
-      return [];
+      return usesTypedEmergencyFund(get) ? [{ path: EMERGENCY_FUND_BALANCE.path, value: 0 }] : [];
     case 'debt':
       return [{ path: DEBTS.path, value: listRows(get(DEBTS.path)).filter((_, i) => i !== row.debtIndex) }];
   }

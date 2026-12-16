@@ -68,7 +68,7 @@ function per(trace: PaycheckTrace): string {
 }
 
 // ---------------------------------------------------------------------------
-// Step 1: Paycheck
+// Step 1: Your paycheck
 // ---------------------------------------------------------------------------
 
 /** The wire under step 1: the take-home ("$2,550"). */
@@ -109,6 +109,11 @@ export function toPlaceLabel(trace: PaycheckTrace): string {
   const sum = `${dollars(trace.pay.net)} - ${dollars(trace.necessary.perPaycheck)} - ${dollars(trace.funMoney.perPaycheck)}`;
   if (trace.toPlaceBeforeClamp < 0) return `${sum} = ${signedDollars(trace.toPlaceBeforeClamp)}, ${dollars(trace.toPlace)} to place`;
   return `${sum} = ${dollars(trace.toPlace)}`;
+}
+
+/** The wire into the answer: "$1,027 to place". */
+export function toPlaceShortLabel(trace: PaycheckTrace): string {
+  return `${dollars(trace.toPlace)} to place`;
 }
 
 /** Each monthly amount per paycheck, then what is left to place. */
@@ -400,7 +405,7 @@ export function orderMathLines(rows: readonly OrderRow[]): TraceLine[] {
 }
 
 // ---------------------------------------------------------------------------
-// Step 5: Do this each paycheck
+// Step 5: Each paycheck
 // ---------------------------------------------------------------------------
 
 export interface ResultLine {
@@ -569,7 +574,7 @@ export function planMathLines(lines: readonly ResultLine[], trace: PaycheckTrace
 }
 
 // ---------------------------------------------------------------------------
-// Step 6: In 10 years
+// What-if 1: In 10 years
 // ---------------------------------------------------------------------------
 
 /**
