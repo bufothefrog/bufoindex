@@ -1,4 +1,4 @@
-/** The guided flow's reveal state (lib/calculators/guide.ts): four main stages and four what-ifs, as retirement. */
+/** The guided flow's reveal state (lib/calculators/guide.ts), for any shape: retirement's four what-ifs and paycheck's three. */
 
 import { describe, expect, it } from 'vitest';
 import { advanceGuide, readGuide, startGuide } from '@/lib/calculators/guide';
@@ -45,5 +45,20 @@ describe('advanceGuide', () => {
     const seen = [{ reached: 1, open: 0 }];
     for (let i = 0; i < 8; i++) seen.push(advanceGuide(seen[seen.length - 1], SHAPE));
     expect(seen.map((s) => `${s.reached}/${s.open}`)).toEqual(['1/0', '2/0', '3/0', '4/0', '4/1', '4/2', '4/3', '4/4', '4/4']);
+  });
+});
+
+describe('another shape: four main stages and three what-ifs, as paycheck', () => {
+  const PAYCHECK = { stages: 4, extras: 3 };
+
+  it('clamps a stored state to its own what-ifs', () => {
+    expect(readGuide({ reached: 4, open: 4 }, PAYCHECK)).toEqual({ reached: 4, open: 3 });
+    expect(startGuide(undefined, true, PAYCHECK)).toEqual({ reached: 4, open: 3 });
+    expect(startGuide(undefined, false, PAYCHECK)).toEqual({ reached: 1, open: 0 });
+  });
+
+  it('stops after its third what-if', () => {
+    expect(advanceGuide({ reached: 4, open: 2 }, PAYCHECK)).toEqual({ reached: 4, open: 3 });
+    expect(advanceGuide({ reached: 4, open: 3 }, PAYCHECK)).toEqual({ reached: 4, open: 3 });
   });
 });
