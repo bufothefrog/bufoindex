@@ -1,8 +1,9 @@
-/** The paycheck page's title and setting-chip labels, from the profile. */
+/** The paycheck page's title and chip labels. */
 
 import { describe, expect, it } from 'vitest';
-import { ageChipLabel, frequencyChipLabel, RISK_TOLERANCE_CHIPS, taxChipLabel, titleText } from '@/lib/calculators/paycheck/pageText';
+import { PAY_FREQUENCY_CHIPS, RISK_TOLERANCE_CHIPS, titleText } from '@/lib/calculators/paycheck/pageText';
 import { RISK_TOLERANCE_OPTIONS } from '@/lib/constants/labels';
+import { PAY_FREQUENCY } from '@/lib/fields/shared';
 import { makeGet } from '@/lib/fields/paths';
 import type { Write } from '@/lib/fields/types';
 import { applyProfileWrites, getDefaultFinancialProfile } from '@/lib/profile/defaults';
@@ -10,24 +11,18 @@ import { applyProfileWrites, getDefaultFinancialProfile } from '@/lib/profile/de
 const getFor = (writes: Write[] = []) => makeGet(applyProfileWrites(getDefaultFinancialProfile(), writes).profile);
 
 describe('pageText', () => {
-  it('the default profile: $2,550 every 2 weeks, single in CA', () => {
-    const get = getFor([{ path: 'person.age', value: 30 }]);
-    expect(titleText(get)).toBe('Where should my $2,550 go?');
-    expect(frequencyChipLabel(get)).toBe('Every 2 weeks');
-    expect(taxChipLabel(get)).toBe('Single, CA');
-    expect(ageChipLabel(get)).toBe('Age 30');
+  it('the default profile: $2,550 a paycheck', () => {
+    expect(titleText(getFor())).toBe('Where should my $2,550 go?');
   });
 
-  it('other answers', () => {
-    const get = getFor([
-      { path: 'income.netPerPaycheck', value: 0 },
-      { path: 'income.frequency', value: 'semi-monthly' },
-      { path: 'person.filingStatus', value: 'marriedJoint' },
-      { path: 'person.state', value: 'TX' },
-    ]);
-    expect(titleText(get)).toBe('Where should my paycheck go?');
-    expect(frequencyChipLabel(get)).toBe('Twice a month');
-    expect(taxChipLabel(get)).toBe('Married filing jointly, TX');
+  it('no take-home: "my paycheck"', () => {
+    expect(titleText(getFor([{ path: 'income.netPerPaycheck', value: 0 }]))).toBe('Where should my paycheck go?');
+  });
+
+  it('pay frequency chips: one per option of the spec, in its order', () => {
+    const options = PAY_FREQUENCY.options;
+    expect(Array.isArray(options) && options.map((o) => o.value)).toEqual(Object.keys(PAY_FREQUENCY_CHIPS));
+    expect(Object.values(PAY_FREQUENCY_CHIPS)).toEqual(['Weekly', 'Every 2 weeks', 'Twice a month', 'Monthly']);
   });
 
   it('risk tolerance chips are the short names, one per option of the spec', () => {

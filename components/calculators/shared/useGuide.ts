@@ -16,6 +16,8 @@ export interface Guide extends GuideState {
   focusPending: boolean;
   /** Call once the fresh stage's title has focus. */
   focused: () => void;
+  /** True once both stores have hydrated and the visit's state is stored, so reached and open are this visitor's. */
+  settled: boolean;
 }
 
 const FIRST: GuideState = { reached: 1, open: 0 };
@@ -41,7 +43,9 @@ export function useGuide(id: CalculatorId, shape: GuideShape): Guide {
     setGuide(id, startGuide(stored, returning, { stages, extras }));
   }, [profileHydrated, preferencesHydrated, stored, setGuide, id, stages, extras]);
 
-  const state = readGuide(stored, shape) ?? FIRST;
+  const read = readGuide(stored, shape);
+  const state = read ?? FIRST;
+  const settled = profileHydrated && preferencesHydrated && read !== null;
   const { reached, open } = state;
   const advance = useCallback(() => {
     const next = advanceGuide({ reached, open }, { stages, extras });
@@ -52,5 +56,5 @@ export function useGuide(id: CalculatorId, shape: GuideShape): Guide {
   }, [reached, open, stages, extras, setGuide, id]);
   const focused = useCallback(() => setFocusPending(false), []);
 
-  return { reached, open, advance, fresh, focusPending, focused };
+  return { reached, open, advance, fresh, focusPending, focused, settled };
 }

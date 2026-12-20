@@ -1,6 +1,6 @@
 /**
  * Step 3 of the paycheck page: the rows the profile holds, their summaries,
- * what "+ Add account or debt" offers, and the writes that add and remove a
+ * what the add chips offer, and the writes that add and remove a
  * row. The example is the artboard's: the default profile with a 50% match
  * up to 6%, 4% in, an HSA and a $200 Roth IRA.
  */
@@ -12,6 +12,7 @@ import {
   addableKinds,
   debtName,
   removeAccountWrites,
+  type AccountKindId,
 } from '@/lib/calculators/paycheck/accountRows';
 import { makeGet } from '@/lib/fields/paths';
 import type { Write } from '@/lib/fields/types';
@@ -34,8 +35,8 @@ function getFor(writes: Write[] = EXAMPLE) {
   return makeGet(withDerivedValues({ ...profile, provided: accepted }));
 }
 
-const summaries = (writes: Write[] = EXAMPLE, taxableAdded = false) =>
-  accountRows(getFor(writes), taxableAdded).map((row) => [row.name, row.summary, row.removable]);
+const summaries = (writes: Write[] = EXAMPLE, added: AccountKindId[] = []) =>
+  accountRows(getFor(writes), added).map((row) => [row.name, row.summary, row.removable]);
 
 describe('accountRows', () => {
   it('the example: 401(k), HSA, Roth IRA, taxable investing and the emergency fund', () => {
@@ -45,7 +46,8 @@ describe('accountRows', () => {
       ['Roth IRA', '$200 a month', true],
       // The default profile invests $500 a month in a taxable account.
       ['Taxable investing', '$500 a month', true],
-      ['Emergency fund', '$9,000, 3 months', false],
+      // A typed fund can be removed (set to $0).
+      ['Emergency fund', '$9,000, 3 months', true],
     ]);
   });
 
@@ -55,13 +57,37 @@ describe('accountRows', () => {
         { path: 'workplace.has401k', value: false },
         { path: 'investing.taxableMonthlyContribution', value: 0 },
       ])
-    ).toEqual([['Emergency fund', '$9,000, 3 months', false]]);
+    ).toEqual([['Emergency fund', '$9,000, 3 months', true]]);
   });
 
-  it('keeps a just-added taxable row while it is $0', () => {
-    const writes: Write[] = [{ path: 'investing.taxableMonthlyContribution', value: 0 }];
+  it('an emptied list has no rows, not even the emergency fund', () => {
+    expect(
+      summaries([
+        { path: 'workplace.has401k', value: false },
+        { path: 'investing.taxableMonthlyContribution', value: 0 },
+        { path: 'cash.emergencyFundBalance', value: 0 },
+      ])
+    ).toEqual([]);
+  });
+
+  it('keeps a just-added taxable or emergency fund row while it is $0', () => {
+    const writes: Write[] = [
+      { path: 'investing.taxableMonthlyContribution', value: 0 },
+      { path: 'cash.emergencyFundBalance', value: 0 },
+    ];
     expect(summaries(writes).map((r) => r[0])).not.toContain('Taxable investing');
-    expect(summaries(writes, true).map((r) => r[0])).toContain('Taxable investing');
+    expect(summaries(writes, ['taxable']).map((r) => r[0])).toContain('Taxable investing');
+    expect(summaries(writes, ['emergency'])).toContainEqual(['Emergency fund', '$0, 3 months', true]);
+  });
+
+  it('a fund held in a cash account cannot be removed here', () => {
+    const rows = summaries([
+      {
+        path: 'portfolio.accounts',
+        value: [{ id: 'acc-cash', kind: 'cash', name: 'Savings', balance: 4000, holdsEmergencyFund: false }],
+      },
+    ]);
+    expect(rows).toContainEqual(['Emergency fund', '$4,000, 3 months', false]);
   });
 
   it('a 401(k) without a match, family HSA, a traditional IRA, one month, and debts', () => {
@@ -87,7 +113,7 @@ describe('accountRows', () => {
       ['HSA', 'family, $150 a month', true],
       ['Traditional IRA', '$100 a month', true],
       ['Taxable investing', '$500 a month', true],
-      ['Emergency fund', '$9,000, 1 month', false],
+      ['Emergency fund', '$9,000, 1 month', true],
       ['Card', '$5,000 at 23.99%', true],
       ['Debt 2', '$12,000 at 5%', true],
     ]);
@@ -102,6 +128,15 @@ describe('accountRows', () => {
 describe('adding and removing rows', () => {
   it('offers the kinds not shown, and always a debt', () => {
     expect(addableKinds(accountRows(getFor())).map((k) => k.label)).toEqual(['Traditional IRA', 'Debt']);
+    expect(addableKinds([]).map((k) => k.label)).toEqual([
+      '401(k)',
+      'HSA',
+      'Roth IRA',
+      'Traditional IRA',
+      'Taxable',
+      'Emergency fund',
+      'Debt',
+    ]);
   });
 
   it('turns each kind on, and off again', () => {
@@ -122,7 +157,9 @@ describe('adding and removing rows', () => {
     expect(removeAccountWrites(get, { kind: 'taxable', debtIndex: null })).toEqual([
       { path: 'investing.taxableMonthlyContribution', value: 0 },
     ]);
-    expect(removeAccountWrites(get, { kind: 'emergency', debtIndex: null })).toEqual([]);
+    expect(removeAccountWrites(get, { kind: 'emergency', debtIndex: null })).toEqual([
+      { path: 'cash.emergencyFundBalance', value: 0 },
+    ]);
   });
 
   it('adds a debt with a fresh id and removes it by index', () => {

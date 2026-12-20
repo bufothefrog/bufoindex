@@ -10,7 +10,7 @@ import React, { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import { MoneySliderRow, SliderRow, type SliderRowProps } from '@/components/flow';
+import { MoneySliderRow, RangeSliderRow, SliderRow, type SliderRowProps } from '@/components/flow';
 import { ResizeObserverStub } from '@/test/utils/resizeObserver';
 
 beforeAll(() => {
@@ -172,5 +172,52 @@ describe('MoneySliderRow', () => {
       <SliderRow name="wide" label="Bills a month" value={1} onChange={() => undefined} min={0} max={10} labelWidth="wide" />
     );
     expect(container.querySelector('.grid')?.className).toContain('grid-cols-[minmax(0,90px)');
+  });
+});
+
+describe('RangeSliderRow', () => {
+  function Range({ initial, onChange }: { initial: [number, number]; onChange?: (value: [number, number]) => void }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <RangeSliderRow
+        label="Fun a month"
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange?.(next);
+        }}
+        thumbLabels={['Fun at least', 'Fun at most']}
+        floor={2000}
+      />
+    );
+  }
+
+  it('names each thumb, shows "$A - $B" and spans its floor', () => {
+    render(<Range initial={[300, 600]} />);
+    const low = screen.getByRole('slider', { name: 'Fun at least' });
+    const high = screen.getByRole('slider', { name: 'Fun at most' });
+    expect(low).toHaveAttribute('aria-valuenow', '300');
+    expect(high).toHaveAttribute('aria-valuenow', '600');
+    expect(high).toHaveAttribute('aria-valuemax', '2000');
+    expect(screen.getByRole('group', { name: 'Fun a month' })).toHaveTextContent('$300 - $600');
+  });
+
+  it('moves each thumb by $10 from the keyboard, and the low end never passes the high one', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Range initial={[580, 600]} onChange={onChange} />);
+    screen.getByRole('slider', { name: 'Fun at most' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith([580, 610]);
+    screen.getByRole('slider', { name: 'Fun at least' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+    const [low, high] = onChange.mock.calls[onChange.mock.calls.length - 1][0] as [number, number];
+    expect(low).toBeLessThanOrEqual(high);
+    expect(screen.getByRole('group', { name: 'Fun a month' })).toHaveTextContent(`$${low} - $${high}`);
+  });
+
+  it('grows when the high end passes the slider', () => {
+    render(<Range initial={[300, 2500]} />);
+    expect(screen.getByRole('slider', { name: 'Fun at most' })).toHaveAttribute('aria-valuemax', '5000');
   });
 });

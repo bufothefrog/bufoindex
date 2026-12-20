@@ -5,6 +5,7 @@ import { Flow, FlowAdd, FlowWire, type MathLine } from '@/components/flow';
 import CalculatorScope from '@/components/calculators/shared/CalculatorScope';
 import { useCalculatorBootstrap } from '@/components/calculators/shared/useCalculatorBootstrap';
 import { useCalculatorValues } from '@/components/calculators/shared/useCalculatorValues';
+import { useEmptyStart } from '@/components/calculators/shared/useEmptyStart';
 import { useGuide } from '@/components/calculators/shared/useGuide';
 import { useDollarDisplay } from '@/components/shared/useDollarDisplay';
 import { RETIREMENT_CALCULATOR } from '@/lib/calculators/retirement/definition';
@@ -52,16 +53,20 @@ import YearStep from './YearStep';
 
 const store = useRetirementStore;
 
-/** Four main stages (the answer is stages 4 and 5 together), then four what-ifs. */
-const SHAPE = { stages: 4, extras: 4 };
+/** Four main stages (the answer is stages 4 and 5 together), then three what-ifs. */
+const SHAPE = { stages: 4, extras: 3 };
 const ANSWER = 3;
+/** What you have, counted as guide.reached counts it. */
+const HAVE_STAGE = 3;
+const KEEP_SAVING = { keepMonthlySaving: true };
 const SOCIAL_SECURITY_WHAT_IF = 'Social Security and healthcare';
-const WHAT_IFS = ['Year by year', 'Save more or less', SOCIAL_SECURITY_WHAT_IF, 'Assumptions'] as const;
+const WHAT_IFS = ['Year by year', 'Save more or less', SOCIAL_SECURITY_WHAT_IF] as const;
 
 /**
  * The retirement calculator as a guided flow: Goal, About you and What you
  * have, each revealed by the Next of the one above, then the answer, then
- * the what-ifs opened one at a time by the "+ name" button under the last.
+ * the what-ifs opened one at a time by the "+ name" button under the last;
+ * Assumptions sits off the flow below it.
  * How far a visitor got is kept in the preferences store (useGuide).
  * Inputs live in the shared profile and every edit writes through to it; the
  * run store runs the Monte Carlo batch in a worker. Every figure and math
@@ -79,6 +84,8 @@ export default function RetirementPlanner() {
   const dollarDisplay = useDollarDisplay(DISPLAY_INFLATION_ASSUMPTION);
   const mode = dollarDisplay.mode;
   const guide = useGuide('retirement', SHAPE);
+  // About you's Each month was answered above it, so the cleared contributions do not move it.
+  const emptyStart = useEmptyStart(guide, HAVE_STAGE, KEEP_SAVING);
 
   // Starts the worker on mount, so the first run does not wait for it to load.
   useEffect(() => retirementRunner.prewarm(), []);
@@ -173,14 +180,6 @@ export default function RetirementPlanner() {
           healthcareText={view.healthcare}
           mathLines={view.otherIncomeMath}
         />,
-        <AssumptionsStep
-          key="assume"
-          {...stage(ANSWER + 4)}
-          get={get}
-          write={write}
-          dollarMode={mode}
-          onDollarMode={dollarDisplay.setMode}
-        />,
       ]
     : [];
 
@@ -209,7 +208,14 @@ export default function RetirementPlanner() {
           {reached > 2 && (
             <>
               <FlowWire label={view?.monthly} className={wireIn(2)} />
-              <HaveStep {...stage(2)} get={get} write={write} onNext={next(2)} />
+              <HaveStep
+                {...stage(2)}
+                get={get}
+                write={write}
+                onNext={next(2)}
+                asking={emptyStart.asking}
+                onDone={emptyStart.finish}
+              />
             </>
           )}
           {reached > ANSWER && (
@@ -265,6 +271,12 @@ export default function RetirementPlanner() {
             </>
           )}
         </Flow>
+        {/* Off the flow: settings, not a step of the answer. It stays while a rule hides the answer. */}
+        {reached > ANSWER && (
+          <div className="mt-12 space-y-3">
+            <AssumptionsStep get={get} write={write} dollarMode={mode} onDollarMode={dollarDisplay.setMode} />
+          </div>
+        )}
       </div>
     </CalculatorScope>
   );

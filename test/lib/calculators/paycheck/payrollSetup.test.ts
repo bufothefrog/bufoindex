@@ -1,67 +1,47 @@
 /**
- * The payroll setup instructions (lib/calculators/paycheck/payrollSetup.ts),
- * for the artboard example: $2,550 take-home, $1,523.08 spending
- * ((3,000 + 300) x 12 / 26), $1,026.92 to place over four allocations.
+ * Set it up at work (lib/calculators/paycheck/payrollSetup.ts): the two ways
+ * and their lines, from the result's own figures. The artboard example
+ * places $1,026.92 of a $2,550 take-home: the 401(k) match $80, the HSA
+ * $169, the Roth IRA $92 -> $288 and the 401(k) $582.
  */
 
 import { describe, expect, it } from 'vitest';
 import { calculateOptimalAllocation } from '@/lib/calculations/core';
-import { AUTOMATION_TIERS, payrollSetup, type SetupLine } from '@/lib/calculators/paycheck/payrollSetup';
+import { SETUP_WAYS, setupLines } from '@/lib/calculators/paycheck/payrollSetup';
 import { EXAMPLE } from '../../calculations/fixtures/paycheckCases';
 
 const result = calculateOptimalAllocation(EXAMPLE);
-const lineText = (l: SetupLine) => (l.kind === 'gap' ? '' : l.kind === 'item' ? `- ${l.text}` : l.text);
-const lines = (tier: 'basic' | 'intermediate' | 'advanced', r = result) =>
-  payrollSetup(tier, r, EXAMPLE).setup.map(lineText);
+const text = (way: 'transfers' | 'split', r = result) => setupLines(way, r).map((l) => `${l.account}: ${l.amount}`);
 
-describe('payrollSetup', () => {
-  it('lists the three levels', () => {
-    expect(AUTOMATION_TIERS.map((t) => t.value)).toEqual(['basic', 'intermediate', 'advanced']);
+describe('setupLines', () => {
+  it('offers two ways, transfers first', () => {
+    expect(SETUP_WAYS.map((w) => w.label)).toEqual(['Automatic transfers', 'Split direct deposit']);
   });
 
-  it('basic: everything to checking, then one transfer per allocation', () => {
-    const basic = payrollSetup('basic', result, EXAMPLE);
-    expect(basic.title).toBe('Basic Setup (Manual Transfers)');
-    expect(lines('basic')).toEqual([
-      'Direct deposit: 100% to checking account',
-      'Amount per paycheck: $2,550',
-      '',
-      'Then set up automatic transfers:',
-      '- 401k Employer Match: $80 bi-weekly',
-      '- HSA Contribution: $169 bi-weekly',
-      '- Roth IRA: $196 bi-weekly',
-      '- 401k (Roth + Traditional): $582 bi-weekly',
-    ]);
+  it('transfers: one line per account outside payroll, its whole amount a paycheck', () => {
+    // The 401(k) and HSA go through payroll; the Roth IRA moves its $92 and the plan's $196.
+    expect(text('transfers')).toEqual(['Roth IRA: $288 a paycheck']);
   });
 
-  it('intermediate: checking and one savings account', () => {
-    expect(lines('intermediate')).toEqual([
-      'Account 1 - Checking: $1,523',
-      'Account 2 - Primary Investment/Savings: $1,027',
-      '',
-      'Then manually allocate the investment portion:',
-      '- 401k Employer Match: $80',
-      '- HSA Contribution: $169',
-      '- Roth IRA: $196',
-      '- 401k (Roth + Traditional): $582',
-    ]);
+  it('split: each account with its share of the $2,550 take-home, then checking for the rest', () => {
+    // The Roth IRA's limit a paycheck, $7,500 / 26 = $288.46, over $2,550 = 11.31%.
+    expect(text('split')).toEqual(['Roth IRA: $288 or 11.31%', 'Checking: the rest']);
   });
 
-  it('advanced: every allocation account after checking', () => {
-    expect(lines('advanced')).toEqual([
-      'Account 1 - Checking: $1,523',
-      'Account 2 - 401k Employer Match: $80',
-      'Account 3 - HSA Contribution: $169',
-      'Account 4 - Roth IRA: $196',
-      'Account 5 - 401k (Roth + Traditional): $582',
-      '',
-      'Note: Most payroll systems support 3-4 account splits maximum',
-    ]);
+  it('a debt and the emergency fund each get a line, in the plan order', () => {
+    const r = calculateOptimalAllocation({
+      ...EXAMPLE,
+      benefits: { ...EXAMPLE.benefits, hsa: { ...EXAMPLE.benefits.hsa, eligible: false } },
+      preferences: { ...EXAMPLE.preferences, currentEmergencyFund: 8800 },
+      debts: [{ id: 'd1', name: 'Card', balance: 300, interestRate: 0.24, minimumPayment: 50, extraPayment: 0, taxDeductible: false }],
+    });
+    // The card's $300 less its $23.08 minimum a paycheck, then the fund's last $200 to its $9,000.
+    expect(text('transfers', r)).toEqual(['Card: $277 a paycheck', 'Emergency fund: $200 a paycheck', 'Roth IRA: $288 a paycheck']);
   });
 
-  it('adds the leftover as an investment account when there is one', () => {
-    const withLeftover = { ...result, remainingAmount: 100 };
-    expect(lines('basic', withLeftover)).toContain('- Investment account: $100 bi-weekly');
-    expect(lines('advanced', withLeftover)).toContain('Account 6 - Investment: $100');
+  it('nothing outside payroll: split is checking alone', () => {
+    const r = calculateOptimalAllocation({ ...EXAMPLE, income: { ...EXAMPLE.income, netPaycheck: 0 } });
+    expect(text('transfers', r)).toEqual([]);
+    expect(text('split', r)).toEqual(['Checking: the rest']);
   });
 });

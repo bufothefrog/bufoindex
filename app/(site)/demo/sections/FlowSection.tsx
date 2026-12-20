@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import {
   AccountHeading,
+  AddChoices,
   AddLink,
   Bar,
   Chip,
   ChipLink,
   Flow,
   FlowAdd,
+  FlowAside,
   FlowNext,
   FlowStep,
   FlowWire,
@@ -16,6 +18,7 @@ import {
   MoneySliderRow,
   Pill as FlowPill,
   PillLink,
+  RangeSliderRow,
   RollingText,
   Row as FlowRow,
   SettingChips,
@@ -172,6 +175,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
   const [invalidSample, setInvalidSample] = useState(120);
   const [cash, setCash] = useState(1000);
   const [growing, setGrowing] = useState(3000);
+  const [fun, setFun] = useState<[number, number]>([300, 600]);
+  const [pickedAccounts, setPickedAccounts] = useState<string[]>([]);
+  const [asking, setAsking] = useState(true);
   const [chipOn, setChipOn] = useState(false);
   const [figure, setFigure] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -252,6 +258,54 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
               </>
             )}
           </Flow>
+        </DemoEntry>
+        <DemoEntry
+          name="AddChoices"
+          description={<>A stage that asks for a list one item at a time: while <Code>asking</Code> the chips show at once with &quot;No more accounts&quot; in <Code>FlowNext</Code>&apos;s place; after it, &quot;+ label&quot; opens them again.</>}
+        >
+          <Flow aria-label="A stage that asks">
+            <FlowStep number={3} title="What you have">
+              {pickedAccounts.map((name, index) => (
+                <Row key={`${name}-${index}`} label={name}>
+                  $0
+                </Row>
+              ))}
+              <AddChoices
+                label="Add account"
+                options={[
+                  { value: '401(k)', label: '401(k)' },
+                  { value: 'Roth IRA', label: 'Roth IRA' },
+                  { value: 'Debt', label: 'Debt' },
+                ]}
+                onAdd={(name) => setPickedAccounts([...pickedAccounts, name])}
+                asking={asking}
+                onDone={() => setAsking(false)}
+              />
+              {!asking && (
+                <TextButton
+                  onClick={() => {
+                    setPickedAccounts([]);
+                    setAsking(true);
+                  }}
+                >
+                  Start over
+                </TextButton>
+              )}
+            </FlowStep>
+          </Flow>
+        </DemoEntry>
+        <DemoEntry
+          name="FlowAside"
+          description={<>Below a guided flow, after a gap: a card for settings or tools that are not a step of the answer. A hairline border, no badge, wire or hard shadow; closed until its title row is pressed.</>}
+        >
+          <div className="space-y-3">
+            <FlowAside title="Set it up at work">
+              <Row label="Roth IRA">$288 a paycheck</Row>
+            </FlowAside>
+            <FlowAside title="Assumptions">
+              <Row label="Inflation">3%</Row>
+            </FlowAside>
+          </div>
         </DemoEntry>
       </DemoBlock>
 
@@ -346,6 +400,9 @@ export function FlowSection({ idPrefix }: FlowSectionProps) {
         </DemoEntry>
         <DemoEntry name="Disabled">
           <SliderRow name={`${idPrefix}-row-disabled`} label="Deposit" value={500} onChange={() => undefined} min={0} max={2000} step={50} prefix="$" disabled />
+        </DemoEntry>
+        <DemoEntry name="RangeSliderRow" description={<>One slider with two thumbs for a low and a high end, each thumb named on its own; the thumbs cannot cross. The slider grows past <Code>floor</Code> like <Code>MoneySliderRow</Code>.</>}>
+          <RangeSliderRow label="Fun a month" value={fun} onChange={setFun} thumbLabels={['Fun at least', 'Fun at most']} floor={2000} />
         </DemoEntry>
       </DemoBlock>
 

@@ -72,3 +72,40 @@ describe('FlowSection motion entries', () => {
     expect(screen.getByText('Opened in place').closest('.panel-open')).not.toBeNull();
   });
 });
+
+describe('FlowSection AddChoices', () => {
+  it('asks with the chips out, then folds them behind "+ Add account" after No more accounts', async () => {
+    const user = userEvent.setup();
+    render(<FlowSection idPrefix="a" />);
+    const stage = within(screen.getByRole('list', { name: 'A stage that asks' }));
+    await user.click(within(stage.getByRole('group', { name: 'Add account' })).getByRole('button', { name: 'Roth IRA' }));
+    expect(stage.getByText('Roth IRA', { selector: 'span' })).toBeInTheDocument();
+    await user.click(stage.getByRole('button', { name: 'No more accounts' }));
+    expect(stage.queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    const link = stage.getByRole('button', { name: '+ Add account' });
+    await user.click(link);
+    expect(link).toHaveAttribute('aria-expanded', 'true');
+    await user.click(within(stage.getByRole('group', { name: 'Add account' })).getByRole('button', { name: 'Debt' }));
+    expect(stage.queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    expect(stage.queryByRole('button', { name: 'No more accounts' })).not.toBeInTheDocument();
+  });
+});
+
+describe('FlowSection FlowAside', () => {
+  it('a hairline card off the flow, closed until its title row opens it in place', async () => {
+    const user = userEvent.setup();
+    render(<FlowSection idPrefix="f" />);
+    const card = screen.getByRole('region', { name: 'Assumptions' });
+    expect(card.className).toContain('border-border');
+    expect(card.className).not.toContain('shadow-hard');
+    expect(card.closest('ol')).toBeNull();
+    const toggle = within(card).getByRole('button', { name: 'Assumptions' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(card).not.toHaveTextContent('Inflation');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(card).getByText('Inflation').closest('.panel-open')).not.toBeNull();
+    await user.click(toggle);
+    expect(card).not.toHaveTextContent('Inflation');
+  });
+});

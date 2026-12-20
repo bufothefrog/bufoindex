@@ -1,10 +1,13 @@
 /**
- * The rebuilt paycheck page (app/(site)/tools/paycheck-allocator): seven
- * steps read from the shared profile, the run store's result and its trace.
- * Seeded with the approved artboard's example (the default profile, age 30,
- * a 50% match up to 6%, 4% in, an HSA and a $200 Roth IRA), it shows the
- * artboard's figures; edits write through to the profile and re-run;
- * failing input rules replace steps 4 to 7 with one line.
+ * The paycheck page (app/(site)/tools/paycheck-allocator) as a guided flow:
+ * stages read from the shared profile, the run store's result and its trace.
+ * A new visitor starts at Your paycheck and reveals the rest with Next and
+ * the "+ name" buttons, on the default profile's figures; a visitor with
+ * saved answers and no guide state sees everything. Seeded with the
+ * artboard's example (the default profile, age 30, a 50% match up to 6%, 4%
+ * in, an HSA and a $200 Roth IRA), it shows the artboard's figures; edits
+ * write through to the profile and re-run; failing input rules replace the
+ * answer with one line.
  */
 
 import React from 'react';
@@ -23,6 +26,14 @@ const store = usePaycheckStore;
 const profile = () => useProfileStore.getState().profile;
 const step = (title: string) => screen.getByRole('listitem', { name: new RegExp(title) });
 const queryStep = (title: string) => screen.queryByRole('listitem', { name: new RegExp(title) });
+/** An off-flow card (FlowAside) by its title, opened. */
+function openAside(title: string): HTMLElement {
+  const card = screen.getByRole('region', { name: title });
+  const toggle = within(card).getByRole('button', { name: title });
+  if (toggle.getAttribute('aria-expanded') !== 'true') act(() => toggle.click());
+  return card;
+}
+
 
 /** An element's text without its closed peeks (their lines are in the DOM, hidden) and their "i" buttons. */
 function visibleText(element: HTMLElement): string {
@@ -59,6 +70,7 @@ beforeEach(() => {
   resetProfileStore();
   store.getState().reset();
   usePreferencesStore.getState().setDisplayMode('nominal');
+  usePreferencesStore.setState({ guide: {} });
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -79,30 +91,32 @@ describe('page shell', () => {
     expect(metadata.title).toBe('Paycheck Allocator');
   });
 
-  it('renders steps 1 to 3 from the default profile on the server, with no results', () => {
+  it('renders Your paycheck alone on the server, with Next', () => {
     resetProfileStore({ hydrated: false });
     const html = renderToString(<PaycheckPage />);
     expect(html).toContain('Where should my $2,550 go?');
-    expect(html).toContain('Paycheck');
-    expect(html).toContain('Accounts');
-    expect(html).toContain('Loading results');
-    expect(html).not.toContain('Do this each paycheck');
+    expect(html).toContain('Your paycheck');
+    expect(html).toContain('Next');
+    expect(html).not.toContain('Spending');
+    expect(html).not.toContain('Each paycheck');
   });
 
   it('shows no results before hydration, then the allocation of the profile', () => {
-    resetProfileStore({ hydrated: false });
+    seed();
+    useProfileStore.setState({ hasHydrated: false });
     render(<PaycheckPage />);
-    expect(queryStep('Do this each paycheck')).not.toBeInTheDocument();
+    expect(queryStep('Each paycheck')).not.toBeInTheDocument();
     act(() => useProfileStore.setState({ hasHydrated: true }));
-    expect(step('Do this each paycheck')).toBeInTheDocument();
+    expect(step('Each paycheck')).toBeInTheDocument();
     expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('strips a query on arrival', () => {
+    seed();
     window.history.replaceState(null, '', '/tools/paycheck-allocator?c=500');
     render(<PaycheckPage />);
     expect(window.location.search).toBe('');
-    expect(step('Do this each paycheck')).toBeInTheDocument();
+    expect(step('Each paycheck')).toBeInTheDocument();
   });
 
   it('says "my paycheck" without a take-home', () => {
@@ -112,53 +126,246 @@ describe('page shell', () => {
   });
 });
 
+describe('a first visit', () => {
+  const headings = () =>
+    within(screen.getByRole('list', { name: 'Paycheck steps' }))
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+
+  beforeEach(() => usePreferencesStore.getState().setDisplayMode('today'));
+
+  it('starts at Your paycheck, and each Next reveals the next stage and moves focus to its title', async () => {
+    const user = userEvent.setup();
+    render(<PaycheckPage />);
+    expect(headings()).toEqual(['1Your paycheck']);
+    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 1, open: 0 });
+    const pay = step('Your paycheck');
+    expect(within(pay).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual(['Before tax', 'Take-home', 'Age']);
+    expect(within(pay).getByRole('button', { name: 'Every 2 weeks' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(pay).getByRole('textbox', { name: 'Age' })).toHaveValue('25');
+    expect(screen.queryByRole('group', { name: 'Settings' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(headings()).toEqual(['1Your paycheck', '2Spending']);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Spending' }));
+    expect(step('Spending').className).toContain('panel-open');
+    expect(within(step('Your paycheck')).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(screen.getByText('$2,550')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have']);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'What you have' }));
+    expect(screen.getByText('$2,550 - $1,385 - $138 = $1,027')).toBeInTheDocument();
+    // A first pass: the example accounts leave the shared profile and the stage asks for the visitor's own.
+    expect(profile().workplace.has401k).toBe(false);
+    expect(profile().investing.taxableMonthlyContribution).toBe(0);
+    expect(profile().cash.emergencyFundBalance).toBe(0);
+    expect(profile().portfolio.accounts).toEqual([]);
+    const have = step('What you have');
+    expect(within(have).queryAllByRole('button', { expanded: false })).toEqual([]);
+    expect(within(within(have).getByRole('group', { name: 'Add account' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '401(k)',
+      'HSA',
+      'Roth IRA',
+      'Traditional IRA',
+      'Taxable',
+      'Emergency fund',
+      'Debt',
+    ]);
+    expect(within(have).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    await user.click(within(have).getByRole('button', { name: 'No more accounts' }));
+    expect(within(have).queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    expect(within(have).getByRole('button', { name: '+ Add account' })).toHaveAttribute('aria-expanded', 'false');
+
+    await settle();
+    await user.click(within(have).getByRole('button', { name: 'Next' }));
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have', '4In order', '5Each paycheck']);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'In order' }));
+    expect(step('Each paycheck').className).toContain('panel-open');
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    // With no accounts the whole $1,027 goes to the emergency fund, $0 of its $9,000.
+    expect(screen.getByText('$1,027 to place')).toBeInTheDocument();
+    expect(screen.getByText('$1,027 a paycheck')).toBeInTheDocument();
+    expect(within(step('Each paycheck')).getAllByRole('listitem').map(visibleText)).toEqual(['Emergency fund$1,027']);
+    expect(step('Each paycheck')).toHaveTextContent('$0 left');
+
+    // The chain ends at In 10 years; Set it up at work and Assumptions sit off the flow below it.
+    expect(screen.queryByRole('region', { name: 'Set it up at work' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ In 10 years' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'In 10 years' }));
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have', '4In order', '5Each paycheck', '+1In 10 years']);
+    expect(screen.queryByRole('button', { name: /^\+ (In 10|Set it|Assumptions|Year|Save|Social)/ })).not.toBeInTheDocument();
+    expect(step('In 10 years')).toHaveTextContent('+$214,552');
+    expect(within(step('In 10 years')).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual([
+      'Today $28,319',
+      'This plan $242,871',
+    ]);
+    for (const title of ['Set it up at work', 'Assumptions']) {
+      const card = screen.getByRole('region', { name: title });
+      expect(card.closest('ol')).toBeNull();
+      expect(within(card).getByRole('button', { name: title })).toHaveAttribute('aria-expanded', 'false');
+    }
+    // With no accounts the emergency fund is the one transfer.
+    expect(within(openAside('Set it up at work')).getByRole('list')).toHaveTextContent('Emergency fund$1,027 a paycheck');
+    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 1 });
+    // Each calculator keeps its own guide.
+    expect(usePreferencesStore.getState().guide.retirement).toBeUndefined();
+    // The bonus is not on the page.
+    expect(document.body.textContent).not.toMatch(/bonus/i);
+  });
+
+  it('a first pass adds a 401(k) and an emergency fund, each open at $0, then No more accounts and Next', async () => {
+    const user = userEvent.setup();
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 2, open: 0 });
+    render(<PaycheckPage />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const have = step('What you have');
+    await user.click(within(have).getByRole('button', { name: '401(k)' }));
+    expect(profile().workplace.has401k).toBe(true);
+    const plan401k = within(have).getByRole('region', { name: '401(k)' });
+    expect(within(plan401k).getAllByRole('slider').map((s) => [s.getAttribute('aria-label'), s.getAttribute('aria-valuenow')])).toEqual([
+      ['Match rate', '0'],
+      ['Matched up to', '0'],
+      ['You put in', '0'],
+    ]);
+    // The chips stay out while asking; the 401(k) has left them.
+    expect(within(within(have).getByRole('group', { name: 'Add account' })).queryByRole('button', { name: '401(k)' })).not.toBeInTheDocument();
+    for (const [name, value] of [['Match rate', '100'], ['Matched up to', '4']] as const) {
+      const box = within(plan401k).getByRole('textbox', { name });
+      await user.clear(box);
+      await user.type(box, `${value}{Enter}`);
+    }
+    expect(profile().workplace).toMatchObject({ matchPercent: 1, matchLimit: 0.04, contributionPercent: 0 });
+
+    await user.click(within(have).getByRole('button', { name: 'Emergency fund' }));
+    const fund = within(have).getByRole('region', { name: 'Emergency fund' });
+    expect(within(fund).getByRole('textbox', { name: 'Balance' })).toHaveValue('$0');
+    await user.click(within(have).getByRole('button', { name: 'No more accounts' }));
+    await user.click(within(fund).getByRole('button', { name: 'Done' }));
+    expect(within(have).getAllByRole('button', { expanded: false }).map((b) => b.textContent)).toEqual([
+      '401(k)0% in, 100% match to 4%',
+      'Emergency fund$0, 3 months',
+      '+ Add account',
+    ]);
+    await settle();
+    await user.click(within(have).getByRole('button', { name: 'Next' }));
+    // The match first (4% of $4,000), the rest to the emergency fund.
+    expect(within(step('Each paycheck')).getAllByRole('listitem').map(visibleText)).toEqual([
+      '401(k) 0% -> 4%adds $160 match$160',
+      'Emergency fund$867',
+    ]);
+  });
+
+  it('a visitor who left mid first pass is still asked: their accounts were never answered', async () => {
+    const user = userEvent.setup();
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 2, open: 0 });
+    useProfileStore.getState().setValues([{ path: 'person.age', value: 33 }]);
+    render(<PaycheckPage />);
+    expect(profile().workplace.has401k).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(profile().workplace.has401k).toBe(false);
+    expect(within(step('What you have')).getByRole('button', { name: 'No more accounts' })).toBeInTheDocument();
+  });
+
+  it('accounts answered on another page are kept, and the stage has Next at once', async () => {
+    const user = userEvent.setup();
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 2, open: 0 });
+    useProfileStore.getState().setValues([{ path: 'ira.roth', value: true }, { path: 'ira.rothMonthly', value: 100 }]);
+    render(<PaycheckPage />);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const have = step('What you have');
+    expect(profile().workplace.has401k).toBe(true);
+    expect(within(have).getByRole('button', { name: /^Roth IRA/ })).toBeInTheDocument();
+    expect(within(have).queryByRole('button', { name: 'No more accounts' })).not.toBeInTheDocument();
+    expect(within(have).getByRole('button', { name: 'Next' })).toBeInTheDocument();
+  });
+
+  it('a guide stored when the page had three what-ifs reads as In 10 years open', () => {
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 4, open: 3 });
+    seed();
+    render(<PaycheckPage />);
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have', '4In order', '5Each paycheck', '+1In 10 years']);
+    expect(screen.queryByRole('button', { name: /^\+ In 10/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Assumptions' })).toBeInTheDocument();
+  });
+
+  it('a stored guide state is where the next visit starts', () => {
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 3, open: 0 });
+    seed();
+    render(<PaycheckPage />);
+    expect(headings()).toEqual(['1Your paycheck', '2Spending', '3What you have']);
+    expect(within(step('What you have')).getByRole('button', { name: 'Next' })).toBeInTheDocument();
+  });
+
+  it('age 55 turns the Roth 401(k) into a traditional one', async () => {
+    usePreferencesStore.getState().setGuide('paycheck', { reached: 4, open: 0 });
+    const user = userEvent.setup();
+    render(<PaycheckPage />);
+    const age = within(step('Your paycheck')).getByRole('textbox', { name: 'Age' });
+    await user.clear(age);
+    await user.type(age, '55{Enter}');
+    expect(profile().person.age).toBe(55);
+    await settle();
+    // Once the changed figures have rolled into place.
+    await waitFor(() =>
+      expect(within(step('Each paycheck')).getAllByRole('listitem').map(visibleText)).toEqual([
+        'Roth IRA$331',
+        '401(k) 8% -> 25.4%$696',
+      ])
+    );
+  });
+});
+
 describe('the artboard example', () => {
   beforeEach(() => seed());
 
-  it('titles the page with the take-home and shows the settings', () => {
+  it('titles the page with the take-home and has no settings row', () => {
     render(<PaycheckPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Where should my $2,550 go?' })).toBeInTheDocument();
-    const settings = screen.getByRole('group', { name: 'Settings' });
-    expect(within(settings).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Every 2 weeks',
-      'Single, CA',
-      'Age 30',
-      'Assumptions',
-      'Future dollars',
-    ]);
+    expect(screen.queryByRole('group', { name: 'Settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Show math' })).not.toBeInTheDocument();
   });
 
-  it('shows the seven steps, both wires and the artboard figures', () => {
+  it('saved answers and no guide state: every stage, the wires and the artboard figures', () => {
     render(<PaycheckPage />);
+    expect(usePreferencesStore.getState().guide.paycheck).toEqual({ reached: 4, open: 1 });
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Paycheck steps' }))
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent)
     ).toEqual([
-      '1Paycheck',
+      '1Your paycheck',
       '2Spending',
-      '3Accounts',
+      '3What you have',
       '4In order',
-      '5Do this each paycheck',
-      '6In 10 years',
-      '7Set it up at work',
+      '5Each paycheck',
+      '+1In 10 years',
+    ]);
+    expect(screen.getAllByRole('region').filter((r) => r.closest('ol') === null).map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Set it up at work',
+      'Assumptions',
     ]);
     expect(screen.getByText('$2,550')).toBeInTheDocument();
     expect(screen.getByText('$2,550 - $1,385 - $138 = $1,027')).toBeInTheDocument();
+    expect(screen.getByText('$1,027 to place')).toBeInTheDocument();
     expect(screen.getByText('$1,027 a paycheck')).toBeInTheDocument();
-    expect(within(step('Paycheck')).getByRole('textbox', { name: 'Before tax' })).toHaveValue('$4,000');
+    expect(within(step('Your paycheck')).getByRole('textbox', { name: 'Before tax' })).toHaveValue('$4,000');
+    expect(within(step('Your paycheck')).getByRole('textbox', { name: 'Age' })).toHaveValue('30');
     expect(within(step('Spending')).getByRole('textbox', { name: 'Bills a month' })).toHaveValue('$3,000');
 
-    const accounts = within(step('Accounts')).getAllByRole('button', { expanded: false }).map((b) => b.textContent);
+    const accounts = within(step('What you have')).getAllByRole('button', { expanded: false }).map((b) => b.textContent);
     expect(accounts).toEqual([
       '401(k)4% in, 50% match to 6%',
       'HSAself, $0 a month',
       'Roth IRA$200 a month',
       'Taxable investing$500 a month',
       'Emergency fund$9,000, 3 months',
-      '+ Add account or debt',
+      '+ Add account',
     ]);
+    // A visitor with saved answers keeps their accounts: the add chips wait behind "+ Add account".
+    expect(within(step('What you have')).queryByRole('group', { name: 'Add account' })).not.toBeInTheDocument();
+    expect(profile().workplace.has401k).toBe(true);
 
     const order = step('In order');
     expect(order.querySelectorAll('.border-t').length).toBe(6);
@@ -174,7 +381,7 @@ describe('the artboard example', () => {
     expect(within(order).getAllByRole('button', { name: /^Show the math/ })).toHaveLength(6);
     expect(within(order).getAllByRole('button', { name: /^Show the math/ })[0]).toHaveAccessibleName('Show the math for In order');
 
-    const plan = step('Do this each paycheck');
+    const plan = step('Each paycheck');
     expect(plan).toHaveAttribute('data-variant', 'result');
     expect(within(plan).getAllByRole('listitem').map(visibleText)).toEqual([
       '401(k) 4% -> 6%adds $40 match$80',
@@ -195,7 +402,7 @@ describe('the artboard example', () => {
   it('opens a peek with the trace lines', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    await user.click(within(step('Do this each paycheck')).getByRole('button', { name: 'Show the math for HSA' }));
+    await user.click(within(step('Each paycheck')).getByRole('button', { name: 'Show the math for HSA' }));
     expect(screen.getByRole('dialog', { name: 'Show the math for HSA' })).toHaveTextContent(
       '$4,400 / 26 = $169.23 to the limit'
     );
@@ -216,23 +423,23 @@ describe('the artboard example', () => {
       await user.click(within(step(title)).getByRole('button', { name: `Show the math for ${name}` }));
       return screen.getByRole('dialog', { name: `Show the math for ${name}` });
     };
-    expect(await peek('Paycheck')).toHaveTextContent('$4,000 - $160 pre-tax 401(k) - $1,290 taxes = $2,550 take-home');
+    expect(await peek('Your paycheck')).toHaveTextContent('$4,000 - $160 pre-tax 401(k) - $1,290 taxes = $2,550 take-home');
     expect(await peek('Spending')).toHaveTextContent('$3,000 x 12 / 26 = $1,384.62 bills');
     expect(await peek('In order')).toHaveTextContent('401(k) match Short $80');
-    const plan = await peek('Do this each paycheck');
+    const plan = await peek('Each paycheck');
     expect(plan).toHaveTextContent('401(k) 4% -> 6% $80');
     expect(plan).toHaveTextContent('$0 left');
     expect(await peek('In 10 years', 'the 10-year difference')).toHaveTextContent('10 years, invested at 7% a year, cash at 4%');
-    expect(within(step('Accounts')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
-    expect(within(step('Set it up at work')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
+    expect(within(step('What you have')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
+    expect(within(openAside('Set it up at work')).queryByRole('button', { name: /^Show the math/ })).not.toBeInTheDocument();
   });
 
-  it("switches step 6 to today's dollars and back, a display preference only", async () => {
+  it("switches In 10 years to today's dollars and back from Assumptions, a display preference only", async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    await user.click(screen.getByRole('button', { name: 'Future dollars' }));
+    await user.click(within(openAside('Assumptions')).getByRole('button', { name: 'Future dollars' }));
     expect(usePreferencesStore.getState().displayMode).toBe('today');
-    expect(screen.getByRole('button', { name: "Today's dollars" })).toHaveAccessibleDescription('Switches step 6 to future dollars');
+    expect(screen.getByRole('button', { name: "Today's dollars" })).toHaveAccessibleDescription('Switches In 10 years to future dollars');
     // 3% a year over ten years: $618,683.49 / 1.03^10 = $460,358.62.
     expect(step('In 10 years')).toHaveTextContent('+$316,087');
     expect(step('In 10 years')).toHaveTextContent('$460,359');
@@ -241,22 +448,45 @@ describe('the artboard example', () => {
     expect(step('In 10 years')).toHaveTextContent('+$424,794');
   });
 
+  it('Spending: bills a month, and fun a month on one slider with two thumbs that write the range', async () => {
+    const user = userEvent.setup();
+    render(<PaycheckPage />);
+    const spending = step('Spending');
+    expect(within(spending).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Bills a month',
+      'Fun at least',
+      'Fun at most',
+    ]);
+    expect(within(spending).getByRole('group', { name: 'Fun a month' })).toHaveTextContent('$300 - $600');
+    within(spending).getByRole('slider', { name: 'Fun at most' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(profile().spending).toMatchObject({ funMoneyMin: 300, funMoneyMax: 620 });
+    within(spending).getByRole('slider', { name: 'Fun at least' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(profile().spending).toMatchObject({ funMoneyMin: 290, funMoneyMax: 620 });
+    expect(within(spending).getByRole('group', { name: 'Fun a month' })).toHaveTextContent('$290 - $620');
+  });
+
   it('has no Copy button', () => {
     render(<PaycheckPage />);
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
-  it('opens step 7 with the three levels and every allocation at the advanced level', async () => {
+  it('Set it up at work: automatic transfers or a split direct deposit, with no 401(k) or HSA line', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const setup = step('Set it up at work');
-    expect(within(setup).queryByRole('group', { name: 'Automation level' })).not.toBeInTheDocument();
-    await user.click(within(setup).getByRole('button', { name: 'Open' }));
-    expect(within(setup).getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(setup).getByRole('button', { name: 'Intermediate' })).toHaveAttribute('aria-pressed', 'true');
-    expect(setup).toHaveTextContent('Account 2 - Primary Investment/Savings: $1,027');
-    await user.click(within(setup).getByRole('button', { name: 'Advanced' }));
-    expect(setup).toHaveTextContent('Account 5 - 401k (Roth + Traditional): $582');
+    const setup = openAside('Set it up at work');
+    expect(within(within(setup).getByRole('group', { name: 'Way to set it up' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Automatic transfers',
+      'Split direct deposit',
+    ]);
+    expect(within(setup).getByRole('button', { name: 'Automatic transfers' })).toHaveAttribute('aria-pressed', 'true');
+    const lines = () => within(within(setup).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent);
+    expect(lines()).toEqual(['Roth IRA$288 a paycheck']);
+    await user.click(within(setup).getByRole('button', { name: 'Split direct deposit' }));
+    expect(within(setup).getByRole('list', { name: 'Split direct deposit' })).toBeInTheDocument();
+    expect(lines()).toEqual(['Roth IRA$288 or 11.31%', 'Checkingthe rest']);
+    expect(setup).not.toHaveTextContent(/401\(k\)|HSA|Basic|Advanced/);
     expect(within(setup).queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 });
@@ -267,7 +497,7 @@ describe('editing', () => {
   it('opens the 401(k) row; "You put in" writes the profile and changes the plan', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const accounts = step('Accounts');
+    const accounts = step('What you have');
     await user.click(within(accounts).getByRole('button', { name: /^401\(k\)/ }));
     const row = within(accounts).getByRole('region', { name: '401(k)' });
     expect(within(row).getAllByRole('slider').map((s) => [s.getAttribute('aria-label'), s.getAttribute('aria-valuenow')])).toEqual([
@@ -275,7 +505,7 @@ describe('editing', () => {
       ['Matched up to', '6'],
       ['You put in', '4'],
     ]);
-    expect(within(row).getByRole('button', { name: 'Traditional' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row).queryByRole('button', { name: 'Traditional' })).not.toBeInTheDocument();
 
     const box = within(row).getByRole('textbox', { name: 'You put in' });
     await user.clear(box);
@@ -283,14 +513,20 @@ describe('editing', () => {
     expect(profile().workplace.contributionPercent).toBe(0.06);
     await settle();
     // At 6% the match is full: no match line, and the 401(k) match row is Full.
-    const plan = within(step('Do this each paycheck')).getAllByRole('listitem').map(visibleText);
+    const plan = within(step('Each paycheck')).getAllByRole('listitem').map(visibleText);
     expect(plan[0]).toBe('HSA$169');
     expect(visibleText(step('In order'))).toContain('Full401(k) match');
 
-    // Split shows a fourth slider, the Roth part.
+    // More: the type chips and the after-tax toggle; Split shows the Roth part, still at most three sliders.
+    await user.click(within(row).getByRole('button', { name: 'More' }));
+    expect(within(row).queryByRole('slider')).not.toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Traditional' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row).getByRole('button', { name: 'After-tax contributions' })).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Split' }));
     expect(profile().workplace.contributionType).toBe('split');
-    expect(within(row).getByRole('slider', { name: 'Roth part' })).toBeInTheDocument();
+    expect(within(row).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual(['Roth part']);
+    await user.click(within(row).getByRole('button', { name: 'Back' }));
+    expect(within(row).getAllByRole('slider')).toHaveLength(3);
 
     await user.click(within(row).getByRole('button', { name: 'Done' }));
     expect(within(accounts).queryByRole('region', { name: '401(k)' })).not.toBeInTheDocument();
@@ -299,22 +535,25 @@ describe('editing', () => {
   it('opens one row at a time', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const accounts = step('Accounts');
+    const accounts = step('What you have');
     await user.click(within(accounts).getByRole('button', { name: /^HSA/ }));
     expect(within(accounts).getByRole('region', { name: 'HSA' })).toHaveTextContent('Invested');
     await user.click(within(accounts).getByRole('button', { name: /^Emergency fund/ }));
     expect(within(accounts).queryByRole('region', { name: 'HSA' })).not.toBeInTheDocument();
     const fund = within(accounts).getByRole('region', { name: 'Emergency fund' });
     expect(within(fund).getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual(['Balance', 'Months of bills', 'APY']);
-    expect(within(fund).queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+    // A typed fund can be removed: it goes to $0.
+    await user.click(within(fund).getByRole('button', { name: 'Remove Emergency fund' }));
+    expect(profile().cash.emergencyFundBalance).toBe(0);
+    expect(within(accounts).queryByRole('button', { name: /^Emergency fund/ })).not.toBeInTheDocument();
   });
 
   it('adds a debt, edits it, and removes it', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const accounts = step('Accounts');
-    await user.click(within(accounts).getByRole('button', { name: '+ Add account or debt' }));
-    const chooser = within(accounts).getByRole('group', { name: 'Add account or debt' });
+    const accounts = step('What you have');
+    await user.click(within(accounts).getByRole('button', { name: '+ Add account' }));
+    const chooser = within(accounts).getByRole('group', { name: 'Add account' });
     expect(within(chooser).getAllByRole('button').map((b) => b.textContent)).toEqual(['Traditional IRA', 'Debt']);
     await user.click(within(chooser).getByRole('button', { name: 'Debt' }));
     expect(profile().debts).toHaveLength(1);
@@ -347,67 +586,49 @@ describe('editing', () => {
   it('removes the HSA and adds it back', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const accounts = step('Accounts');
+    const accounts = step('What you have');
     await user.click(within(accounts).getByRole('button', { name: /^HSA/ }));
     await user.click(within(accounts).getByRole('button', { name: 'Remove HSA' }));
     expect(profile().hsa.eligible).toBe(false);
-    await user.click(within(accounts).getByRole('button', { name: '+ Add account or debt' }));
+    await user.click(within(accounts).getByRole('button', { name: '+ Add account' }));
     await user.click(within(accounts).getByRole('button', { name: 'HSA' }));
     expect(profile().hsa.eligible).toBe(true);
     expect(within(accounts).getByRole('region', { name: 'HSA' })).toBeInTheDocument();
   });
 
-  it('adds and removes a bonus in step 1', async () => {
+  it('pay frequency and age write through from Your paycheck', async () => {
     const user = userEvent.setup();
     render(<PaycheckPage />);
-    const pay = step('Paycheck');
-    await user.click(within(pay).getByRole('button', { name: '+ Add bonus' }));
-    expect(profile().income.hasBonus).toBe(true);
-    const bonus = within(pay).getByRole('group', { name: 'Bonus' });
-    await user.click(within(bonus).getByRole('button', { name: 'Quarterly' }));
-    expect(profile().income.bonusFrequency).toBe('quarterly');
-    await user.click(within(bonus).getByRole('button', { name: 'Remove bonus' }));
-    expect(profile().income.hasBonus).toBe(false);
-    expect(within(pay).getByRole('button', { name: '+ Add bonus' })).toBeInTheDocument();
-  });
-
-  it('opens one setting panel at a time and closes it on Escape or a second tap', async () => {
-    const user = userEvent.setup();
-    render(<PaycheckPage />);
-    const frequency = screen.getByRole('button', { name: 'Every 2 weeks' });
-    await user.click(frequency);
-    expect(frequency).toHaveAttribute('aria-expanded', 'true');
-    await user.click(within(screen.getByRole('region', { name: 'Pay frequency' })).getByRole('button', { name: 'Every week' }));
+    const pay = step('Your paycheck');
+    await user.click(within(pay).getByRole('button', { name: 'Weekly' }));
     expect(profile().income.frequency).toBe('weekly');
-    expect(within(screen.getByRole('group', { name: 'Settings' })).getByRole('button', { name: 'Every week' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Assumptions' }));
-    expect(screen.queryByRole('region', { name: 'Pay frequency' })).not.toBeInTheDocument();
-    const assumptions = screen.getByRole('region', { name: 'Assumptions' });
-    await user.click(within(assumptions).getByRole('button', { name: /^Optimizer/ }));
-    expect(profile().assumptions.paycheck.riskTolerance).toBe('optimizer');
-    expect(within(assumptions).getByRole('combobox', { name: 'Expected tax bracket in retirement' })).toBeInTheDocument();
-
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('region', { name: 'Assumptions' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Assumptions' })).toHaveFocus();
-
-    await user.click(screen.getByRole('button', { name: 'Age 30' }));
-    const age = within(screen.getByRole('region', { name: 'Age' })).getByRole('textbox', { name: 'Age' });
+    expect(within(pay).getByRole('button', { name: 'Weekly' })).toHaveAttribute('aria-pressed', 'true');
+    const age = within(pay).getByRole('textbox', { name: 'Age' });
     await user.clear(age);
     await user.type(age, '41{Enter}');
     expect(profile().person.age).toBe(41);
-    await user.click(screen.getByRole('button', { name: 'Age 41' }));
-    expect(screen.queryByRole('region', { name: 'Age' })).not.toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Single, CA' }));
-    const tax = screen.getByRole('region', { name: 'Filing status and state' });
-    await user.selectOptions(within(tax).getByRole('combobox', { name: 'State you live in' }), 'TX');
+  it('the bonus stays in the profile but is not on the page', () => {
+    seed([{ path: 'income.hasBonus', value: true }, { path: 'income.bonusAmount', value: 5000 }]);
+    render(<PaycheckPage />);
+    expect(profile().income.hasBonus).toBe(true);
+    expect(screen.queryByRole('button', { name: /bonus/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Bonus' })).not.toBeInTheDocument();
+  });
+
+  it('Assumptions: tax status, state, risk tolerance, goal and the bracket write through', async () => {
+    const user = userEvent.setup();
+    render(<PaycheckPage />);
+    const assumptions = openAside('Assumptions');
+    await user.click(within(assumptions).getByRole('button', { name: 'Married filing jointly' }));
+    expect(profile().person.filingStatus).toBe('marriedJoint');
+    await user.selectOptions(within(assumptions).getByRole('combobox', { name: 'State you live in' }), 'TX');
     expect(profile().person.state).toBe('TX');
-    expect(screen.getByRole('button', { name: 'Single, TX' })).toBeInTheDocument();
+    await user.click(within(assumptions).getByRole('button', { name: /^Optimizer/ }));
+    expect(profile().assumptions.paycheck.riskTolerance).toBe('optimizer');
+    expect(within(assumptions).getByRole('combobox', { name: 'Expected tax bracket in retirement' })).toBeInTheDocument();
+    expect(within(assumptions).queryByRole('slider', { name: 'Age' })).not.toBeInTheDocument();
   });
 });
 
@@ -416,15 +637,18 @@ describe('other states', () => {
     seed([{ path: 'spending.necessaryMonthly', value: 6000 }]);
     render(<PaycheckPage />);
     expect(screen.getByText('$2,550 - $2,769 - $138 = -$358, $0 to place')).toBeInTheDocument();
-    expect(step('Do this each paycheck')).toHaveTextContent('Nothing to place.');
-    expect(queryStep('In 10 years')).not.toBeInTheDocument();
-    expect(queryStep('Set it up at work')).not.toBeInTheDocument();
+    expect(step('Each paycheck')).toHaveTextContent('Nothing to place.');
+    // The what-ifs stay: this plan and today's split come out the same.
+    expect(within(step('In 10 years')).getAllByRole('img').map((img) => img.getAttribute('aria-label'))).toEqual([
+      'Today $173,534',
+      'This plan $173,534',
+    ]);
   });
 
-  it('take-home above gross: the step says so and steps 4 to 7 give way to one line', async () => {
+  it('take-home above gross: the step says so and the answer gives way to one line', async () => {
     seed([{ path: 'income.netPerPaycheck', value: 5000 }]);
     render(<PaycheckPage />);
-    expect(within(step('Paycheck')).getByRole('alert')).toHaveTextContent('Take-home pay is above gross pay');
+    expect(within(step('Your paycheck')).getByRole('alert')).toHaveTextContent('Take-home pay is above gross pay');
     expect(queryStep('In order')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Set take-home at or below pay before tax to see the plan.');
   });
@@ -435,16 +659,17 @@ describe('other states', () => {
     render(<PaycheckPage />);
     expect(within(step('Spending')).getByRole('alert')).toHaveTextContent('The minimum is above the maximum');
     expect(screen.getByRole('status')).toHaveTextContent('Set fun at least at or below fun at most to see the plan.');
-    const max = within(step('Spending')).getByRole('textbox', { name: 'Fun, at most' });
-    await user.clear(max);
-    await user.type(max, '1000{Enter}');
-    await waitFor(() => expect(step('Do this each paycheck')).toBeInTheDocument());
+    // A drag cannot set the low end above the high one; one keypress on either thumb sorts the stored pair.
+    within(step('Spending')).getByRole('slider', { name: 'Fun at least' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(profile().spending.funMoneyMin).toBeLessThanOrEqual(profile().spending.funMoneyMax);
+    await waitFor(() => expect(step('Each paycheck')).toBeInTheDocument());
   });
 
   it('no 401(k): no 401(k) row, and its steps say None', () => {
     seed([{ path: 'workplace.has401k', value: false }]);
     render(<PaycheckPage />);
-    expect(within(step('Accounts')).queryByRole('button', { name: /^401\(k\)/ })).not.toBeInTheDocument();
+    expect(within(step('What you have')).queryByRole('button', { name: /^401\(k\)/ })).not.toBeInTheDocument();
     const order = visibleText(step('In order'));
     expect(order).toContain('None401(k) match');
     expect(order).toContain('None401(k)');
@@ -458,11 +683,11 @@ describe('other states', () => {
       { path: 'investing.taxableMonthlyContribution', value: 0 },
     ]);
     render(<PaycheckPage />);
-    expect(within(step('Accounts')).getAllByRole('button', { expanded: false }).map((b) => b.textContent)).toEqual([
+    expect(within(step('What you have')).getAllByRole('button', { expanded: false }).map((b) => b.textContent)).toEqual([
       'Emergency fund$9,000, 3 months',
-      '+ Add account or debt',
+      '+ Add account',
     ]);
-    const plan = within(step('Do this each paycheck')).getAllByRole('listitem').map(visibleText);
+    const plan = within(step('Each paycheck')).getAllByRole('listitem').map(visibleText);
     expect(plan[plan.length - 1]).toMatch(/^Taxable/);
   });
 
