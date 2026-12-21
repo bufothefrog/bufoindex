@@ -14,15 +14,16 @@ import AssumptionsAside from './AssumptionsAside';
 import CanWaitStep from './CanWaitStep';
 import LeversStep from './LeversStep';
 import SafetyStep from './SafetyStep';
+import OutsideStep from './OutsideStep';
 import SavingStep from './SavingStep';
 import StartStep from './StartStep';
 
-/** Three input stages, then the answer (In order, Start here, Can wait). */
-const SHAPE = { stages: 4, extras: 0 };
-const ANSWER = 3;
+/** Four input stages, then the answer (In order, Start here, Can wait). */
+const SHAPE = { stages: 5, extras: 0 };
+const ANSWER = 4;
 
 /**
- * Priorities as a guided flow: About you, Saving now and Safety net, each
+ * Priorities as a guided flow: About you, Your 401(k), IRA and taxable and Safety net, each
  * revealed by the Next of the one above, then the answer. A prototype: its
  * answers start from the shared profile and stay on this page; nothing is
  * written back. Every figure and math line comes from the engine's trace
@@ -42,6 +43,7 @@ export default function PrioritiesPlanner() {
   const updating = deferred !== answers;
   const base = useMemo(() => prepareRun(RETIREMENT_CALCULATOR, profile).inputs, [profile]);
   const error = valuesError(deferred);
+  const wire = useMemo(() => savingWire(prioritiesInputs(get, base, answers)), [get, base, answers]);
   const view = useMemo(() => {
     if (error || guide.reached <= ANSWER) return null;
     const trace = calculatePriorities(prioritiesInputs(get, base, deferred));
@@ -49,7 +51,6 @@ export default function PrioritiesPlanner() {
       levers: leverRows(trace),
       start: startHere(trace),
       chores: choreRows(trace),
-      saving: savingWire(trace),
       todo: todoWire(trace),
     };
   }, [error, guide.reached, get, base, deferred]);
@@ -78,8 +79,14 @@ export default function PrioritiesPlanner() {
           )}
           {reached > 2 && (
             <>
-              <FlowWire label={view?.saving} className={wireIn(2)} />
-              <SafetyStep {...stage(2)} values={answers} set={set} onNext={next(2)} />
+              <FlowWire className={wireIn(2)} />
+              <OutsideStep {...stage(2)} values={answers} set={set} onNext={next(2)} />
+            </>
+          )}
+          {reached > 3 && (
+            <>
+              <FlowWire label={wire} className={wireIn(3)} />
+              <SafetyStep {...stage(3)} values={answers} set={set} onNext={next(3)} />
             </>
           )}
           {reached > ANSWER && (

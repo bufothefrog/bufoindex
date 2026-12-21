@@ -22,8 +22,10 @@ export interface PrioritiesInputs {
   pay: number;
   /** Invested for retirement so far. */
   saved: number;
-  /** What the visitor puts in, as a share of pay. */
-  yourRate: number;
+  /** What the visitor puts in the workplace plan a year. */
+  yourPerYear: number;
+  /** Saved a year outside the workplace plan (IRA, taxable). */
+  otherPerYear: number;
   /** The employer matches the visitor's contribution up to this share of pay. */
   matchUpTo: number;
   /** Employer dollars per visitor dollar inside the match (1 = dollar for dollar). */
@@ -46,6 +48,8 @@ export type LeverId = 'match' | 'debt' | 'emergency' | 'saving';
 export type LeverState = 'done' | 'now' | 'next';
 
 export interface MatchTrace {
+  /** What the visitor must put in a month to get the whole match. */
+  fullPerMonth: number;
   matchedRate: number;
   missedRate: number;
   /** Employer dollars a year left on the table. */
@@ -66,7 +70,11 @@ export interface EmergencyTrace {
 }
 
 export interface SavingTrace {
-  /** Visitor plus employer, as a share of pay. */
+  /** The workplace plan, the employer and the rest, a year. */
+  yourPerYear: number;
+  matchPerYear: number;
+  otherPerYear: number;
+  /** All of it as a share of pay. */
   totalRate: number;
   totalPerYear: number;
   successes: number;
@@ -106,6 +114,7 @@ export interface ChoreTrace {
 
 export interface PrioritiesTrace {
   pay: number;
+  /** The workplace contribution as a share of pay, for the match. */
   yourRate: number;
   matchUpTo: number;
   matchRatio: number;
@@ -128,7 +137,7 @@ export function matchTrace(pay: number, yourRate: number, matchUpTo: number, mat
   const matched = matchedRate(yourRate, matchUpTo, matchRatio);
   const full = Math.max(0, matchUpTo) * Math.max(0, matchRatio);
   const missedRate = Math.max(0, full - matched);
-  return { matchedRate: matched, missedRate, missedPerYear: missedRate * pay };
+  return { fullPerMonth: (Math.max(0, matchUpTo) * pay) / 12, matchedRate: matched, missedRate, missedPerYear: missedRate * pay };
 }
 
 export function debtTrace(balance: number, rate: number): DebtTrace {
@@ -161,10 +170,16 @@ function runAt(base: RetirementInputs, pay: number, totalRate: number) {
  * rate in SEARCH_STEP steps that reaches onTrackAt (bisection over the steps;
  * the seeded runs make the chance rise with the rate).
  */
-export function savingTrace(inputs: PrioritiesInputs, totalRate: number): SavingTrace {
+export function savingTrace(inputs: PrioritiesInputs, matchPerYear: number): SavingTrace {
   const { pay, retirement, onTrackAt } = inputs;
+  const yourPerYear = Math.max(0, inputs.yourPerYear);
+  const otherPerYear = Math.max(0, inputs.otherPerYear);
+  const totalRate = pay > 0 ? (yourPerYear + matchPerYear + otherPerYear) / pay : 0;
   const now = runAt(retirement, pay, totalRate);
   const base = {
+    yourPerYear,
+    matchPerYear,
+    otherPerYear,
     totalRate,
     totalPerYear: totalRate * pay,
     successes: now.successes,
@@ -224,11 +239,12 @@ export function choreTraces(balance: number): ChoreTrace[] {
 }
 
 export function calculatePriorities(inputs: PrioritiesInputs): PrioritiesTrace {
-  const { pay, yourRate, matchUpTo, matchRatio } = inputs;
+  const { pay, matchUpTo, matchRatio } = inputs;
+  const yourRate = pay > 0 ? Math.max(0, inputs.yourPerYear) / pay : 0;
   const match = matchTrace(pay, yourRate, matchUpTo, matchRatio);
   const debt = debtTrace(inputs.highInterestDebt, inputs.debtRate);
   const emergency = emergencyTrace(inputs.mustPayMonthly, inputs.emergencyFund, inputs.emergencyMonths);
-  const saving = savingTrace(inputs, Math.max(0, yourRate) + match.matchedRate);
+  const saving = savingTrace(inputs, match.matchedRate * pay);
 
   const open: Record<LeverId, boolean> = {
     match: match.missedRate > 0,

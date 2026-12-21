@@ -45,7 +45,8 @@ function inputs(overrides: Partial<PrioritiesInputs> = {}): PrioritiesInputs {
   return {
     pay: 104000,
     saved: 25000,
-    yourRate: 0.02,
+    yourPerYear: 2080,
+    otherPerYear: 0,
     matchUpTo: 0.04,
     matchRatio: 1,
     mustPayMonthly: 3000,
@@ -68,6 +69,7 @@ describe('matchTrace', () => {
     expect(m.matchedRate).toBeCloseTo(0.02, 10);
     expect(m.missedRate).toBeCloseTo(0.02, 10);
     expect(m.missedPerYear).toBeCloseTo(2080, 6);
+    expect(m.fullPerMonth).toBeCloseTo(346.6667, 3); // 4% x $104,000 / 12
   });
   it('misses nothing at or above the cap, and scales by the ratio', () => {
     expect(matchTrace(104000, 0.06, 0.04, 1).missedPerYear).toBe(0);
@@ -102,7 +104,7 @@ describe('debt, emergency and chores', () => {
 
 describe('savingTrace', () => {
   it('finds the lowest rate in half-point steps whose runs reach 80%', () => {
-    const s = savingTrace(inputs(), 0.04);
+    const s = savingTrace(inputs(), 2080); // $2,080 yours + $2,080 match = 4% of $104,000
     expect(s.chance).toBeLessThan(0.8);
     expect(s.neededRate).not.toBeNull();
     const needed = s.neededRate as number;
@@ -111,14 +113,17 @@ describe('savingTrace', () => {
     expect(s.extraPerYear).toBeCloseTo((needed - 0.04) * 104000, 6);
     expect(s.neededChance).toBe(chanceAt(needed));
   });
+  it('counts IRA and taxable dollars in the rate: ($2,080 + $2,080 + $6,240) / $104,000 = 10%', () => {
+    expect(savingTrace(inputs({ otherPerYear: 6240 }), 2080).totalRate).toBeCloseTo(0.1, 10);
+  });
   it('needs nothing once on track', () => {
-    const s = savingTrace(inputs(), 0.16);
+    const s = savingTrace(inputs({ yourPerYear: 8320, otherPerYear: 4160 }), 4160); // 16% of pay
     expect(s.chance).toBeGreaterThanOrEqual(0.8);
     expect(s.neededRate).toBeNull();
     expect(s.extraPerYear).toBeNull();
   });
   it('calls it out of reach when even 60% of pay falls short', () => {
-    const s = savingTrace(inputs({ retirement: { ...RETIREMENT, targetIncome: 5_000_000 } }), 0.04);
+    const s = savingTrace(inputs({ retirement: { ...RETIREMENT, targetIncome: 5_000_000 } }), 2080);
     expect(s.outOfReach).toBe(true);
     expect(s.neededRate).toBeNull();
   });
@@ -138,10 +143,11 @@ describe('calculatePriorities', () => {
     expect(t.levers[1].perYear).toBeCloseTo(1118, 6);
     expect(t.levers[2].perYear).toBeNull();
     expect(t.saving.totalRate).toBeCloseTo(0.04, 10);
+    expect(t.yourRate).toBeCloseTo(0.02, 10);
   });
   it('moves to the next open lever when one is done, and none when all are', () => {
-    expect(calculatePriorities(inputs({ yourRate: 0.04 })).first).toBe('debt');
-    const done = calculatePriorities(inputs({ yourRate: 0.08, highInterestDebt: 0, emergencyFund: 9000 }));
+    expect(calculatePriorities(inputs({ yourPerYear: 4160 })).first).toBe('debt');
+    const done = calculatePriorities(inputs({ yourPerYear: 4160, otherPerYear: 4160, highInterestDebt: 0, emergencyFund: 9000 }));
     expect(done.first).toBeNull();
     expect(done.levers.every((l) => l.state === 'done')).toBe(true);
   });

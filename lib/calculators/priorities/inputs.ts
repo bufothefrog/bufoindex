@@ -19,8 +19,11 @@ export interface PrioritiesValues {
   age: number;
   pay: number;
   saved: number;
-  yourRate: number;
+  /** Put in the workplace 401(k) a month. */
+  plan401kMonthly: number;
   matchUpTo: number;
+  iraMonthly: number;
+  taxableMonthly: number;
   mustPayMonthly: number;
   emergencyFund: number;
   highInterestDebt: number;
@@ -44,12 +47,18 @@ export function highInterestDebt(debts: readonly DebtRow[]): { balance: number; 
 export function seedValues(get: Get): PrioritiesValues {
   const debt = highInterestDebt((get('debts') as DebtRow[] | undefined) ?? []);
   const has401k = get('workplace.has401k') !== false;
+  const pay = num(yearlyGrossPay(get));
+  const rate401k = num(get('workplace.contributionPercent')) + num(get('workplace.rothContributionPercent'));
   return {
     age: num(get('person.age'), 30),
-    pay: num(yearlyGrossPay(get)),
+    pay,
     saved: num(investedBalance(get)),
-    yourRate: has401k ? num(get('workplace.contributionPercent')) + num(get('workplace.rothContributionPercent')) : 0,
+    plan401kMonthly: has401k ? Math.round((rate401k * pay) / 12) : 0,
     matchUpTo: has401k ? num(get('workplace.matchLimit')) : 0,
+    iraMonthly:
+      (get('ira.traditional') === true ? num(get('ira.traditionalMonthly')) : 0) +
+      (get('ira.roth') === true ? num(get('ira.rothMonthly')) : 0),
+    taxableMonthly: num(get('investing.taxableMonthlyContribution')),
     mustPayMonthly: num(get('spending.necessaryMonthly')),
     emergencyFund: num(get('cash.emergencyFundBalance')),
     highInterestDebt: debt.balance,
@@ -93,7 +102,8 @@ export function prioritiesInputs(get: Get, base: RetirementInputs, values: Prior
   return {
     pay: values.pay,
     saved: values.saved,
-    yourRate: values.yourRate,
+    yourPerYear: values.plan401kMonthly * 12,
+    otherPerYear: (values.iraMonthly + values.taxableMonthly) * 12,
     matchUpTo: values.matchUpTo,
     matchRatio: has(get('workplace.matchPercent')) ? num(get('workplace.matchPercent')) : 1,
     mustPayMonthly: values.mustPayMonthly,
