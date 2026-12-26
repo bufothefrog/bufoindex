@@ -18,7 +18,7 @@ const TAG_LOOK: Readonly<Record<LeverTag, string>> = {
 /** Step 4: the four levers in order, each with its tag, its size and the math behind it. */
 export default function LeversStep({ rows, ...stage }: LeversStepProps) {
   return (
-    <FlowStep number={5} title="In order" {...stage}>
+    <FlowStep number={6} title="In order" {...stage}>
       {rows.map((row) => (
         <Row
           key={row.id}
