@@ -1,7 +1,7 @@
 import type { Route } from 'next';
 import { PillLink } from '@/components/flow/parts';
 import SiteShell from '@/components/site/SiteShell';
-import { SITE_NAV } from '@/components/site/siteNav';
+import { FRONT_DOOR, SITE_NAV } from '@/components/site/siteNav';
 import { ButtonDots, buttonVariants } from '@/components/ui/button';
 import { calculatorHref } from '@/lib/calculators/registry';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,9 @@ export default function NotFound() {
       </p>
       <nav aria-label="Site pages" className="mt-5.5">
         <ul className="flex flex-wrap gap-2">
+          <li>
+            <PillLink href={FRONT_DOOR.href} className="text-foreground">{FRONT_DOOR.label}</PillLink>
+          </li>
           {SITE_NAV.map(({ id, label }) => (
             <li key={id}>
               <PillLink href={calculatorHref(id) as Route} className="text-foreground">{label}</PillLink>

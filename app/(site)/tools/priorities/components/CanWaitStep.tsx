@@ -12,7 +12,7 @@ export interface CanWaitStepProps extends StageProps {
 /** Step 6: the portfolio chores sized on the balance, so they can be set beside the levers, and the tools for them. */
 export default function CanWaitStep({ rows, ...stage }: CanWaitStepProps) {
   return (
-    <FlowStep number={7} title="Can wait" {...stage}>
+    <FlowStep number={8} title="Can wait" {...stage}>
       {rows.map((row) => (
         <Row key={row.id} label={<span className="text-muted-foreground">{row.label}</span>}>
           {row.figure}

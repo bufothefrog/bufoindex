@@ -18,7 +18,7 @@ export default function StartStep({ start, updating, ...stage }: StartStepProps)
     </span>
   );
   return (
-    <FlowStep number={6} title="Start here" variant="result" right={right} {...stage}>
+    <FlowStep number={7} title="Start here" variant="result" right={right} {...stage}>
       <div className="border-t border-highlight-foreground/20 py-[9px]">
         <div className="text-step font-semibold">{start.title}</div>
         <div className="flex items-center pt-1 font-mono text-tile leading-[1.1] font-semibold tracking-[-0.03em] sm:text-trade-sm">
