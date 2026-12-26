@@ -15,12 +15,13 @@ describe('not-found page', () => {
     expect(within(main).getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
   });
 
-  it('links to the four calculators in site order, named as in the header menu', () => {
+  it('links to Priorities and the four calculators in site order, named as in the header menu', () => {
     render(<NotFound />);
     const nav = screen.getByRole('navigation', { name: 'Site pages' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Paycheck', 'Rebalance', 'Leverage', 'Retirement']);
+    expect(links.map((link) => link.textContent)).toEqual(['Priorities', 'Paycheck', 'Rebalance', 'Leverage', 'Retirement']);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/tools/priorities',
       '/tools/paycheck-allocator',
       '/tools/portfolio-rebalancing-calculator',
       '/tools/leverage-comparison',

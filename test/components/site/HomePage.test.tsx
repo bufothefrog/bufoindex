@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import HomePage, { metadata } from '@/app/(site)/page';
 import { useLeverageStore } from '@/lib/store/leverageStore';
@@ -153,9 +153,19 @@ describe('home page', () => {
     render(<HomePage />);
     await settle();
     expect(screen.queryByRole('link', { name: /source/i })).not.toBeInTheDocument();
-    // Four tiles, and four boxes in each of the diagram's two drawings (wide and stacked).
-    expect(screen.getAllByRole('link')).toHaveLength(12);
+    // The Priorities tile, four tiles, and four boxes in each of the diagram's two drawings (wide and stacked).
+    expect(screen.getAllByRole('link')).toHaveLength(13);
     expect(screen.queryAllByRole('heading')).toHaveLength(1);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+});
+
+describe('home page, the Priorities tile', () => {
+  it('comes first and links to Priorities with the first lever for the saved profile', async () => {
+    render(<HomePage />);
+    const tile = await screen.findByRole('link', { name: /^What should I work on first\?/ });
+    expect(tile).toHaveAttribute('href', '/tools/priorities');
+    expect(screen.getAllByRole('link')[0]).toBe(tile);
+    await waitFor(() => expect(tile.textContent).toMatch(/Get the full match|Pay off the|Build the emergency fund|Save more|Change the plan|The basics are done/), { timeout: 10_000 });
+  }, 15_000);
 });

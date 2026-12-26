@@ -24,6 +24,7 @@ import { retirementRunner } from '@/lib/store/retirementStore';
 import { cn } from '@/lib/utils';
 import { activeHandlers, type ActiveCalculator, type SetActive } from './activeHandlers';
 import MoneyFlowDiagram from './MoneyFlowDiagram';
+import PrioritiesTile from './PrioritiesTile';
 import { useHomeRuns } from './useHomeRuns';
 
 export type HomeResultsProps = {
@@ -74,6 +75,7 @@ export default function HomeResults({ className }: HomeResultsProps) {
 
   return (
     <div className={className}>
+      <PrioritiesTile get={runs.get} className="mb-3.5" />
       <ul
         className="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-3.5"
         onPointerEnter={(event) => event.pointerType !== 'touch' && setInTiles(true)}

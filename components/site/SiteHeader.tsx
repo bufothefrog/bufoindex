@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SITE_NAV } from '@/components/site/siteNav';
+import { FRONT_DOOR, SITE_NAV } from '@/components/site/siteNav';
 import { calculatorHref } from '@/lib/calculators/registry';
 import { cn } from '@/lib/utils';
 
@@ -47,10 +47,9 @@ export default function SiteHeader({ className }: SiteHeaderProps) {
       </Link>
       <nav aria-label="Calculators">
         <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-row min-[380px]:gap-x-4.5">
-          {SITE_NAV.map(({ id, label }) => {
-            const href = calculatorHref(id);
+          {[{ key: 'priorities', label: FRONT_DOOR.label, href: FRONT_DOOR.href as string }, ...SITE_NAV.map(({ id, label }) => ({ key: id, label, href: calculatorHref(id) }))].map(({ key, label, href }) => {
             return (
-              <li key={id}>
+              <li key={key}>
                 <Link
                   href={href as Route}
                   aria-current={currentFor(pathname, href)}

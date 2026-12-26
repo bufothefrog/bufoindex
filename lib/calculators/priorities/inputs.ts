@@ -10,6 +10,7 @@ import { estimateSocialSecurityBenefit } from '@/lib/calculations/socialSecurity
 import type { Get } from '@/lib/fields/types';
 import { investedBalance } from '@/lib/profile/accounts';
 import { derivedTargetRetirementIncome } from '@/lib/profile/derived';
+import { DEFAULT_ON_TRACK_AT } from '@/lib/constants/priorities';
 import {
   balanceOf,
   balanceTarget,
@@ -130,4 +131,9 @@ export function prioritiesInputs(get: Get, base: RetirementInputs, values: Prior
     onTrackAt,
     retirement,
   };
+}
+
+/** The engine inputs for the profile as it stands, at the default on-track share (Home's tile). */
+export function profilePrioritiesInputs(get: Get, base: RetirementInputs): PrioritiesInputs {
+  return prioritiesInputs(get, base, readValues(get), DEFAULT_ON_TRACK_AT);
 }

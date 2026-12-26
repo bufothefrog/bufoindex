@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const NAV = [
+  ['Priorities', '/tools/priorities'],
   ['Paycheck', '/tools/paycheck-allocator'],
   ['Rebalance', '/tools/portfolio-rebalancing-calculator'],
   ['Leverage', '/tools/leverage-comparison'],
@@ -26,7 +27,7 @@ beforeEach(() => {
 });
 
 describe('SiteHeader', () => {
-  it('links the logo home and lists the four calculators in order', () => {
+  it('links the logo home and lists Priorities, then the four calculators in order', () => {
     render(<SiteHeader />);
     const home = screen.getByRole('link', { name: 'BufoIndex' });
     expect(home).toHaveAttribute('href', '/');

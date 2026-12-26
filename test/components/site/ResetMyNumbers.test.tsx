@@ -123,7 +123,7 @@ describe('Reset my numbers', () => {
       </>
     );
     await settle();
-    const paycheck = () => within(screen.getAllByRole('link')[0]).getByText(/^of each/);
+    const paycheck = () => within(screen.getByRole('link', { name: /^Where should each paycheck go/ })).getByText(/^of each/);
     expect(paycheck()).toHaveTextContent('of each $3,000');
     await user.click(resetButton()!);
     await user.click(screen.getByRole('button', { name: 'Erase' }));
