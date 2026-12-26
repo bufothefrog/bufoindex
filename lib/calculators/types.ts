@@ -10,6 +10,9 @@ import type { FieldErrors, FormSpec } from '@/lib/fields/types';
 
 export type CalculatorId = 'paycheck' | 'retirement' | 'portfolio' | 'leverage';
 
+/** A page with a guided flow's reveal state: the calculators and Priorities (not in the registry yet). */
+export type GuideId = CalculatorId | 'priorities';
+
 export interface CalculatorMeta {
   id: CalculatorId;
   title: string;

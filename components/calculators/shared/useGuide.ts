@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { advanceGuide, readGuide, startGuide, type GuideShape, type GuideState } from '@/lib/calculators/guide';
-import type { CalculatorId } from '@/lib/calculators/types';
+import type { GuideId } from '@/lib/calculators/types';
 import { isDefaultProfile } from '@/lib/profile/defaults';
 import { usePreferencesStore } from '@/lib/store/preferencesStore';
 import { useProfileStore } from '@/lib/store/profileStore';
@@ -28,7 +28,7 @@ const FIRST: GuideState = { reached: 1, open: 0 };
  * unless the profile already holds the visitor's own answers: then it shows
  * everything. The server and the hydration pass render the first stage.
  */
-export function useGuide(id: CalculatorId, shape: GuideShape): Guide {
+export function useGuide(id: GuideId, shape: GuideShape): Guide {
   const profileHydrated = useProfileStore((s) => s.hasHydrated);
   const preferencesHydrated = usePreferencesStore((s) => s.hasHydrated);
   const stored = usePreferencesStore((s) => s.guide[id]);

@@ -17,18 +17,18 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { GuideState } from '@/lib/calculators/guide';
-import type { CalculatorId } from '@/lib/calculators/types';
+import type { GuideId } from '@/lib/calculators/types';
 import { browserLocalStorage } from '@/lib/store/browserStorage';
 import { DEFAULT_DOLLAR_DISPLAY_MODE, type DollarDisplayMode } from '@/lib/utils/displayDollars';
 
 export interface PreferencesState {
   displayMode: DollarDisplayMode;
   /** Per calculator, the stages revealed so far; absent until the first visit decides it. */
-  guide: Partial<Record<CalculatorId, GuideState>>;
+  guide: Partial<Record<GuideId, GuideState>>;
   /** False during SSR and the hydration render; true once storage is read. */
   hasHydrated: boolean;
   setDisplayMode: (mode: DollarDisplayMode) => void;
-  setGuide: (id: CalculatorId, state: GuideState) => void;
+  setGuide: (id: GuideId, state: GuideState) => void;
 }
 
 type PersistedPreferences = Pick<PreferencesState, 'displayMode' | 'guide'>;
@@ -40,7 +40,7 @@ function isDisplayMode(value: unknown): value is DollarDisplayMode {
   return value === 'today' || value === 'nominal';
 }
 
-const CALCULATOR_KEYS: readonly CalculatorId[] = ['paycheck', 'portfolio', 'leverage', 'retirement'];
+const GUIDE_KEYS: readonly GuideId[] = ['paycheck', 'portfolio', 'leverage', 'retirement', 'priorities'];
 
 const isCount = (value: unknown, min: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= min;
 
@@ -48,7 +48,7 @@ const isCount = (value: unknown, min: number): value is number => typeof value =
 function readGuides(value: unknown): PreferencesState['guide'] {
   if (typeof value !== 'object' || value === null) return {};
   const guides: PreferencesState['guide'] = {};
-  for (const id of CALCULATOR_KEYS) {
+  for (const id of GUIDE_KEYS) {
     const entry = (value as Record<string, unknown>)[id] as { reached?: unknown; open?: unknown } | undefined;
     if (entry && isCount(entry.reached, 1) && isCount(entry.open, 0)) guides[id] = { reached: entry.reached, open: entry.open };
   }
